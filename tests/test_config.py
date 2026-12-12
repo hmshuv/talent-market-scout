@@ -6,7 +6,6 @@ and LLMs are ScriptedChatModel fakes (see conftest.py).
 
 from __future__ import annotations
 
-import logging
 import os
 import subprocess
 import sys
@@ -15,8 +14,8 @@ from typing import Any
 
 import pytest
 from langchain_anthropic import ChatAnthropic
-from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_groq import ChatGroq
 from langchain_openai import ChatOpenAI
 
 from scout import config
@@ -24,14 +23,10 @@ from scout.config import (
     LLM_SDK_MAX_RETRIES,
     LLM_TIMEOUT_S,
     ConfigError,
-    StructuredCallError,
     get_adzuna_settings,
     get_llm,
     get_settings,
-    structured_call,
 )
-from scout.schemas import ClarityAssessment
-from tests.fakes import InstallModels
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -103,7 +98,7 @@ def test_unknown_provider_is_rejected_with_allowed_values(valid_env: dict[str, s
     os.environ["LLM_PROVIDER"] = "mistral"
     message = config_error_message()
     assert "LLM_PROVIDER:" in message
-    assert "'anthropic', 'openai' or 'google'" in message
+    assert "'anthropic', 'openai', 'google' or 'groq'" in message
 
 
 def test_half_configured_fallback_is_rejected(valid_env: dict[str, str]) -> None:
@@ -278,6 +273,7 @@ PROVIDER_CASES = [
     ("anthropic", "ANTHROPIC_API_KEY", ChatAnthropic, "anthropic_api_key"),
     ("openai", "OPENAI_API_KEY", ChatOpenAI, "openai_api_key"),
     ("google", "GOOGLE_API_KEY", ChatGoogleGenerativeAI, "google_api_key"),
+    ("groq", "GROQ_API_KEY", ChatGroq, "groq_api_key"),
 ]
 
 
@@ -299,6 +295,7 @@ def test_get_llm_builds_the_configured_provider(
         (ChatAnthropic, "default_request_timeout"),
         (ChatOpenAI, "request_timeout"),
         (ChatGoogleGenerativeAI, "timeout"),
+        (ChatGroq, "request_timeout"),
     ],
 )
 def test_get_llm_sets_request_timeout(
@@ -325,149 +322,60 @@ def test_get_llm_fallback_without_configuration_is_a_config_error(
     assert ".env.example" in str(info.value)
 
 
-def test_get_llm_is_cached_per_role(valid_env: dict[str, str]) -> None:
-    assert get_llm("primary") is get_llm("primary")
-    assert get_llm("primary") is not get_llm("fallback")
-
-
-# ---------------------------------------------------------------------------
-# structured_call
-# ---------------------------------------------------------------------------
-
-PROMPT = [SystemMessage(content="Assess the request."), HumanMessage(content="Data Analyst")]
-VALID = {"is_clear": True, "parsed": {"raw_text": "Data Analyst, Bangalore"}}
-PRIMARY = "anthropic:primary-model"
-FALLBACK = "openai:fallback-model"
-
-INVALID_REPLIES = {
-    "validator rejects": {"is_clear": False, "questions": [], "parsed": {"raw_text": "x"}},
-    "required field missing": {"is_clear": True},
-    "wrong type": {"is_clear": "maybe", "parsed": {"raw_text": "x"}},
-    "plain text, no tool call": "Sure! The request looks clear to me.",
-}
-
-
-def test_first_valid_reply_is_returned_with_primary_label(install_models: InstallModels) -> None:
-    primary, fallback = install_models([VALID])
-    result, model = structured_call(ClarityAssessment, PROMPT)
-    assert isinstance(result, ClarityAssessment)
-    assert result.is_clear is True
-    assert model == PRIMARY
-    assert (len(primary.prompts), len(fallback.prompts)) == (1, 0)
-
-
-@pytest.mark.parametrize("bad_reply", INVALID_REPLIES.values(), ids=INVALID_REPLIES.keys())
-def test_invalid_output_is_retried_on_primary_with_the_error(
-    install_models: InstallModels, bad_reply: Any
-) -> None:
-    primary, fallback = install_models([bad_reply, VALID])
-    result, model = structured_call(ClarityAssessment, PROMPT)
-    assert (result.is_clear, model) == (True, PRIMARY)
-    assert len(fallback.prompts) == 0
-    first, retry = primary.prompts
-    assert first == PROMPT
-    assert retry[:-1] == PROMPT
-    assert isinstance(retry[-1], HumanMessage)
-    assert "ClarityAssessment" in str(retry[-1].content)
-
-
-def test_retry_message_carries_the_validator_error(install_models: InstallModels) -> None:
-    primary, _ = install_models([INVALID_REPLIES["validator rejects"], VALID])
-    structured_call(ClarityAssessment, PROMPT)
-    assert "at least one question" in str(primary.prompts[1][-1].content)
-
-
-def test_two_invalid_replies_fall_back_with_the_original_prompt(
-    install_models: InstallModels,
-) -> None:
-    bad = INVALID_REPLIES["required field missing"]
-    primary, fallback = install_models([bad, bad], [VALID])
-    result, model = structured_call(ClarityAssessment, PROMPT)
-    assert (result.is_clear, model) == (True, FALLBACK)
-    assert len(primary.prompts) == 2
-    assert fallback.prompts == [PROMPT]
+def test_groq_gpt_oss_uses_low_reasoning_effort(valid_env: dict[str, str]) -> None:
+    """Reasoning tokens count against Groq's free per-minute token limit."""
+    os.environ |= {"FALLBACK_PROVIDER": "groq", "FALLBACK_MODEL": "openai/gpt-oss-120b"}
+    os.environ["GROQ_API_KEY"] = "gsk-test"
+    llm = get_llm("fallback")
+    assert isinstance(llm, ChatGroq)
+    assert llm.reasoning_effort == "low"
 
 
 @pytest.mark.parametrize(
-    "api_error",
-    [
-        TimeoutError("Request timed out after 60s"),
-        ConnectionError("Connection refused"),
-        RuntimeError("Error code: 429 - rate_limit_error"),
-        RuntimeError("Error code: 529 - overloaded_error"),
-    ],
-    ids=["timeout", "connection", "rate-limit", "overloaded"],
+    ("model", "level"), [("gemini-3.8-flash", "low"), ("gemini-2.5-flash", None)]
 )
-def test_api_error_skips_the_retry_and_uses_the_fallback(
-    install_models: InstallModels, api_error: Exception
+def test_gemini_3_uses_low_thinking_level(
+    valid_env: dict[str, str], model: str, level: str | None
 ) -> None:
-    """The SDK already retried transport errors; asking the same model again would not help."""
-    primary, _ = install_models([api_error], [VALID])
-    _, model = structured_call(ClarityAssessment, PROMPT)
-    assert model == FALLBACK
-    assert len(primary.prompts) == 1
+    """Measured: default thinking made a 3-posting extraction take 87s; low took 21s."""
+    os.environ |= {"LLM_PROVIDER": "google", "PRIMARY_MODEL": model, "GOOGLE_API_KEY": "g"}
+    assert get_llm("primary").reasoning_effort == level  # type: ignore[attr-defined]
 
 
-def test_all_three_attempts_failing_raises_with_every_failure(
-    install_models: InstallModels,
+def test_other_groq_models_keep_default_reasoning(valid_env: dict[str, str]) -> None:
+    os.environ |= {"FALLBACK_PROVIDER": "groq", "FALLBACK_MODEL": "llama-x", "GROQ_API_KEY": "k"}
+    assert get_llm("fallback").reasoning_effort is None  # type: ignore[attr-defined]
+
+
+def test_groq_fallback_requires_its_key(valid_env: dict[str, str]) -> None:
+    os.environ |= {"FALLBACK_PROVIDER": "groq", "FALLBACK_MODEL": "openai/gpt-oss-120b"}
+    message = config_error_message()
+    assert "GROQ_API_KEY is missing (required because FALLBACK_PROVIDER=groq)" in message
+
+
+def test_pacing_and_batching_defaults(valid_env: dict[str, str]) -> None:
+    os.environ.pop("LLM_MIN_SECONDS_BETWEEN_CALLS")
+    settings = get_settings()
+    assert settings.llm_min_seconds_between_calls == 6.0
+    assert settings.llm_max_concurrent_calls == 2
+    assert settings.fallback_max_batch_tokens == 6000
+
+
+@pytest.mark.parametrize(
+    ("variable", "value"),
+    [
+        ("LLM_MIN_SECONDS_BETWEEN_CALLS", "-1"),
+        ("LLM_MAX_CONCURRENT_CALLS", "0"),
+        ("FALLBACK_MAX_BATCH_TOKENS", "100"),
+    ],
+)
+def test_invalid_pacing_settings_are_named(
+    valid_env: dict[str, str], variable: str, value: str
 ) -> None:
-    bad = INVALID_REPLIES["plain text, no tool call"]
-    last = TimeoutError("fallback timed out")
-    install_models([bad, bad], [last])
-    with pytest.raises(StructuredCallError) as info:
-        structured_call(ClarityAssessment, PROMPT)
-    error = info.value
-    assert len(error.failures) == 3
-    assert [f.split(":")[0] for f in error.failures] == ["anthropic", "anthropic", "openai"]
-    assert "No valid ClarityAssessment after 3 attempt(s)" in str(error)
-    assert error.__cause__ is last
+    os.environ[variable] = value
+    assert f"{variable}:" in config_error_message()
 
 
-def test_without_fallback_two_invalid_replies_raise(
-    install_models: InstallModels,
-) -> None:
-    del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
-    bad = INVALID_REPLIES["wrong type"]
-    primary, _ = install_models([bad, bad])
-    with pytest.raises(StructuredCallError) as info:
-        structured_call(ClarityAssessment, PROMPT)
-    assert len(info.value.failures) == 2
-    assert len(primary.prompts) == 2
-
-
-def test_without_fallback_an_api_error_raises_after_one_attempt(
-    install_models: InstallModels,
-) -> None:
-    del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
-    install_models([ConnectionError("down")])
-    with pytest.raises(StructuredCallError) as info:
-        structured_call(ClarityAssessment, PROMPT)
-    assert info.value.failures == ["anthropic:primary-model: ConnectionError: down"]
-
-
-def test_each_failed_attempt_is_logged_as_a_warning(
-    install_models: InstallModels, caplog: pytest.LogCaptureFixture
-) -> None:
-    install_models([INVALID_REPLIES["wrong type"], TimeoutError("slow")], [VALID])
-    with caplog.at_level(logging.WARNING, logger="scout.config"):
-        structured_call(ClarityAssessment, PROMPT)
-    warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
-    assert len(warnings) == 2
-    assert all("ClarityAssessment" in w for w in warnings)
-    assert "TimeoutError: slow" in warnings[1]
-
-
-def test_long_failure_text_is_summarised(install_models: InstallModels) -> None:
-    install_models([RuntimeError("x" * 5_000)], [RuntimeError("down")])
-    with pytest.raises(StructuredCallError) as info:
-        structured_call(ClarityAssessment, PROMPT)
-    assert len(info.value.failures[0]) < 400
-
-
-def test_structured_call_with_real_provider_model_and_no_key_never_crashes_the_import(
-    valid_env: dict[str, str],
-) -> None:
-    """Config problems surface as ConfigError, which nodes can report, not as AttributeError."""
-    del os.environ["ANTHROPIC_API_KEY"]
-    with pytest.raises(ConfigError, match="ANTHROPIC_API_KEY is missing"):
-        structured_call(ClarityAssessment, PROMPT)
+def test_get_llm_is_cached_per_role(valid_env: dict[str, str]) -> None:
+    assert get_llm("primary") is get_llm("primary")
+    assert get_llm("primary") is not get_llm("fallback")

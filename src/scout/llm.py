@@ -1,0 +1,278 @@
+"""How LLM calls are made: repair retry, fallback, pacing, concurrency and token-aware batching.
+
+Why: every node needs the same failure behaviour, and the free tiers need the same throttling
+(Gemini Flash ~10 requests/minute, Groq ~8K tokens/minute), so both live here and nowhere else.
+Nodes call ``structured_call`` for single requests and ``batched_structured_call`` for posting
+batches, and never touch a chat model directly.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import math
+import threading
+import time
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from functools import lru_cache
+from typing import Any, Generic, TypeVar, cast
+
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import BaseMessage
+from pydantic import BaseModel
+
+from scout.config import Role, get_llm, get_settings
+from scout.prompts.repair import build_repair_message
+
+logger = logging.getLogger(__name__)
+
+SchemaT = TypeVar("SchemaT", bound=BaseModel)
+ItemT = TypeVar("ItemT")
+
+_FAILURE_TEXT_CHARS = 300
+"""Each failure is summarised to this length in logs and errors; full detail stays chained."""
+
+CHARS_PER_TOKEN = 4.0
+"""Calibrated on a live 3-posting extraction: ~4.9 chars per token on Groq gpt-oss (673 tokens
+counted). 4.0 overestimates by ~20%, a safety margin that keeps fallback requests under the
+per-minute token limit without a tokenizer dependency."""
+
+MESSAGE_OVERHEAD_TOKENS = 8
+"""Role markers and separators each chat message adds on top of its text."""
+
+
+class InvalidOutputError(Exception):
+    """The model replied, but not with output that validates against the requested schema."""
+
+
+class StructuredCallError(Exception):
+    """Every attempt failed. Nodes catch this and record a warning instead of crashing."""
+
+    def __init__(self, schema_name: str, failures: list[str]) -> None:
+        self.failures = failures
+        attempts = "; ".join(failures)
+        super().__init__(f"No valid {schema_name} after {len(failures)} attempt(s): {attempts}")
+
+
+# ---------------------------------------------------------------------------
+# Pacing and concurrency
+# ---------------------------------------------------------------------------
+class CallPacer:
+    """Caps in-flight requests (semaphore) and spaces request starts per model.
+
+    Per model, because each provider meters its own requests per minute. The next start time
+    is reserved under a lock before sleeping, so parallel batches queue in order instead of
+    all waking at once.
+    """
+
+    def __init__(
+        self,
+        min_interval_s: float,
+        max_concurrent: int,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.min_interval_s = min_interval_s
+        self._semaphore = threading.BoundedSemaphore(max_concurrent)
+        self._lock = threading.Lock()
+        self._next_start: dict[str, float] = {}
+        self._clock = clock
+        self._sleep = sleep
+
+    @contextmanager
+    def slot(self, model: str) -> Iterator[None]:
+        with self._semaphore:
+            self._wait_turn(model)
+            yield
+
+    def _wait_turn(self, model: str) -> None:
+        with self._lock:
+            now = self._clock()
+            start = max(now, self._next_start.get(model, now))
+            self._next_start[model] = start + self.min_interval_s
+        if start > now:
+            logger.debug("Pacing %s: waiting %.1fs", model, start - now)
+            self._sleep(start - now)
+
+
+@lru_cache(maxsize=1)
+def get_pacer() -> CallPacer:
+    """One pacer per process, so every node and parallel batch shares the same limits."""
+    settings = get_settings()
+    return CallPacer(settings.llm_min_seconds_between_calls, settings.llm_max_concurrent_calls)
+
+
+# ---------------------------------------------------------------------------
+# Token estimates and batch splitting
+# ---------------------------------------------------------------------------
+def estimate_tokens(messages: Sequence[BaseMessage], schema: type[BaseModel]) -> int:
+    """Estimated prompt tokens, including the output schema sent as a tool definition."""
+    chars = sum(len(str(message.content)) for message in messages)
+    chars += len(json.dumps(schema.model_json_schema()))
+    return math.ceil(chars / CHARS_PER_TOKEN) + MESSAGE_OVERHEAD_TOKENS * len(messages)
+
+
+def split_to_fit(
+    items: Sequence[ItemT],
+    build_messages: Callable[[Sequence[ItemT]], list[BaseMessage]],
+    schema: type[BaseModel],
+    max_tokens: int,
+) -> list[list[ItemT]]:
+    """Greedy, order-preserving chunks whose built request fits max_tokens.
+
+    An item too large to fit on its own still gets a chunk of one: the provider decides,
+    and the caller reports the failure if it is refused.
+    """
+    chunks: list[list[ItemT]] = []
+    current: list[ItemT] = []
+    for item in items:
+        candidate = [*current, item]
+        if current and estimate_tokens(build_messages(candidate), schema) > max_tokens:
+            chunks.append(current)
+            candidate = [item]
+        current = candidate
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+# ---------------------------------------------------------------------------
+# Attempts
+# ---------------------------------------------------------------------------
+@dataclass
+class _Attempts:
+    """Failures so far (for warnings and errors) and the last exception (for chaining)."""
+
+    failures: list[str] = field(default_factory=list)
+    last_error: Exception | None = None
+
+
+def _invoke_structured(
+    llm: BaseChatModel, schema: type[SchemaT], messages: list[BaseMessage]
+) -> SchemaT:
+    """One structured-output call. Raises InvalidOutputError if the reply does not validate."""
+    runnable = llm.with_structured_output(schema, include_raw=True)
+    output = cast(dict[str, Any], runnable.invoke(messages))
+    parsing_error = output["parsing_error"]
+    if parsing_error is not None:
+        raise InvalidOutputError(str(parsing_error)) from parsing_error
+    parsed = output["parsed"]
+    if not isinstance(parsed, schema):
+        raise InvalidOutputError(f"The reply did not call the {schema.__name__} tool.")
+    return parsed
+
+
+def _summarise(exc: Exception) -> str:
+    """One line, bounded length: readable in logs and run notes, full detail stays chained."""
+    text = " ".join(str(exc).split()) or "(no message)"
+    if len(text) > _FAILURE_TEXT_CHARS:
+        text = text[:_FAILURE_TEXT_CHARS] + "..."
+    return f"{type(exc).__name__}: {text}"
+
+
+def _attempt(
+    role: Role,
+    label: str,
+    schema: type[SchemaT],
+    messages: list[BaseMessage],
+    attempts: _Attempts,
+) -> SchemaT | None:
+    """Run one paced attempt; a failure of any kind is logged and recorded, never raised."""
+    try:
+        with get_pacer().slot(label):
+            return _invoke_structured(get_llm(role), schema, messages)
+    # Provider SDKs raise unrelated exception types for timeouts, rate limits and outages;
+    # every one of them must become a recorded failure so the next attempt can run.
+    except Exception as exc:
+        attempts.failures.append(f"{label}: {_summarise(exc)}")
+        attempts.last_error = exc
+        logger.warning("%s call for %s failed: %s", label, schema.__name__, _summarise(exc))
+        return None
+
+
+def _primary_with_repair(
+    schema: type[SchemaT], messages: list[BaseMessage], attempts: _Attempts
+) -> SchemaT | None:
+    """Primary once; if it replied with invalid output, once more with the error appended.
+
+    Only invalid output earns the retry: feeding the error back lets the model correct itself,
+    while an API failure was already retried by the SDK and repeating it would not help.
+    """
+    label = get_settings().primary.label
+    result = _attempt("primary", label, schema, messages, attempts)
+    if result is None and isinstance(attempts.last_error, InvalidOutputError):
+        repair = build_repair_message(schema.__name__, str(attempts.last_error))
+        result = _attempt("primary", label, schema, [*messages, repair], attempts)
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Public calls
+# ---------------------------------------------------------------------------
+def structured_call(
+    model_cls: type[SchemaT], messages: Sequence[BaseMessage]
+) -> tuple[SchemaT, str]:
+    """Return a validated ``model_cls`` instance and the label of the model that produced it.
+
+    Attempts: the primary; the primary again with the validation error (invalid output only);
+    the fallback with the original messages, if configured. Raises StructuredCallError only
+    when every attempt has failed.
+    """
+    settings = get_settings()
+    prompt = list(messages)
+    attempts = _Attempts()
+    result = _primary_with_repair(model_cls, prompt, attempts)
+    if result is not None:
+        return result, settings.primary.label
+    fallback = settings.fallback
+    if fallback is not None:
+        result = _attempt("fallback", fallback.label, model_cls, prompt, attempts)
+        if result is not None:
+            return result, fallback.label
+    raise StructuredCallError(model_cls.__name__, attempts.failures) from attempts.last_error
+
+
+@dataclass
+class BatchOutcome(Generic[SchemaT]):
+    """Results of one logical batch, which the fallback may have served in several requests."""
+
+    results: list[SchemaT]
+    models_used: list[str]
+    failures: list[str]
+    failed_items: int
+    """Items whose request failed; the caller reports them as not analysed."""
+
+
+def batched_structured_call(
+    schema: type[SchemaT],
+    items: Sequence[ItemT],
+    build_messages: Callable[[Sequence[ItemT]], list[BaseMessage]],
+) -> BatchOutcome[SchemaT]:
+    """Analyse a batch: the primary takes it whole; the fallback takes it in token-sized chunks.
+
+    The fallback's free tier (Groq, ~8K tokens/minute) cannot take 50 postings in one request,
+    so its chunks are cut to FALLBACK_MAX_BATCH_TOKENS. A failed chunk loses only its own
+    items. Never raises for model failures.
+    """
+    settings = get_settings()
+    attempts = _Attempts()
+    whole = _primary_with_repair(schema, build_messages(items), attempts)
+    if whole is not None:
+        return BatchOutcome([whole], [settings.primary.label], attempts.failures, 0)
+    fallback = settings.fallback
+    if fallback is None:
+        return BatchOutcome([], [], attempts.failures, len(items))
+
+    chunks = split_to_fit(items, build_messages, schema, settings.fallback_max_batch_tokens)
+    logger.info("Fallback %s: %d items in %d request(s)", fallback.label, len(items), len(chunks))
+    results: list[SchemaT] = []
+    failed_items = 0
+    for chunk in chunks:
+        result = _attempt("fallback", fallback.label, schema, build_messages(chunk), attempts)
+        if result is None:
+            failed_items += len(chunk)
+        else:
+            results.append(result)
+    return BatchOutcome(results, [fallback.label] * len(results), attempts.failures, failed_items)

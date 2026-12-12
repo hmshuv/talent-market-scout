@@ -1,8 +1,8 @@
-"""Settings, chat-model factory and the retry-then-fallback structured LLM call.
+"""Settings and the chat-model factory.
 
 Why: one place reads the environment and fails with a readable message (never a stack trace)
-when something is missing, and one place decides which model answers and what happens when
-it fails, so every node gets identical, tested failure behaviour.
+when something is missing, and one place turns settings into chat models. How calls are made
+(retries, fallback, pacing, batching) lives in scout.llm.
 
 Check a setup from a terminal with ``uv run python -m scout.config``.
 """
@@ -12,15 +12,12 @@ from __future__ import annotations
 import logging
 import os
 import sys
-from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Any, Literal, TypeVar, cast
+from typing import Any, Literal
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import BaseMessage
 from pydantic import (
-    BaseModel,
     Field,
     SecretStr,
     ValidationError,
@@ -31,18 +28,15 @@ from pydantic import (
 from pydantic_core import ErrorDetails
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from scout.prompts.repair import build_repair_message
-
 logger = logging.getLogger(__name__)
 
-Provider = Literal["anthropic", "openai", "google"]
+Provider = Literal["anthropic", "openai", "google", "groq"]
 Role = Literal["primary", "fallback"]
 AdzunaMode = Literal["live", "replay"]
-SchemaT = TypeVar("SchemaT", bound=BaseModel)
 
-LLM_TIMEOUT_S = 60.0
-"""Per-request timeout. A 50-posting extraction batch can take ~30s; 60s leaves headroom
-without letting a hung connection stall the run."""
+LLM_TIMEOUT_S = 120.0
+"""Per-request timeout. Measured: 3 postings took 21s on the Gemini Flash free tier (thinking
+low); a 50-posting batch writes ~15x the output, so 60s would time out real batches."""
 
 LLM_SDK_MAX_RETRIES = 2
 """Transport retries inside the provider SDK (429, 5xx, dropped connections, with backoff).
@@ -52,10 +46,8 @@ _KEY_FIELD_PROVIDER: dict[str, Provider] = {
     "anthropic_api_key": "anthropic",
     "openai_api_key": "openai",
     "google_api_key": "google",
+    "groq_api_key": "groq",
 }
-
-_FAILURE_TEXT_CHARS = 300
-"""Each failure is summarised to this length in logs and errors; full detail stays chained."""
 
 
 class ConfigError(Exception):
@@ -73,19 +65,6 @@ class ConfigError(Exception):
     @classmethod
     def from_validation(cls, exc: ValidationError) -> ConfigError:
         return cls([_describe_error(error) for error in exc.errors()])
-
-
-class InvalidOutputError(Exception):
-    """The model replied, but not with output that validates against the requested schema."""
-
-
-class StructuredCallError(Exception):
-    """Every attempt failed. Nodes catch this and record a warning instead of crashing."""
-
-    def __init__(self, schema_name: str, failures: list[str]) -> None:
-        self.failures = failures
-        attempts = "; ".join(failures)
-        super().__init__(f"No valid {schema_name} after {len(failures)} attempt(s): {attempts}")
 
 
 @dataclass(frozen=True)
@@ -128,6 +107,23 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = Field(None, validate_default=True)
     openai_api_key: SecretStr | None = Field(None, validate_default=True)
     google_api_key: SecretStr | None = Field(None, validate_default=True)
+    groq_api_key: SecretStr | None = Field(None, validate_default=True)
+
+    llm_min_seconds_between_calls: float = Field(
+        6.0,
+        ge=0,
+        description="Minimum gap between request starts to one model. Free tiers cap requests "
+        "per minute (Gemini Flash ~10); 6s stays under that without a retry storm.",
+    )
+    llm_max_concurrent_calls: int = Field(
+        2, ge=1, description="Semaphore on in-flight LLM requests across parallel batches."
+    )
+    fallback_max_batch_tokens: int = Field(
+        6000,
+        ge=500,
+        description="Max estimated prompt tokens per fallback request. Groq's free tier allows "
+        "~8K tokens/minute including the reply, so 6K leaves room for the answer.",
+    )
 
     langsmith_tracing: bool = Field(False, description="Send traces to LangSmith.")
     langsmith_api_key: SecretStr | None = Field(None, validate_default=True)
@@ -289,9 +285,28 @@ def _chat_model_class(provider: Provider) -> type[BaseChatModel]:
         from langchain_openai import ChatOpenAI
 
         return ChatOpenAI
-    from langchain_google_genai import ChatGoogleGenerativeAI
+    if provider == "google":
+        from langchain_google_genai import ChatGoogleGenerativeAI
 
-    return ChatGoogleGenerativeAI
+        return ChatGoogleGenerativeAI
+    from langchain_groq import ChatGroq
+
+    return ChatGroq
+
+
+def _low_reasoning_kwargs(spec: ModelSpec) -> dict[str, Any]:
+    """Keep reasoning models on their lowest supported thinking level.
+
+    Field extraction and short prose do not need deep reasoning, and thinking tokens cost
+    time and quota. Measured on 3 postings: Gemini 3.8 Flash took 87s and 740 output tokens
+    by default, 21s and 181 tokens at "low", same extraction ("minimal" is rejected).
+    Groq gpt-oss reasoning tokens count against the ~8K tokens/minute free tier.
+    """
+    if spec.provider == "google" and spec.model.startswith("gemini-3"):
+        return {"thinking_level": "low"}
+    if spec.provider == "groq" and "gpt-oss" in spec.model:
+        return {"reasoning_effort": "low"}
+    return {}
 
 
 @lru_cache(maxsize=2)
@@ -313,87 +328,8 @@ def get_llm(role: Role = "primary") -> BaseChatModel:
         "timeout": LLM_TIMEOUT_S,
         "max_retries": LLM_SDK_MAX_RETRIES,
     }
+    kwargs |= _low_reasoning_kwargs(spec)
     return _chat_model_class(spec.provider)(**kwargs)
-
-
-# ---------------------------------------------------------------------------
-# Structured call: primary -> primary with the validation error -> fallback
-# ---------------------------------------------------------------------------
-def _invoke_structured(
-    llm: BaseChatModel, schema: type[SchemaT], messages: list[BaseMessage]
-) -> SchemaT:
-    """One structured-output call. Raises InvalidOutputError if the reply does not validate."""
-    runnable = llm.with_structured_output(schema, include_raw=True)
-    output = cast(dict[str, Any], runnable.invoke(messages))
-    parsing_error = output["parsing_error"]
-    if parsing_error is not None:
-        raise InvalidOutputError(str(parsing_error)) from parsing_error
-    parsed = output["parsed"]
-    if not isinstance(parsed, schema):
-        raise InvalidOutputError(f"The reply did not call the {schema.__name__} tool.")
-    return parsed
-
-
-def _summarise(exc: Exception) -> str:
-    """One line, bounded length: readable in logs and run notes, full detail stays chained."""
-    text = " ".join(str(exc).split()) or "(no message)"
-    if len(text) > _FAILURE_TEXT_CHARS:
-        text = text[:_FAILURE_TEXT_CHARS] + "..."
-    return f"{type(exc).__name__}: {text}"
-
-
-def _attempt(
-    role: Role,
-    label: str,
-    schema: type[SchemaT],
-    messages: list[BaseMessage],
-    failures: list[str],
-) -> tuple[SchemaT | None, Exception | None]:
-    """Run one attempt; a failure of any kind is logged and recorded, never raised."""
-    try:
-        return _invoke_structured(get_llm(role), schema, messages), None
-    # Provider SDKs raise unrelated exception types for timeouts, rate limits and outages;
-    # every one of them must become a recorded failure so the next attempt can run.
-    except Exception as exc:
-        failures.append(f"{label}: {_summarise(exc)}")
-        logger.warning("%s call for %s failed: %s", label, schema.__name__, _summarise(exc))
-        return None, exc
-
-
-def structured_call(
-    model_cls: type[SchemaT], messages: Sequence[BaseMessage]
-) -> tuple[SchemaT, str]:
-    """Return a validated ``model_cls`` instance and the label of the model that produced it.
-
-    Attempts, in order:
-      1. the primary model;
-      2. the primary again with the validation error appended, only if attempt 1 replied
-         with invalid output (feeding the error back lets the model correct itself; an API
-         failure was already retried by the SDK, so repeating it would not help);
-      3. the fallback model with the original messages, if one is configured.
-
-    Raises StructuredCallError only when every attempt has failed.
-    """
-    settings = get_settings()
-    prompt = list(messages)
-    failures: list[str] = []
-
-    result, error = _attempt("primary", settings.primary.label, model_cls, prompt, failures)
-    if result is None and isinstance(error, InvalidOutputError):
-        repair = build_repair_message(model_cls.__name__, str(error))
-        retry_prompt = [*prompt, repair]
-        result, error = _attempt(
-            "primary", settings.primary.label, model_cls, retry_prompt, failures
-        )
-    if result is not None:
-        return result, settings.primary.label
-
-    fallback = settings.fallback
-    if fallback is not None:
-        result, error = _attempt("fallback", fallback.label, model_cls, prompt, failures)
-        if result is not None:
-            return result, fallback.label
-    raise StructuredCallError(model_cls.__name__, failures) from error
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,344 @@
+"""Tests for scout.llm: structured_call, pacing, token-aware batching.
+
+LLMs are ScriptedChatModel fakes (see tests/fakes.py); nothing touches the network.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+from collections.abc import Sequence
+from typing import Any
+
+import pytest
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from pydantic import BaseModel
+
+from scout.config import ConfigError
+from scout.llm import (
+    CallPacer,
+    StructuredCallError,
+    batched_structured_call,
+    estimate_tokens,
+    split_to_fit,
+    structured_call,
+)
+from scout.schemas import BatchExtraction, ClarityAssessment
+from tests.fakes import InstallModels
+
+# ---------------------------------------------------------------------------
+# structured_call
+# ---------------------------------------------------------------------------
+
+PROMPT = [SystemMessage(content="Assess the request."), HumanMessage(content="Data Analyst")]
+VALID = {"is_clear": True, "parsed": {"raw_text": "Data Analyst, Bangalore"}}
+PRIMARY = "anthropic:primary-model"
+FALLBACK = "openai:fallback-model"
+
+INVALID_REPLIES = {
+    "validator rejects": {"is_clear": False, "questions": [], "parsed": {"raw_text": "x"}},
+    "required field missing": {"is_clear": True},
+    "wrong type": {"is_clear": "maybe", "parsed": {"raw_text": "x"}},
+    "plain text, no tool call": "Sure! The request looks clear to me.",
+}
+
+
+def test_first_valid_reply_is_returned_with_primary_label(install_models: InstallModels) -> None:
+    primary, fallback = install_models([VALID])
+    result, model = structured_call(ClarityAssessment, PROMPT)
+    assert isinstance(result, ClarityAssessment)
+    assert result.is_clear is True
+    assert model == PRIMARY
+    assert (len(primary.prompts), len(fallback.prompts)) == (1, 0)
+
+
+@pytest.mark.parametrize("bad_reply", INVALID_REPLIES.values(), ids=INVALID_REPLIES.keys())
+def test_invalid_output_is_retried_on_primary_with_the_error(
+    install_models: InstallModels, bad_reply: Any
+) -> None:
+    primary, fallback = install_models([bad_reply, VALID])
+    result, model = structured_call(ClarityAssessment, PROMPT)
+    assert (result.is_clear, model) == (True, PRIMARY)
+    assert len(fallback.prompts) == 0
+    first, retry = primary.prompts
+    assert first == PROMPT
+    assert retry[:-1] == PROMPT
+    assert isinstance(retry[-1], HumanMessage)
+    assert "ClarityAssessment" in str(retry[-1].content)
+
+
+def test_retry_message_carries_the_validator_error(install_models: InstallModels) -> None:
+    primary, _ = install_models([INVALID_REPLIES["validator rejects"], VALID])
+    structured_call(ClarityAssessment, PROMPT)
+    assert "at least one question" in str(primary.prompts[1][-1].content)
+
+
+def test_two_invalid_replies_fall_back_with_the_original_prompt(
+    install_models: InstallModels,
+) -> None:
+    bad = INVALID_REPLIES["required field missing"]
+    primary, fallback = install_models([bad, bad], [VALID])
+    result, model = structured_call(ClarityAssessment, PROMPT)
+    assert (result.is_clear, model) == (True, FALLBACK)
+    assert len(primary.prompts) == 2
+    assert fallback.prompts == [PROMPT]
+
+
+@pytest.mark.parametrize(
+    "api_error",
+    [
+        TimeoutError("Request timed out after 60s"),
+        ConnectionError("Connection refused"),
+        RuntimeError("Error code: 429 - rate_limit_error"),
+        RuntimeError("Error code: 529 - overloaded_error"),
+    ],
+    ids=["timeout", "connection", "rate-limit", "overloaded"],
+)
+def test_api_error_skips_the_retry_and_uses_the_fallback(
+    install_models: InstallModels, api_error: Exception
+) -> None:
+    """The SDK already retried transport errors; asking the same model again would not help."""
+    primary, _ = install_models([api_error], [VALID])
+    _, model = structured_call(ClarityAssessment, PROMPT)
+    assert model == FALLBACK
+    assert len(primary.prompts) == 1
+
+
+def test_all_three_attempts_failing_raises_with_every_failure(
+    install_models: InstallModels,
+) -> None:
+    bad = INVALID_REPLIES["plain text, no tool call"]
+    last = TimeoutError("fallback timed out")
+    install_models([bad, bad], [last])
+    with pytest.raises(StructuredCallError) as info:
+        structured_call(ClarityAssessment, PROMPT)
+    error = info.value
+    assert len(error.failures) == 3
+    assert [f.split(":")[0] for f in error.failures] == ["anthropic", "anthropic", "openai"]
+    assert "No valid ClarityAssessment after 3 attempt(s)" in str(error)
+    assert error.__cause__ is last
+
+
+def test_without_fallback_two_invalid_replies_raise(
+    install_models: InstallModels,
+) -> None:
+    del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
+    bad = INVALID_REPLIES["wrong type"]
+    primary, _ = install_models([bad, bad])
+    with pytest.raises(StructuredCallError) as info:
+        structured_call(ClarityAssessment, PROMPT)
+    assert len(info.value.failures) == 2
+    assert len(primary.prompts) == 2
+
+
+def test_without_fallback_an_api_error_raises_after_one_attempt(
+    install_models: InstallModels,
+) -> None:
+    del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
+    install_models([ConnectionError("down")])
+    with pytest.raises(StructuredCallError) as info:
+        structured_call(ClarityAssessment, PROMPT)
+    assert info.value.failures == ["anthropic:primary-model: ConnectionError: down"]
+
+
+def test_each_failed_attempt_is_logged_as_a_warning(
+    install_models: InstallModels, caplog: pytest.LogCaptureFixture
+) -> None:
+    install_models([INVALID_REPLIES["wrong type"], TimeoutError("slow")], [VALID])
+    with caplog.at_level(logging.WARNING, logger="scout.llm"):
+        structured_call(ClarityAssessment, PROMPT)
+    warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warnings) == 2
+    assert all("ClarityAssessment" in w for w in warnings)
+    assert "TimeoutError: slow" in warnings[1]
+
+
+def test_long_failure_text_is_summarised(install_models: InstallModels) -> None:
+    install_models([RuntimeError("x" * 5_000)], [RuntimeError("down")])
+    with pytest.raises(StructuredCallError) as info:
+        structured_call(ClarityAssessment, PROMPT)
+    assert len(info.value.failures[0]) < 400
+
+
+def test_structured_call_reports_config_problems_as_config_errors(
+    valid_env: dict[str, str],
+) -> None:
+    """Config problems surface as ConfigError, which nodes can report, not as AttributeError."""
+    del os.environ["ANTHROPIC_API_KEY"]
+    with pytest.raises(ConfigError, match="ANTHROPIC_API_KEY is missing"):  # before any call
+        structured_call(ClarityAssessment, PROMPT)
+
+
+# ---------------------------------------------------------------------------
+# Pacing
+# ---------------------------------------------------------------------------
+class FakeTime:
+    """Deterministic clock: sleeping advances time instead of waiting."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.sleeps: list[float] = []
+
+    def clock(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+def test_pacer_spaces_request_starts_per_model() -> None:
+    fake = FakeTime()
+    pacer = CallPacer(6.0, 2, clock=fake.clock, sleep=fake.sleep)
+    starts = []
+    for _ in range(3):
+        with pacer.slot("google:flash"):
+            starts.append(fake.now)
+    assert starts == [0.0, 6.0, 12.0]
+
+
+def test_pacer_does_not_delay_a_different_model() -> None:
+    fake = FakeTime()
+    pacer = CallPacer(6.0, 2, clock=fake.clock, sleep=fake.sleep)
+    with pacer.slot("google:flash"):
+        pass
+    with pacer.slot("groq:gpt-oss"):
+        pass
+    assert fake.sleeps == []
+
+
+def test_pacer_does_not_sleep_when_enough_time_has_passed() -> None:
+    fake = FakeTime()
+    pacer = CallPacer(6.0, 2, clock=fake.clock, sleep=fake.sleep)
+    with pacer.slot("m"):
+        fake.now += 10
+    with pacer.slot("m"):
+        pass
+    assert fake.sleeps == []
+
+
+def test_pacer_semaphore_caps_concurrent_requests() -> None:
+    pacer = CallPacer(0.0, 2)
+    with pacer.slot("a"), pacer.slot("b"):
+        assert pacer._semaphore.acquire(blocking=False) is False
+
+
+def test_every_attempt_is_paced(
+    install_models: InstallModels, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Repair retries and fallback requests go through the pacer too."""
+    seen: list[str] = []
+    pacer = CallPacer(0.0, 2)
+    original = pacer.slot
+    monkeypatch.setattr(pacer, "slot", lambda model: (seen.append(model), original(model))[1])
+    monkeypatch.setattr("scout.llm.get_pacer", lambda: pacer)
+    bad = INVALID_REPLIES["wrong type"]
+    install_models([bad, bad], [VALID])
+    structured_call(ClarityAssessment, PROMPT)
+    assert seen == [PRIMARY, PRIMARY, FALLBACK]
+
+
+# ---------------------------------------------------------------------------
+# Token estimates and splitting
+# ---------------------------------------------------------------------------
+class Tiny(BaseModel):
+    ok: bool
+
+
+def build(items: Sequence[str]) -> list[BaseMessage]:
+    return [SystemMessage(content="Extract fields."), HumanMessage(content="\n".join(items))]
+
+
+def test_estimate_counts_messages_and_schema() -> None:
+    empty = estimate_tokens([], Tiny)
+    with_text = estimate_tokens([HumanMessage(content="x" * 400)], Tiny)
+    assert empty > 0, "the schema itself is sent as a tool definition"
+    assert with_text - empty == 100 + 8
+
+
+def test_split_keeps_every_chunk_under_the_limit_and_preserves_order() -> None:
+    items = [f"posting {i}: " + "x" * 600 for i in range(50)]
+    chunks = split_to_fit(items, build, BatchExtraction, max_tokens=2000)
+    assert len(chunks) > 1
+    assert [item for chunk in chunks for item in chunk] == items
+    assert all(estimate_tokens(build(chunk), BatchExtraction) <= 2000 for chunk in chunks)
+
+
+def test_split_returns_one_chunk_when_everything_fits() -> None:
+    assert split_to_fit(["a", "b"], build, Tiny, max_tokens=6000) == [["a", "b"]]
+
+
+def test_an_item_too_big_on_its_own_still_gets_a_chunk() -> None:
+    """Tricky case: never drop data silently; the provider decides and failures are reported."""
+    chunks = split_to_fit(["small", "x" * 30_000, "small too"], build, Tiny, max_tokens=1000)
+    assert chunks == [["small"], ["x" * 30_000], ["small too"]]
+
+
+def test_split_of_nothing_is_nothing() -> None:
+    assert split_to_fit([], build, Tiny, max_tokens=1000) == []
+
+
+# ---------------------------------------------------------------------------
+# batched_structured_call
+# ---------------------------------------------------------------------------
+POSTINGS = [f"posting-{i}: " + "requirements " * 60 for i in range(12)]
+EXTRACTION = {"items": [{"posting_id": "x", "is_relevant": True}]}
+
+
+def test_primary_takes_the_whole_batch_in_one_request(install_models: InstallModels) -> None:
+    primary, fallback = install_models([EXTRACTION])
+    outcome = batched_structured_call(BatchExtraction, POSTINGS, build)
+    assert (len(outcome.results), outcome.models_used, outcome.failed_items) == (1, [PRIMARY], 0)
+    assert len(primary.prompts) == 1
+    assert len(fallback.prompts) == 0
+
+
+def test_fallback_gets_the_batch_in_token_sized_chunks(
+    install_models: InstallModels,
+) -> None:
+    os.environ["FALLBACK_MAX_BATCH_TOKENS"] = "1500"
+    expected = split_to_fit(POSTINGS, build, BatchExtraction, 1500)
+    assert len(expected) > 1, "test needs a batch that must be split"
+    primary, fallback = install_models(
+        [RuntimeError("Error code: 503")], [EXTRACTION] * len(expected)
+    )
+    outcome = batched_structured_call(BatchExtraction, POSTINGS, build)
+    assert len(primary.prompts) == 1, "API errors skip the repair retry"
+    assert len(fallback.prompts) == len(expected)
+    assert all(estimate_tokens(p, BatchExtraction) <= 1500 for p in fallback.prompts)
+    sent = [line for p in fallback.prompts for line in str(p[-1].content).split("\n")]
+    assert sent == POSTINGS, "every posting is sent exactly once, in order"
+    assert (len(outcome.results), outcome.failed_items) == (len(expected), 0)
+    assert outcome.models_used == [FALLBACK] * len(expected)
+
+
+def test_a_failed_fallback_chunk_loses_only_its_own_items(install_models: InstallModels) -> None:
+    os.environ["FALLBACK_MAX_BATCH_TOKENS"] = "1500"
+    chunks = split_to_fit(POSTINGS, build, BatchExtraction, 1500)
+    replies: list[Any] = [EXTRACTION] * len(chunks)
+    replies[1] = RuntimeError("Error code: 429 - rate_limit_exceeded")
+    install_models([TimeoutError("primary down")], replies)
+    outcome = batched_structured_call(BatchExtraction, POSTINGS, build)
+    assert len(outcome.results) == len(chunks) - 1
+    assert outcome.failed_items == len(chunks[1])
+    assert len(outcome.failures) == 2
+    assert "429" in outcome.failures[1]
+
+
+def test_invalid_primary_output_is_repaired_before_falling_back(
+    install_models: InstallModels,
+) -> None:
+    primary, fallback = install_models([{"items": "nope"}, EXTRACTION])
+    outcome = batched_structured_call(BatchExtraction, POSTINGS, build)
+    assert (len(primary.prompts), len(fallback.prompts)) == (2, 0)
+    assert outcome.models_used == [PRIMARY]
+
+
+def test_without_a_fallback_a_failed_batch_is_reported_not_raised(
+    install_models: InstallModels,
+) -> None:
+    del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
+    install_models([ConnectionError("down")])
+    outcome = batched_structured_call(BatchExtraction, POSTINGS, build)
+    assert (outcome.results, outcome.failed_items) == ([], len(POSTINGS))
+    assert outcome.failures == ["anthropic:primary-model: ConnectionError: down"]

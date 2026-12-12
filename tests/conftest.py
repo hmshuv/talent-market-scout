@@ -9,7 +9,7 @@ from unittest import mock
 
 import pytest
 
-from scout import config
+from scout import config, llm
 from scout.tools import adzuna
 from tests.fakes import InstallModels, Reply, ScriptedChatModel
 
@@ -31,6 +31,8 @@ VALID_ENV = {
     "FALLBACK_MODEL": "fallback-model",
     "ANTHROPIC_API_KEY": "sk-ant-test-secret",
     "OPENAI_API_KEY": "sk-openai-test-secret",
+    # Pacing is tested with a fake clock; real sleeps would only slow the suite.
+    "LLM_MIN_SECONDS_BETWEEN_CALLS": "0",
 }
 
 
@@ -51,6 +53,7 @@ def isolated_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator
             config.get_settings,
             config.get_adzuna_settings,
             config.get_llm,
+            llm.get_pacer,
             adzuna.get_adzuna_client,
         )
         for cached in caches:
@@ -78,7 +81,7 @@ def install_models(monkeypatch: pytest.MonkeyPatch, valid_env: dict[str, str]) -
             "primary": ScriptedChatModel(replies=list(primary)),
             "fallback": ScriptedChatModel(replies=list(fallback or [])),
         }
-        monkeypatch.setattr(config, "get_llm", lambda role="primary": models[role])
+        monkeypatch.setattr(llm, "get_llm", lambda role="primary": models[role])
         return models["primary"], models["fallback"]
 
     return install
