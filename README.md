@@ -1,5 +1,7 @@
 # Talent Market Scout
 
+[![CI](https://github.com/hmshuv-adopt/talent-market-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/hmshuv-adopt/talent-market-scout/actions/workflows/ci.yml)
+
 A human-in-the-loop LangGraph agent that turns a hiring request ("Data Analyst, Bangalore") into an
 evidence-backed talent market brief: demand, pay, skills and hiring outlook, as JSON and Markdown.
 Every figure in the brief is computed in Python from job postings and cites the posting ids behind it.
@@ -10,7 +12,7 @@ The LLM only extracts per-posting fields and writes prose around figures it is h
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone <this repo> && cd "Hiring scout agent"
+git clone https://github.com/hmshuv-adopt/talent-market-scout.git && cd talent-market-scout
 uv sync
 cp .env.example .env          # then set GOOGLE_API_KEY and GROQ_API_KEY (both have free tiers)
 uv run python -m scout.config # checks .env and names every problem at once
