@@ -73,12 +73,17 @@ def fan_out(state: ScoutState, batch_size: int) -> list[Send]:
 
 def route_after_fetch(
     state: ScoutState, batch_size: int
-) -> Literal["broaden", "merge"] | list[Send]:
+) -> Literal["broaden", "merge", "stop"] | list[Send]:
     """Broaden while too few relevant postings and a broadening step is left; otherwise send
-    the postings to analysis in batches, or straight to merge when there are none."""
+    the postings to analysis in batches. With no postings at all, stop when no source
+    answered (every one down or out of budget: a wider search would fail too) or when
+    broadening is used up: a brief of zeros helps no one."""
     relevant = state.get("relevant_count", 0)
     attempts = state.get("broaden_attempts", 0)
-    if should_broaden(relevant, attempts, state["plan"]):
+    broaden = should_broaden(relevant, attempts, state["plan"])
+    if not state.get("postings") and (not state.get("sources_answered") or not broaden):
+        return "stop"
+    if broaden:
         return "broaden"
     return fan_out(state, batch_size) or "merge"
 
@@ -138,7 +143,7 @@ def build_graph(
     graph.add_conditional_edges(
         "fetch",
         partial(route_after_fetch, batch_size=size),
-        ["broaden", "merge", "analyse_batch"],
+        ["broaden", "merge", "analyse_batch", "stop"],
     )
     graph.add_edge("broaden", "fetch")
     graph.add_edge("analyse_batch", "merge")

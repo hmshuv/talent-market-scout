@@ -16,7 +16,7 @@ from pydantic import Field
 
 from scout.nodes.fetch import SearchArgs
 from scout.schemas import Posting
-from scout.tools.adzuna import SearchResult
+from scout.sources.search import SearchResult
 
 Reply = dict[str, Any] | str | Exception | AIMessage | Callable[[list[BaseMessage]], Any]
 """A scripted reply: tool-call args (dict), plain text with no tool call (str), an error, a
@@ -98,7 +98,9 @@ class FakeSearch:
         if isinstance(outcome, SearchResult):
             return outcome
         postings = make_postings(outcome, prefix=f"call{len(self.searches)}")
-        return SearchResult(postings=postings, raw_count=outcome, queries_run=["fake query"])
+        return SearchResult(
+            postings=postings, raw_count=outcome, queries_run=["fake query"], answered=["Adzuna"]
+        )
 
 
 InstallSearch = Callable[..., FakeSearch]

@@ -43,9 +43,11 @@ def dropped_skills_warning(dropped: Sequence[DroppedSkill]) -> str | None:
 def _unanalysed_warning(unanalysed: Sequence[str], total: int) -> list[str]:
     if not unanalysed:
         return []
+    count = len(unanalysed)
+    verb, noun = ("was", "posting") if count == 1 else ("were", "postings")
     return [
-        f"{len(unanalysed)} of {total} postings could not be analysed and are left out of "
-        f"every figure (postings {', '.join(unanalysed)})."
+        f"{count} of {total} postings could not be analysed and {verb} left out of every "
+        f"figure ({noun} {', '.join(unanalysed)})."
     ]
 
 

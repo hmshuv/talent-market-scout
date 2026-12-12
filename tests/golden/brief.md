@@ -1,7 +1,7 @@
 # Talent market brief: Data Analyst, Bangalore
 
 **Request:** "Data Analyst, Bangalore"  
-**Date:** 1 Dec 2026 · **Source:** Adzuna job ads, 5 postings analysed; 211 listed on Adzuna
+**Date:** 1 Dec 2026 · **Sources:** 5 postings: 3 Adzuna, 2 JSearch, 1 duplicate removed; 5 analysed; 211 listed on Adzuna
 
 ## Summary
 
@@ -48,6 +48,10 @@ Demand is broad: 211 ads are listed on Adzuna and 5 were analysed. The middle ha
 
 **Postings:** 6 fetched, 5 after removing duplicates, 5 with a matching title, 5 analysed as this role.
 
+**Sources:** 5 postings: 3 Adzuna, 2 JSearch, 1 duplicate removed.
+
+**Publishers:** Adzuna 3, LinkedIn 1, Naukri 1.
+
 **Data gaps (too few postings to report):**
 - work mode not stated in 96% of postings (48 of 50)
 
@@ -85,3 +89,7 @@ Demand is broad: 211 ads are listed on Adzuna and 5 were analysed. The middle ha
 Extractions read from cache: 5.
 
 </details>
+
+---
+
+[Jobs by Adzuna](https://www.adzuna.com)

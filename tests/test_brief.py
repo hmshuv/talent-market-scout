@@ -168,8 +168,8 @@ GOOD = (
     (["demand.market_total"], "211 ads listed on Adzuna; 50 analysed."),
     (["demand.posted_last_14_days"], "33 of 50 dated postings (66%) went up in the last 14 days."),
     (["demand.top_employers[0]", "demand.top5_employer_share"],
-     "The top hiring employers are Lumenics (3), Marketsense, NovaHR, Orb and Pinery "
-     "Detection (2 each); the top 5 hold only 11 of 50 postings (22%)."),
+     "The top hiring employers are Lumen (3), Marketlens, Northgate, Orbit and TalentHive "
+     "(2 each); the top 5 hold only 11 of 50 postings (22%)."),
     (["salary.median", "salary.range"],
      "Median stated pay is ₹14.5 LPA and the middle 50% run from ₹11 LPA to ₹15.5 LPA "
      "(directional: 7 of 50 postings)."),
@@ -364,30 +364,34 @@ def test_the_fixture_requires_the_assignments_facts() -> None:
     ]
     employers = required[2]
     assert employers.hint == (
-        "Lumenics GSC IT DC (3), Marketsense (2), NovaHR (2), Orb (2), Pinery Detection (2)"
+        "Lumen Analytics Labs (3), Marketlens Research (2), Northgate Systems (2), "
+        "Orbit Digital (2), TalentHive (2)"
     )
 
 
 def test_a_draft_without_the_employers_insight_is_rejected() -> None:
     """A real draft dropped the employers; the summary naming them does not count."""
     insights = [i for i in GOOD if "demand.top_employers[0]" not in i[0]]
-    summary = "Lumenics (3) and Marketsense (2) hire most. 50 postings were analysed. Show pay."
+    summary = (
+        "Lumen (3) and Marketlens Research (2) hire most. 50 postings were analysed. Show pay."
+    )
     problems = draft_problems(draft(*insights, summary=summary), rules_for(fixture_state()))
     assert problems == [
-        "Insights must state the top hiring employers with their counts (Lumenics GSC IT DC (3), "
-        "Marketsense (2), NovaHR (2), Orb (2), Pinery Detection (2)): add an insight citing "
-        "demand.top_employers[0] in metric_keys; required facts come before optional ones."
+        "Insights must state the top hiring employers with their counts (Lumen Analytics Labs "
+        "(3), Marketlens Research (2), Northgate Systems (2), Orbit Digital (2), TalentHive "
+        "(2)): add an insight citing demand.top_employers[0] in metric_keys; required facts "
+        "come before optional ones."
     ]
 
 
 def test_an_employers_insight_must_name_each_employer_and_count() -> None:
     insights = list(GOOD)
-    insights[2] = (["demand.top_employers[0]"], "Lumenics (3) and Marketsense (2) hire most.")
+    insights[2] = (["demand.top_employers[0]"], "Lumen (3) and Marketlens Research (2) hire most.")
     problems = draft_problems(draft(*insights), rules_for(fixture_state()))
     assert problems == [
         "Insight 3 cites the top hiring employers with their counts but leaves out "
-        "['NovaHR', 'Orb', 'Pinery Detection']; state Lumenics GSC IT DC (3), Marketsense (2), "
-        "NovaHR (2), Orb (2), Pinery Detection (2)."
+        "['Northgate Systems', 'Orbit Digital', 'TalentHive']; state Lumen Analytics Labs (3), "
+        "Marketlens Research (2), Northgate Systems (2), Orbit Digital (2), TalentHive (2)."
     ]
 
 
@@ -404,10 +408,10 @@ def test_the_middle_50_percent_needs_both_ends() -> None:
 @pytest.mark.parametrize(
     ("name", "statement", "named"),
     [
-        ("Lumenics GSC IT DC", "Lumenics (3) leads.", True),
-        ("India\u2019s first online school", "India's first online school (2).", True),
-        ("Orb", "IBMX posted 2.", False),
-        ("Pinery Detection", "Smith posted 2.", False),
+        ("Lumen Analytics Labs", "Lumen (3) leads.", True),
+        ("Asha\u2019s Online Academy", "Asha's Online Academy (2).", True),
+        ("Orbit Digital", "OrbitX posted 2.", False),
+        ("Northgate Systems", "Northgates posted 2.", False),
     ],
 )
 def test_an_employer_is_named_by_its_first_word(name: str, statement: str, named: bool) -> None:

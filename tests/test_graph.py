@@ -2,7 +2,7 @@
 
 Covers the required paths: clear request, clarify then resume, vague answers ending in a stop
 notice, LLM down, plan approval with and without edits, broadening capped at 2, API down,
-progress events, and a replay run on the real recorded Adzuna fixture.
+progress events, and a replay run on the committed synthetic Adzuna fixture.
 """
 
 from __future__ import annotations
@@ -16,8 +16,10 @@ from langchain_core.messages import AIMessage
 
 from scout.graph import build_graph, memory_checkpointer, route_after_fetch
 from scout.nodes.clarify import NO_ANSWER
+from scout.nodes.stop import NO_POSTINGS
 from scout.schemas import HiringRequest, MarketBrief, Posting, SearchPlan
-from scout.tools.adzuna import FIXTURES_DIR, SearchResult
+from scout.sources.adzuna import FIXTURES_DIR
+from scout.sources.search import SearchResult
 from tests.fakes import (
     InstallModels,
     InstallSearch,
@@ -28,7 +30,7 @@ from tests.fakes import (
 RAW = "data analyst bangalore"
 FAST = "anthropic:fast-model"
 CONFIG: Any = {"configurable": {"thread_id": "t1"}}
-REPO_FIXTURE = Path(__file__).parents[1] / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
+REPO_FIXTURE = Path(__file__).parent / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
 
 
 def assessment(clear: bool, questions: list[str] | None = None, **parsed: Any) -> dict[str, Any]:
@@ -344,28 +346,35 @@ def test_the_threshold_counts_relevant_titles_not_all_postings(
     assert result["broaden_attempts"] == 1
 
 
-def test_api_down_runs_to_the_end_with_warnings(
+def test_every_source_down_stops_gracefully_without_broadening(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    down = SearchResult(postings=[], warnings=["Adzuna request failed after 3 tries: 503."])
-    searcher = fake_search(down, down, down)
+    """Both sources down: no page was served, so a wider search would fail too. No brief of
+    zeros: a stop notice that says why, with each source's error in the notes."""
+    errors = [
+        "Adzuna request for 'data analyst' failed after 3 tries: 503.",
+        "JSearch request for 'data analyst' failed after 3 tries: 503.",
+    ]
+    searcher = fake_search(SearchResult(postings=[], warnings=errors))
+    result = approved_run(install_models, search())
+    assert len(searcher.searches) == 1
+    notice = result["stop_notice"]
+    assert notice.reason == "no_postings"
+    assert notice.message.startswith("No brief was written: the search ran")
+    assert notice.missing == [NO_POSTINGS]
+    assert "brief" not in result
+    assert set(errors) <= set(result["tech_notes"])
+    assert all(line.endswith(": no results available") for line in result["searches"])
+
+
+def test_no_postings_after_broadening_stops(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    """Sources answered with nothing: broaden twice, then stop rather than write zeros."""
+    searcher = fake_search(0, 0, 0)
     result = approved_run(install_models, search(), search(90), search(90, "India"))
     assert len(searcher.searches) == 3
-    assert result.get("postings", {}) == {}
-    assert result["tech_notes"].count("Adzuna request failed after 3 tries: 503.") == 3
-    assert result["warnings"][-1].startswith("Only 0 relevant postings after 2 of 2")
-    assert result["tech_notes"][-1] == (
-        "Brief built from templates because only 1 kind(s) of figure had enough data for a "
-        "written brief; figures are unaffected."
-    )
-    searches = result["brief"].run_notes.searches
-    assert len(searches) == 6
-    assert all(line.endswith(": no results available") for line in searches)
-    brief = result["brief"]
-    assert (brief.hiring_outlook.label, brief.insights[0].statement) == (
-        None, "0 relevant postings were analysed.",
-    )  # fmt: skip
-    assert "Adzuna request failed after 3 tries: 503." in result["brief_markdown"]
+    assert result["stop_notice"].reason == "no_postings"
 
 
 def test_route_after_fetch_reads_only_state() -> None:
@@ -373,10 +382,19 @@ def test_route_after_fetch_reads_only_state() -> None:
         title_variants=["data analyst"], location="India", country_code="in",
         max_days_old=180, rationale="r",
     )  # fmt: skip
-    assert route_after_fetch({"plan": plan, "relevant_count": 0}, 50) == "merge", "nothing left"
     plan_30 = plan.model_copy(update={"max_days_old": 30})
-    assert route_after_fetch({"plan": plan_30, "relevant_count": 29}, 50) == "broaden"
-    assert route_after_fetch({"plan": plan_30, "broaden_attempts": 2}, 50) == "merge"
+    some = {"p1": Posting(id="p1", title="Data Analyst")}
+    answered = {"sources_answered": ["Adzuna"]}
+    assert route_after_fetch({"plan": plan_30, "relevant_count": 29, "postings": some}, 50) == (
+        "broaden"
+    )
+    assert route_after_fetch({"plan": plan_30, "postings": {}, **answered}, 50) == "broaden"
+    assert route_after_fetch({"plan": plan_30, "postings": {}, "sources_answered": []}, 50) == (
+        "stop"
+    ), "every source down: a wider search would fail too"
+    assert route_after_fetch({"plan": plan, "postings": {}, **answered}, 50) == "stop", (
+        "nothing found and nothing left to widen"
+    )
 
 
 def test_fan_out_sends_one_branch_per_batch() -> None:
@@ -397,7 +415,7 @@ def test_fan_out_sends_one_branch_per_batch() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Progress events and the real replay fixture
+# Progress events and the replay fixture
 # ---------------------------------------------------------------------------
 def test_every_step_streams_progress_events(
     install_models: InstallModels, fake_search: InstallSearch
@@ -420,7 +438,7 @@ def test_every_step_streams_progress_events(
         ("plan", "Planning the search"),
         ("plan", "Proposed"),
         ("approve_plan", "Plan approved as proposed"),
-        ("fetch", "Searching Adzuna"),
+        ("fetch", "Searching job sources"),
         ("fetch", "50 postings so far, 50 with a matching title"),
         ("analyse_batch", "Analysing batch 1/1 (50 postings, 0 cached)"),
         ("analyse_batch", "Finished batch 1/1"),
@@ -436,17 +454,17 @@ def test_every_step_streams_progress_events(
 def test_replay_run_on_the_recorded_fixture_makes_no_http_calls(
     install_models: InstallModels,
 ) -> None:
-    """The real Adzuna client in replay mode, on the committed Bangalore recording."""
+    """The real Adzuna client in replay mode, on the committed synthetic Bangalore fixture."""
     FIXTURES_DIR.mkdir(parents=True)
     shutil.copy(REPO_FIXTURE, FIXTURES_DIR / REPO_FIXTURE.name)
     with respx.mock(assert_all_mocked=True):  # any HTTP request would fail the test
         result = approved_run(install_models, search())
     assert (len(result["postings"]), result["relevant_count"]) == (50, 50)
     assert result["queries_run"][1] == (
-        "'data analyst' in bangalore (in) page 1: 50 postings [fixture]"
+        "Adzuna 'data analyst' in bangalore (in) page 1: 50 postings [fixture]"
     )
     assert result["tech_notes"][0].startswith(
-        "No replay fixture for 'business intelligence analyst' in bangalore"
+        "No replay fixture for Adzuna 'business intelligence analyst' in bangalore"
     )
     assert result["searches"] == [
         "'data analyst' in Bangalore, India, posted in the last 30 days: 50 postings",

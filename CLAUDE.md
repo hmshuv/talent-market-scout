@@ -5,7 +5,7 @@ Instructions for any AI coding session in this repo. Read fully before writing c
 ## What we are building
 A human-in-the-loop LangGraph agent that turns a hiring request ("Data Analyst, Bangalore")
 into an evidence-backed talent market brief: demand, pay, skills, hiring outlook.
-Data comes from the Adzuna jobs API. Output is a Pydantic `MarketBrief` rendered as JSON + Markdown.
+Data comes from pluggable job sources: the Adzuna jobs API and JSearch (OpenWeb Ninja). Output is a Pydantic `MarketBrief` rendered as JSON + Markdown.
 
 ## QUALITY BAR: READ THIS FIRST
 **This is not a normal assignment or a demo project. Treat it as a production-grade product that a
@@ -75,7 +75,14 @@ src/scout/
   model_quota.py     # sqlite ledger of quota-exhausted models and when each resets
   state.py           # ScoutState TypedDict + reducers  (DONE — do not change field names casually)
   schemas.py         # all Pydantic models               (DONE)
-  tools/adzuna.py    # @tool search_jobs + raw client (httpx, retries, timeout, sqlite cache)
+  sources/           # job sources behind one JobSource protocol
+    base.py          #   SearchQuery, SourceResult, JobSource
+    guarded.py       #   shared guards (replay, cache, budget, per-run cap, retries) + paging
+    store.py         #   sqlite response cache + call ledger, fixture store
+    adzuna.py        #   Adzuna client and source
+    jsearch.py       #   JSearch client and source (search endpoint only)
+    dedupe.py        #   cross-source duplicates by title, company and city
+    search.py        #   @tool search_jobs: every enabled source, merged
   nodes/             # one file per node: intake, clarify, plan, approve_plan, fetch, broaden,
                      #   analyse_batch, merge, compute_metrics, write_brief, render
   analysis/
@@ -86,7 +93,9 @@ src/scout/
   graph.py           # build_graph(checkpointer, store) -> compiled graph
 cli.py               # terminal runner that handles interrupts
 app/streamlit_app.py # web UI (Day 2)
-tests/               # pytest; Adzuna is ALWAYS mocked in tests
+tests/               # pytest; every source is ALWAYS mocked or replayed in tests
+  fixtures/          # small SYNTHETIC fixtures (committed): tests and default replay
+fixtures/live/       # real recorded responses (gitignored, never committed)
 samples/             # two required sample runs (JSON + MD + questions asked)
 docs/WRITEUP.md
 ```
@@ -98,6 +107,7 @@ START -> intake -> [route_after_intake] -> clarify (interrupt) -> intake   (loop
                                         -> stop (StopNotice: understood / missing / 2 examples) -> END
 plan -> approve_plan (interrupt: approve / edit) -> fetch
 fetch -> [route_after_fetch] -> broaden -> fetch   (max 2: last 90 days, then whole country)
+                             -> stop (no source returned a posting, nothing left to broaden)
                              -> fan_out (Send per batch of <=50 postings) -> analyse_batch
 analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 ```
@@ -114,6 +124,44 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 - Free quota is small: cache every response in sqlite keyed by full query params (TTL 24h).
 - Handle 429/5xx with exponential backoff (tenacity, max 3 tries), 10s timeout. On final failure,
   return an empty result + a warning; never raise into the graph.
+
+## Job sources (src/scout/sources/)
+- `SOURCES=adzuna,jsearch`: every search queries each enabled source. Each source has its own
+  mode (`ADZUNA_MODE`, `JSEARCH_MODE`: replay by default), budget, per-run cap, sqlite cache and
+  retries, all enforced by the shared `GuardedClient`. A source that is down or out of budget
+  is a warning; the run continues with the others. A typo in SOURCES or a live source without
+  its key is a config error at startup. If no source returns a posting and broadening is used
+  up, the run stops with a `no_postings` notice.
+- Cross-source dedupe: rapidfuzz `token_sort_ratio` >= 92 on normalised "title company city"
+  (city aliases like Bengaluru/Bangalore, legal-form suffixes stripped), only between different
+  sources. The richer record is kept: a usable salary first, then more text. "Senior Data
+  Analyst" vs "Data Analyst" at one employer scores ~89, so levels stay apart.
+- `Posting.source` and `Posting.publisher` are recorded; the brief and run notes show the split
+  ("60 postings: 50 Adzuna, 10 JSearch, 2 duplicates removed") and the publisher mix.
+- Attribution: whenever Adzuna data is used, the brief footer and the UI show "Jobs by Adzuna"
+  linking to adzuna.com (Adzuna's API terms).
+- Fixtures: real responses are recorded to `fixtures/live/<source>/` (gitignored: third-party
+  content and employer names must not be redistributed). Replay reads them first, then the small
+  synthetic fixtures in `tests/fixtures/<source>/`, committed for tests and a fresh clone's replay.
+
+## JSearch facts we rely on
+- Endpoint: `GET https://api.openwebninja.com/jsearch/search-v2`, key in the `x-api-key` header.
+  Params: `query` ("<title> in <city>"), `country` (from the plan), `date_posted`
+  (today/3days/week/month/all: the tightest window covering max_days_old; older postings are
+  left out in code), `num_pages=1`, and `cursor` from the previous page for the next one.
+- 30s timeout (Adzuna: 10s): the first live page took over 10s and its retry 2.2s, and every
+  timed-out attempt spends a credit.
+- 10 jobs per page; each page is one request. `JSEARCH_CALL_BUDGET` (150) counts requests per
+  calendar month (UTC); `JSEARCH_MAX_PAGES_PER_RUN` (5) caps pages per run.
+- Fields mapped: job_id (id `jsearch-` + 10 hex of its sha256: the raw id is ~400 base64
+  characters, which the extraction model failed to echo back), job_title, employer_name, job_city/job_state,
+  job_description (full text), job_highlights Qualifications + Responsibilities (skills are
+  extracted from these too), job_posted_at_timestamp, job_publisher, job_apply_link,
+  job_min_salary/job_max_salary with job_salary_period (annualised by period, like Adzuna's
+  non-predicted salary; dropped if the period is unknown).
+- **Only the search endpoint is ever called. Never call the estimated-salary or company-salary
+  endpoints:** they are off-the-shelf salary products, and the assignment forbids those as the
+  core. Every pay figure is computed in Python from postings.
 
 ## Thresholds (justify in README; tune with evidence)
 - Enough postings: >= 30 relevant, deduped postings. Else broaden (max 2 times), then continue + warn.

@@ -10,14 +10,14 @@ import pytest
 from scout.analysis.skills import canonical_skill, grounded_skills, skill_in_text
 from scout.nodes.merge import dropped_skills_warning
 from scout.schemas import BatchExtraction, DroppedSkill, Posting, verify_extraction
-from scout.tools.adzuna import parse_postings
+from scout.sources.adzuna import parse_postings
 
-FIXTURE = Path(__file__).parents[1] / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
+FIXTURE = Path(__file__).parent / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
 
 
 @pytest.fixture(scope="module")
 def postings() -> dict[str, Posting]:
-    """The 50 real Bangalore 'data analyst' postings recorded from Adzuna."""
+    """The 50 synthetic Bangalore 'data analyst' postings (tests/fixtures/README.md)."""
     record = json.loads(FIXTURE.read_text())
     parsed, _ = parse_postings(record["response"]["results"], "data analyst")
     return {posting.id: posting for posting in parsed}
@@ -27,7 +27,8 @@ def text_of(posting: Posting) -> str:
     return f"{posting.title}\n{posting.description}"
 
 
-# Skills gemini-3.8-flash extracted from the fixture (batch of 50). All are really in the text.
+# Skills gemini-3.8-flash extracted from the real recording (batch of 50); the synthetic fixture
+# names each in the same posting, so grounding must keep them all.
 FLASH_EXTRACTED = {
     "8000000001": ["LIMS", "ERP"],
     "8000000002": ["Power BI", "DAX", "Power Query", "SQL"],
@@ -55,7 +56,7 @@ def test_upi_is_dropped_where_the_posting_never_names_it(postings: dict[str, Pos
 
 
 def test_upi_is_kept_where_the_posting_names_it(postings: dict[str, Posting]) -> None:
-    """Honest limit: FamApp's blurb says 'payments through UPI', so grounding keeps it.
+    """Honest limit: Fintrail's blurb says 'payments through UPI', so grounding keeps it.
 
     Whether a company's product is a skill is a relevance call, left to the extraction prompt.
     """

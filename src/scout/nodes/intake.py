@@ -23,14 +23,14 @@ MAX_CLARIFY_ROUNDS = 2
 and a vague user must not be able to loop forever."""
 
 CURRENCY_BY_COUNTRY = {"in": "INR", "us": "USD", "gb": "GBP"}
-"""Adzuna reports salaries in the country's currency, so currency follows country, not the LLM."""
+"""Job boards report pay in the country's currency, so currency follows country, not the LLM."""
 
 ROLE_QUESTION = "Which job title should we research (for example Data Analyst)?"
 LOCATION_QUESTION = "Which city should we search? We cover India, the US and the UK."
 
 
 def is_searchable(request: HiringRequest) -> bool:
-    """Role, location and a supported country are the minimum to query Adzuna."""
+    """Role, location and a supported country are the minimum to query the job sources."""
     return bool(request.role and request.location and request.country_code)
 
 

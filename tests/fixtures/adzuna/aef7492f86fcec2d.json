@@ -18,7 +18,7 @@
         "id": "8000000001",
         "title": "Data Analyst",
         "company": {
-          "display_name": "Lumenics GSC IT DC"
+          "display_name": "Lumen Analytics Labs"
         },
         "location": {
           "__CLASS__": "Adzuna::API::Response::Location",
@@ -29,7 +29,7 @@
           ],
           "display_name": "Bangalore, Karnataka"
         },
-        "description": "Lumenics GSC IT DC is looking for a Data Analyst to join its team in Bangalore. You will maintain sample records in LIMS and reconcile them with the ERP. You will work with stakeholders across the business and present findings to leaders.",
+        "description": "Lumen Analytics Labs is looking for a Data Analyst to join its team in Bangalore. You will maintain sample records in LIMS and reconcile them with the ERP. You will work with stakeholders across the business and present findings to leaders.",
         "created": "2026-11-18T06:48:50Z",
         "salary_is_predicted": "0",
         "redirect_url": "https://example.com/synthetic/adzuna/8000000001"
@@ -38,7 +38,7 @@
         "id": "8000000002",
         "title": "Data Analyst",
         "company": {
-          "display_name": "Pinery Detection"
+          "display_name": "Northgate Systems"
         },
         "location": {
           "__CLASS__": "Adzuna::API::Response::Location",
@@ -49,7 +49,7 @@
           ],
           "display_name": "Bangalore, Karnataka"
         },
-        "description": "Pinery Detection is looking for a Data Analyst to join its team in Bangalore. You will build dashboards in Power BI with DAX and Power Query, and write SQL against the warehouse. You will work with stakeholders across the business and present findings to leaders.",
+        "description": "Northgate Systems is looking for a Data Analyst to join its team in Bangalore. You will build dashboards in Power BI with DAX and Power Query, and write SQL against the warehouse. You will work with stakeholders across the business and present findings to leaders.",
         "created": "2026-12-01T07:05:49Z",
         "salary_is_predicted": "0",
         "redirect_url": "https://example.com/synthetic/adzuna/8000000002"
@@ -118,7 +118,7 @@
         "id": "8000000006",
         "title": "Data Analyst",
         "company": {
-          "display_name": "Orb"
+          "display_name": "Orbit Digital"
         },
         "location": {
           "__CLASS__": "Adzuna::API::Response::Location",
@@ -129,7 +129,7 @@
           ],
           "display_name": "Bangalore, Karnataka"
         },
-        "description": "Orb is looking for a Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "description": "Orbit Digital is looking for a Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
         "created": "2026-11-29T09:41:51Z",
         "salary_is_predicted": "0",
         "redirect_url": "https://example.com/synthetic/adzuna/8000000006"
@@ -138,7 +138,7 @@
         "id": "8000000007",
         "title": "Data Analyst",
         "company": {
-          "display_name": "Orb"
+          "display_name": "Orbit Digital"
         },
         "location": {
           "__CLASS__": "Adzuna::API::Response::Location",
@@ -149,7 +149,7 @@
           ],
           "display_name": "Bangalore, Karnataka"
         },
-        "description": "Orb is looking for a Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "description": "Orbit Digital is looking for a Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
         "created": "2026-11-29T12:43:51Z",
         "salary_is_predicted": "0",
         "redirect_url": "https://example.com/synthetic/adzuna/8000000007"
@@ -278,7 +278,7 @@
         "id": "8000000014",
         "title": "Senior Data Analyst",
         "company": {
-          "display_name": "Pinery Detection"
+          "display_name": "Northgate Systems"
         },
         "location": {
           "__CLASS__": "Adzuna::API::Response::Location",
@@ -289,7 +289,7 @@
           ],
           "display_name": "Bangalore, Karnataka"
         },
-        "description": "Pinery Detection is looking for a Senior Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "description": "Northgate Systems is looking for a Senior Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
         "created": "2026-12-10T07:20:23Z",
         "salary_is_predicted": "0",
         "redirect_url": "https://example.com/synthetic/adzuna/8000000014"
@@ -320,7 +320,7 @@
         "id": "8000000016",
         "title": "Senior Data Analyst",
         "company": {
-          "display_name": "Lumenics GSC IT DC"
+          "display_name": "Lumen Analytics Labs"
         },
         "location": {
           "__CLASS__": "Adzuna::API::Response::Location",
@@ -331,7 +331,7 @@
           ],
           "display_name": "Bangalore, Karnataka"
         },
-        "description": "Lumenics GSC IT DC is looking for a Senior Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "description": "Lumen Analytics Labs is looking for a Senior Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
         "created": "2026-12-04T07:24:41Z",
         "salary_is_predicted": "0",
         "redirect_url": "https://example.com/synthetic/adzuna/8000000016"
@@ -403,7 +403,7 @@
         "id": "8000000020",
         "title": "(Senior) Data Analyst",
         "company": {
-          "display_name": "Marketsense"
+          "display_name": "Marketlens Research"
         },
         "location": {
           "__CLASS__": "Adzuna::API::Response::Location",
@@ -414,7 +414,7 @@
           ],
           "display_name": "Bangalore, Karnataka"
         },
-        "description": "Marketsense is looking for a (Senior) Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "description": "Marketlens Research is looking for a (Senior) Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
         "created": "2026-12-02T18:18:10Z",
         "salary_is_predicted": "0",
         "redirect_url": "https://example.com/synthetic/adzuna/8000000020"
@@ -525,7 +525,7 @@
         "id": "8000000026",
         "title": "Clinical Data Analyst",
         "company": {
-          "display_name": "NovaHR"
+          "display_name": "TalentHive"
         },
         "location": {
           "__CLASS__": "Adzuna::API::Response::Location",
@@ -536,7 +536,7 @@
           ],
           "display_name": "Bangalore, Karnataka"
         },
-        "description": "NovaHR is looking for a Clinical Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "description": "TalentHive is looking for a Clinical Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
         "created": "2026-11-13T18:33:17Z",
         "salary_is_predicted": "0",
         "redirect_url": "https://example.com/synthetic/adzuna/8000000026",
@@ -607,7 +607,7 @@
         "id": "8000000030",
         "title": "Senior Clinical Data Analyst",
         "company": {
-          "display_name": "NovaHR"
+          "display_name": "TalentHive"
         },
         "location": {
           "__CLASS__": "Adzuna::API::Response::Location",
@@ -618,7 +618,7 @@
           ],
           "display_name": "Bangalore, Karnataka"
         },
-        "description": "NovaHR is looking for a Senior Clinical Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "description": "TalentHive is looking for a Senior Clinical Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
         "created": "2026-11-12T18:32:49Z",
         "salary_is_predicted": "0",
         "redirect_url": "https://example.com/synthetic/adzuna/8000000030",
@@ -669,7 +669,7 @@
         "id": "8000000033",
         "title": "BI/Data Analyst - Power Platform",
         "company": {
-          "display_name": "Lumenics GSC IT DC"
+          "display_name": "Lumen Analytics Labs"
         },
         "location": {
           "__CLASS__": "Adzuna::API::Response::Location",
@@ -680,7 +680,7 @@
           ],
           "display_name": "Bangalore, Karnataka"
         },
-        "description": "Lumenics GSC IT DC is looking for a BI/Data Analyst - Power Platform to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "description": "Lumen Analytics Labs is looking for a BI/Data Analyst - Power Platform to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
         "created": "2026-12-04T07:24:41Z",
         "salary_is_predicted": "0",
         "redirect_url": "https://example.com/synthetic/adzuna/8000000033"
@@ -874,7 +874,7 @@
         "id": "8000000043",
         "title": "Senior Data Analyst, Ingredients (6 Months Fixed Contract)",
         "company": {
-          "display_name": "Marketsense"
+          "display_name": "Marketlens Research"
         },
         "location": {
           "__CLASS__": "Adzuna::API::Response::Location",
@@ -885,7 +885,7 @@
           ],
           "display_name": "Bangalore, Karnataka"
         },
-        "description": "Marketsense is looking for a Senior Data Analyst, Ingredients (6 Months Fixed Contract) to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "description": "Marketlens Research is looking for a Senior Data Analyst, Ingredients (6 Months Fixed Contract) to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
         "created": "2026-12-07T18:20:57Z",
         "salary_is_predicted": "0",
         "redirect_url": "https://example.com/synthetic/adzuna/8000000043"

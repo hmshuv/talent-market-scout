@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_va
 
 from scout.analysis.salary_text import PayPeriod, normalise_whitespace, parse_salary_text
 from scout.analysis.skills import grounded_skills
+from scout.config import SourceName
 
 # ---------------------------------------------------------------------------
 # Shared literals and limits
@@ -102,7 +103,7 @@ class ClarityAssessment(BaseModel):
         return self
 
 
-StopReason = Literal["still_unclear", "not_understood"]
+StopReason = Literal["still_unclear", "not_understood", "no_postings"]
 
 
 class StopNotice(BaseModel):
@@ -113,7 +114,8 @@ class StopNotice(BaseModel):
     """
 
     reason: StopReason = Field(
-        description="still_unclear: questions ran out; not_understood: intake failed."
+        description="still_unclear: questions ran out; not_understood: intake failed; "
+        "no_postings: the search ran but no source returned a posting."
     )
     message: str = Field(description="One-sentence summary of why no search was run.")
     understood: list[str] = Field(default_factory=list, description="e.g. 'Role: Data Analyst'.")
@@ -156,21 +158,40 @@ class SearchPlan(BaseModel):
 # ---------------------------------------------------------------------------
 # 2. Data & extraction
 # ---------------------------------------------------------------------------
+ListedPeriod = Literal["annual", "monthly", "weekly", "daily", "hourly"]
+"""The period of a job board's own salary fields (JSearch states it; Adzuna's are annual)."""
+
+
 class Posting(BaseModel):
-    """One job posting, normalised from the raw Adzuna payload."""
+    """One job posting, normalised from any source's raw payload."""
 
     id: str
     title: str
     company: str | None = None
     location: str | None = None
     description: str = ""
+    highlights: list[str] = Field(
+        default_factory=list,
+        description="JSearch's qualifications and responsibilities bullets; read like text.",
+    )
     created: datetime | None = None
     salary_min: float | None = None
     salary_max: float | None = None
-    salary_is_predicted: bool = False
+    salary_period: ListedPeriod = "annual"
+    salary_currency: str | None = Field(None, description="None: the run country's currency.")
+    salary_is_predicted: bool = Field(
+        False, description="Adzuna's own estimate: never used for pay figures."
+    )
     contract_time: str | None = None  # full_time / part_time
     url: str | None = None
+    source: SourceName = "adzuna"
+    publisher: str | None = Field(None, description="The site that carried the ad, e.g. LinkedIn.")
     matched_query: str = Field("", description="Which title variant found it (for run notes).")
+
+    @property
+    def text(self) -> str:
+        """Everything a skill or a salary quote may be checked against."""
+        return "\n".join([self.description, *self.highlights])
 
 
 class PostingExtraction(BaseModel):
@@ -221,8 +242,8 @@ class PostingExtraction(BaseModel):
         if postings is None:
             return self
         posting = postings.get(self.posting_id)
-        self._verify_stated_salary(posting.description if posting else "", context)
-        text = f"{posting.title}\n{posting.description}" if posting else ""
+        self._verify_stated_salary(posting.text if posting else "", context)
+        text = f"{posting.title}\n{posting.text}" if posting else ""
         self.skills, dropped = grounded_skills(self.skills, text)
         context.setdefault(DROPPED_SKILLS_CONTEXT, []).extend(
             DroppedSkill(posting_id=self.posting_id, skill=skill) for skill in dropped
@@ -481,6 +502,14 @@ class RunNotes(BaseModel):
         default_factory=list, description="Metrics left out because too few postings had data."
     )
     broaden_attempts: int = 0
+    source_split: dict[str, int] = Field(
+        default_factory=dict,
+        description="Postings kept per source label after removing duplicates, largest first.",
+    )
+    duplicates_removed: int = Field(0, description="Cross-source duplicates dropped.")
+    publishers: dict[str, int] = Field(
+        default_factory=dict, description="Postings per site that carried the ad, largest first."
+    )
     searches: list[str] = Field(default_factory=list, description="In plain words.")
     assumptions: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list, description="Caveats for the client.")
@@ -592,7 +621,8 @@ class DemandMetrics(BaseModel):
     )
 
 
-SalarySource = Literal["adzuna", "stated"]
+SalarySource = Literal["listed", "stated"]
+"""listed: the job board's salary fields; stated: a figure quoted in the ad's text."""
 OutlierMethod = Literal["iqr", "sanity_bounds"]
 
 

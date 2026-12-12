@@ -1,7 +1,8 @@
 """Prompt for the fetch turn: the model calls the search_jobs tool to carry out the approved plan.
 
-Role: a search operator with one tool and a small API budget.
-Inputs: the approved SearchPlan and the live API calls left for this run (none in replay mode).
+Role: a search operator with one tool and small API budgets.
+Inputs: the approved SearchPlan and, per enabled job source, the live API calls left for this
+run (none in replay mode).
 Rules: in SYSTEM_PROMPT. Search only what the user approved; decide how to split the title
 variants into calls and how many postings to ask for, given the budget.
 Output: search_jobs tool calls only. Code validates every call against the approved plan,
@@ -10,6 +11,8 @@ call falls back to running the plan directly.
 """
 
 from __future__ import annotations
+
+from collections.abc import Mapping
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
@@ -23,22 +26,28 @@ Rules:
 split them across calls.
 - Use the approved location, country and max_days_old exactly. Never search a title or \
 place the plan does not contain.
-- Each variant costs one API call for its first page of 50 postings, and one more for a \
-second page while a call stays under its target_postings.
-- If fewer live calls are left than there are variants, search the most specific variants \
-first (they are listed first) and leave out the rest; set target_postings to 50 so no \
-second pages are requested.
+- Each call searches every enabled job source. A variant costs one live call per source for \
+its first page (Adzuna pages hold 50 postings, JSearch pages 10); further pages are fetched \
+only while a call stays under its target_postings.
+- If any source has fewer live calls left than there are variants, search the most specific \
+variants first (they are listed first) and leave out the rest; set target_postings to 50 so \
+no further pages are requested.
 - Otherwise use the plan's target_postings.
 - Reply only with tool calls."""
 
 
-def build_fetch_messages(plan: SearchPlan, live_calls_left: int | None) -> list[BaseMessage]:
-    """The fetch turn: fixed rules, then the approved plan and the remaining budget."""
-    budget = (
-        "Replay mode: results come from recorded responses; no live API calls are made."
-        if live_calls_left is None
-        else f"Live API calls left for this run: {live_calls_left}."
-    )
+def _budget_line(label: str, left: int | None) -> str:
+    if left is None:
+        return f"- {label}: replay mode (recorded responses, no live API calls)."
+    return f"- {label}: {left} live API call(s) left for this run."
+
+
+def build_fetch_messages(
+    plan: SearchPlan, live_calls_left: Mapping[str, int | None]
+) -> list[BaseMessage]:
+    """The fetch turn: fixed rules, then the approved plan and each source's budget."""
+    lines = [_budget_line(label, left) for label, left in live_calls_left.items()]
+    budget = "Job sources:\n" + "\n".join(lines or ["- none enabled"])
     approved = (
         f"title_variants={plan.title_variants}, location={plan.location!r}, "
         f"country={plan.country_code!r}, max_days_old={plan.max_days_old}, "

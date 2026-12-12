@@ -20,8 +20,8 @@ from typing import NamedTuple, TypedDict
 import numpy as np
 
 from scout.analysis.demand import share
-from scout.analysis.salary_text import PayPeriod
 from scout.schemas import (
+    ListedPeriod,
     OutlierMethod,
     PayMetrics,
     Posting,
@@ -29,7 +29,14 @@ from scout.schemas import (
     SalarySource,
 )
 
-ANNUAL_FACTOR: dict[PayPeriod, int] = {"annual": 1, "monthly": 12, "hourly": 2_080}
+ANNUAL_FACTOR: dict[ListedPeriod, int] = {
+    "annual": 1,
+    "monthly": 12,
+    "weekly": 52,
+    "daily": 260,
+    "hourly": 2_080,
+}
+"""To annual: 52 weeks, 260 working days (5 x 52), 2,080 hours (40 x 52)."""
 """Monthly x 12; hourly x 2,080 = 40 hours x 52 weeks, i.e. full-time all year."""
 IQR_MIN_SAMPLE = 8
 """Below 8 points the quartiles themselves are unstable, so IQR fences would be noise."""
@@ -44,7 +51,7 @@ SANITY_BOUNDS: dict[str, tuple[float, float]] = {
 (INR 1 lakh to 5 crore; USD and GBP from below minimum wage to executive pay)."""
 
 ASSUMPTIONS = (
-    "Adzuna's structured salary fields are treated as annual figures.",
+    "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
     "A posting's pay is the midpoint of its stated range.",
     "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
     "A stated salary with no currency is taken to be in the country's currency.",
@@ -71,10 +78,11 @@ def _midpoint(low: float | None, high: float | None) -> float | None:
 
 def pay_sample(posting: Posting, extraction: PostingExtraction, currency: str) -> PaySample | None:
     """The posting's annual pay from the best real source, or None if it discloses none."""
-    if not posting.salary_is_predicted:
-        adzuna = _midpoint(posting.salary_min, posting.salary_max)
-        if adzuna is not None:
-            return PaySample(posting.id, adzuna, "adzuna", currency)
+    if not posting.salary_is_predicted:  # Adzuna's estimates never count; JSearch has none
+        listed = _midpoint(posting.salary_min, posting.salary_max)
+        if listed is not None:
+            annual = listed * ANNUAL_FACTOR[posting.salary_period]
+            return PaySample(posting.id, annual, "listed", posting.salary_currency or currency)
     stated = _midpoint(extraction.stated_salary_min, extraction.stated_salary_max)
     if stated is None or extraction.stated_salary_period is None:
         return None

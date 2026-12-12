@@ -1,0 +1,392 @@
+"""The guarded client every source shares, and the paging strategy.
+
+Why: every free job API has a tiny quota, so each request passes the same guards, cheapest
+first: replay mode (fixtures only, no network), the response cache, then the call budget
+(lifetime or monthly) and the per-run cap before each HTTP attempt, retries included. A
+source supplies only what differs: how a page is addressed, sent, validated and parsed.
+Failures never raise: they come back as warnings next to whatever was already fetched.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from abc import ABC, abstractmethod
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any, Generic, Literal, NamedTuple, Protocol, TypeVar
+
+import httpx
+from tenacity import Retrying, retry_if_exception, stop_after_attempt, wait_exponential
+from tenacity.wait import wait_base
+
+from scout.config import SourceMode, SourceName
+from scout.schemas import Posting
+from scout.sources.base import (
+    SearchQuery,
+    SourceError,
+    SourceResult,
+    TransientSourceError,
+)
+from scout.sources.store import BudgetExceededError, FixtureError, FixtureStore, ResponseCache
+
+logger = logging.getLogger(__name__)
+
+Served = Literal["live", "cache", "stale-cache", "fixture", "none"]
+
+MAX_TRIES = 3
+"""Per request, for 429/5xx/network errors. Every try is a live call and counts."""
+REDACTED = "REDACTED"
+
+
+class PageQuery(Protocol):
+    """One page of one search, identified by a hash of everything but credentials."""
+
+    @property
+    def page(self) -> int: ...
+
+    @property
+    def key(self) -> str: ...
+
+    def as_record(self) -> dict[str, Any]: ...
+
+    def describe(self) -> str: ...
+
+
+Q = TypeVar("Q", bound=PageQuery)
+
+
+@dataclass(frozen=True)
+class Guard:
+    """A source's limits, from its settings."""
+
+    source: SourceName
+    label: str
+    mode: SourceMode
+    mode_variable: str
+    """The env variable that sets the mode, named in messages (e.g. ADZUNA_MODE)."""
+    budget: int
+    per_run_cap: int
+    ttl_hours: float
+    secrets: tuple[str, ...]
+    timeout_s: float
+    """Per HTTP attempt. A timeout spends a call and retries, so it is set from the source's
+    measured latency, not a common default."""
+
+
+@dataclass(frozen=True)
+class PageResult(Generic[Q]):
+    """One page and where it came from; body is None when nothing could be served."""
+
+    query: Q
+    served: Served
+    body: dict[str, Any] | None
+    warning: str | None = None
+
+
+class Parsed(NamedTuple):
+    """A served page after parsing: usable postings and what was left out, by reason."""
+
+    postings: list[Posting]
+    malformed: int = 0
+    too_old: int = 0
+    """Outside the plan's max_days_old: a source whose date filter is coarser (JSearch)."""
+
+    @property
+    def results(self) -> int:
+        """Everything the page held: a full page means more may follow."""
+        return len(self.postings) + self.malformed + self.too_old
+
+
+def scrub(body: dict[str, Any], secrets: Sequence[str]) -> dict[str, Any]:
+    """Remove credentials from a response before it is cached or recorded."""
+    text = json.dumps(body)
+    for secret in secrets:
+        if secret:
+            text = text.replace(secret, REDACTED)
+    result: dict[str, Any] = json.loads(text)
+    return result
+
+
+class _RedactSecrets(logging.Filter):
+    """httpx logs every request URL at INFO, and some APIs take keys as URL parameters."""
+
+    def __init__(self, secrets: Sequence[str]) -> None:
+        super().__init__()
+        self.secrets = [secret for secret in secrets if secret]
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        message = record.getMessage()
+        if any(secret in message for secret in self.secrets):
+            for secret in self.secrets:
+                message = message.replace(secret, REDACTED)
+            record.msg, record.args = message, ()
+        return True
+
+
+def _redact_http_logs(secrets: Sequence[str]) -> None:
+    """Install the redacting filter on httpx's logger once per distinct set of secrets."""
+    http_logger = logging.getLogger("httpx")
+    wanted = [secret for secret in secrets if secret]
+    installed = [f for f in http_logger.filters if isinstance(f, _RedactSecrets)]
+    if wanted and not any(f.secrets == wanted for f in installed):
+        http_logger.addFilter(_RedactSecrets(wanted))
+
+
+def is_transient(exc: BaseException) -> bool:
+    return isinstance(exc, TransientSourceError | httpx.TransportError)
+
+
+class GuardedClient(ABC, Generic[Q]):
+    """Serves pages from fixtures (replay) or cache-then-network (live), within budget."""
+
+    page_size: int
+    """Postings on a full page: a shorter page is the last one."""
+    max_pages_per_variant: int
+
+    def __init__(
+        self,
+        guard: Guard,
+        *,
+        cache: ResponseCache,
+        fixtures: FixtureStore,
+        http: httpx.Client | None = None,
+        wait: wait_base | None = None,
+    ) -> None:
+        self.guard = guard
+        self.cache = cache
+        self.fixtures = fixtures
+        self._http = http or httpx.Client(timeout=guard.timeout_s)
+        self._wait = wait or wait_exponential(multiplier=1, max=8)
+        _redact_http_logs(guard.secrets)
+
+    # -- what a source supplies ------------------------------------------------
+    @abstractmethod
+    def page_query(
+        self, variant: str, query: SearchQuery, page: int, previous: PageResult[Q] | None
+    ) -> Q | None:
+        """Page ``page`` of one variant; None if it cannot be addressed (e.g. no cursor)."""
+
+    @abstractmethod
+    def parse(self, page: PageResult[Q], variant: str) -> Parsed:
+        """The usable postings of a served page, and what was left out."""
+
+    @abstractmethod
+    def total(self, body: dict[str, Any]) -> int | None:
+        """The provider's own match count for the search, if it reports one."""
+
+    @abstractmethod
+    def _send(self, query: Q) -> httpx.Response:
+        """One authenticated HTTP request."""
+
+    @abstractmethod
+    def _validated(self, data: object) -> dict[str, Any]:
+        """The body if it has the expected shape; SourceError otherwise."""
+
+    @abstractmethod
+    def _status_error(self, response: httpx.Response) -> SourceError:
+        """The error for an HTTP status >= 400 (TransientSourceError if worth retrying)."""
+
+    # -- guards ----------------------------------------------------------------
+    @property
+    def _ttl_s(self) -> float:
+        return self.guard.ttl_hours * 3600
+
+    def fetch_page(self, query: Q, run_id: str) -> PageResult[Q]:
+        """Never raises: failures come back as a PageResult with a warning."""
+        if self.guard.mode == "replay":
+            return self._from_fixture(query)
+        cached = self.cache.get(query.key, max_age_s=self._ttl_s)
+        if cached is not None:
+            return PageResult(query, "cache", cached.body)
+        try:
+            return PageResult(query, "live", self._fetch_live(query, run_id))
+        except BudgetExceededError as exc:
+            return self._stale_or_nothing(query, str(exc))
+        except (SourceError, httpx.HTTPError) as exc:
+            retried = f" after {MAX_TRIES} tries" if is_transient(exc) else ""
+            reason = f"{self.guard.label} request for {query.describe()} failed{retried}: {exc}"
+            return self._stale_or_nothing(query, reason)
+
+    def available_offline(self, query: Q) -> bool:
+        """True if the page can be served without a live call."""
+        if self.guard.mode == "replay":
+            return self.fixtures.exists(query.key)
+        return self.cache.get(query.key, max_age_s=self._ttl_s) is not None
+
+    def live_call_blocker(self, run_id: str) -> str | None:
+        """Why a live call is not possible now (mode, budget or cap), or None."""
+        if self.guard.mode == "replay":
+            return f"{self.guard.mode_variable}=replay never calls the API."
+        return self.cache.live_call_blocker(run_id, self.guard.budget, self.guard.per_run_cap)
+
+    def live_calls_left(self, run_id: str) -> int | None:
+        """Live calls this run may still make (the lower of budget and per-run cap).
+
+        None in replay mode, where no live call is ever made. Shown to the model that plans
+        the searches; the cap itself is still enforced before every request.
+        """
+        if self.guard.mode == "replay":
+            return None
+        budget = self.cache.budget_status(self.guard.budget).remaining
+        per_run = self.guard.per_run_cap - self.cache.run_calls(run_id)
+        return max(0, min(budget, per_run))
+
+    def _from_fixture(self, query: Q) -> PageResult[Q]:
+        try:
+            body = self.fixtures.load(query.key)
+            if body is not None:
+                return PageResult(query, "fixture", self._validated(body))
+        except (FixtureError, SourceError) as exc:
+            return PageResult(query, "none", None, str(exc))
+        path = self.fixtures.path_for(query.key)
+        note = (
+            f"No replay fixture for {self.guard.label} {query.describe()} ({path}). "
+            f"Record it once with {self.guard.mode_variable}=live."
+        )
+        return PageResult(query, "none", None, note)
+
+    def _stale_or_nothing(self, query: Q, reason: str) -> PageResult[Q]:
+        """When a live call is impossible, an expired cached copy beats no data."""
+        stale = self.cache.get(query.key, max_age_s=None)
+        if stale is None:
+            return PageResult(query, "none", None, reason)
+        when = stale.fetched_at.strftime("%Y-%m-%d")
+        note = f"{reason} Served a cached copy of {query.describe()} from {when}."
+        return PageResult(query, "stale-cache", stale.body, note)
+
+    def _fetch_live(self, query: Q, run_id: str) -> dict[str, Any]:
+        retrying = Retrying(
+            stop=stop_after_attempt(MAX_TRIES),
+            wait=self._wait,
+            retry=retry_if_exception(is_transient),
+            reraise=True,
+        )
+        response: httpx.Response = retrying(self._send_once, query, run_id)
+        try:
+            data = response.json()
+        except ValueError as exc:
+            message = f"{self.guard.label} returned a body that is not valid JSON."
+            raise SourceError(message) from exc
+        body = self._validated(scrub(self._validated(data), self.guard.secrets))
+        self.cache.put(query.key, query.as_record(), body)
+        path = self.fixtures.save(query.key, query.as_record(), body, datetime.now(UTC))
+        logger.info("Recorded fixture %s for %s", path, query.describe())
+        return body
+
+    def _send_once(self, query: Q, run_id: str) -> httpx.Response:
+        """One HTTP attempt. The ledger entry is written first, so every attempt counts."""
+        status = self.cache.reserve_call(
+            run_id=run_id,
+            key=query.key,
+            query=query.as_record(),
+            budget=self.guard.budget,
+            per_run_cap=self.guard.per_run_cap,
+        )
+        try:
+            response = self._send(query)
+        finally:
+            logger.info(
+                "%s live call %d/%d for %s; %d remaining",
+                self.guard.label,
+                status.used,
+                status.budget,
+                query.describe(),
+                status.remaining,
+            )
+        if response.status_code >= 400:
+            raise self._status_error(response)
+        return response
+
+
+# ---------------------------------------------------------------------------
+# Paging: page 1 of every variant, then later pages only while needed and affordable
+# ---------------------------------------------------------------------------
+@dataclass
+class _Collector:
+    source: SourceName
+    postings: dict[str, Posting] = field(default_factory=dict)
+    totals: dict[str, int] = field(default_factory=dict)
+    queries: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    found: dict[str, int | None] = field(default_factory=dict)
+    raw_count: int = 0
+
+    def add(self, page: PageResult[Any], parsed: Parsed, variant: str) -> None:
+        postings = parsed.postings
+        self.raw_count += len(postings)
+        if page.body is not None:
+            self.found[variant] = (self.found.get(variant) or 0) + len(postings)
+        else:
+            self.found.setdefault(variant, None)
+        for posting in postings:
+            self.postings.setdefault(posting.id, posting)
+        self.queries.append(f"{page.query.describe()}: {len(postings)} postings [{page.served}]")
+        if page.warning:
+            self.warnings.append(page.warning)
+        if parsed.malformed:
+            self.warnings.append(
+                f"Skipped {parsed.malformed} malformed posting(s) from {page.query.describe()}."
+            )
+        if parsed.too_old:
+            self.warnings.append(
+                f"Left out {parsed.too_old} posting(s) older than the plan's window from "
+                f"{page.query.describe()}."
+            )
+
+    def result(self, live_calls: int) -> SourceResult:
+        return SourceResult(
+            source=self.source,
+            postings=list(self.postings.values()),
+            total_available=self.totals,
+            queries_run=self.queries,
+            found=self.found,
+            warnings=self.warnings,
+            raw_count=self.raw_count,
+            live_calls=live_calls,
+        )
+
+
+def _fetch(
+    client: GuardedClient[Q], query: Q, variant: str, run_id: str, collected: _Collector
+) -> PageResult[Q]:
+    page = client.fetch_page(query, run_id)
+    collected.add(page, client.parse(page, variant) if page.body else Parsed([]), variant)
+    if page.body is not None and query.page == 1:
+        total = client.total(page.body)
+        if total is not None:
+            collected.totals[variant] = total
+    return page
+
+
+def search_postings(client: GuardedClient[Any], query: SearchQuery) -> SourceResult:
+    """Page 1 of every variant first; then each further page of a variant only while the run
+    is under target, that variant's last page was full, and the page is cached or a live call
+    is allowed. Breadth first, so every title is represented before any is deepened."""
+    collected = _Collector(client.guard.source)
+    calls_before = client.cache.run_calls(query.run_id)
+    last: dict[str, PageResult[Any]] = {}
+    for variant in query.title_variants:
+        first = client.page_query(variant, query, 1, None)
+        if first is not None:
+            last[variant] = _fetch(client, first, variant, query.run_id, collected)
+    for page in range(2, client.max_pages_per_variant + 1):
+        for variant, previous in list(last.items()):
+            if len(collected.postings) >= query.target_postings:
+                break
+            if previous.body is None or client.parse(previous, variant).results < client.page_size:
+                del last[variant]  # the previous page was the last one for this variant
+                continue
+            following = client.page_query(variant, query, page, previous)
+            if following is None:
+                del last[variant]
+                continue
+            offline = client.available_offline(following)
+            blocker = None if offline else client.live_call_blocker(query.run_id)
+            if blocker is not None:
+                collected.warnings.append(f"Skipped {following.describe()}: {blocker}")
+                del last[variant]
+                continue
+            last[variant] = _fetch(client, following, variant, query.run_id, collected)
+    return collected.result(live_calls=client.cache.run_calls(query.run_id) - calls_before)

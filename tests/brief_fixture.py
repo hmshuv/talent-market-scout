@@ -1,4 +1,5 @@
-"""The real Bangalore postings with the real run's extractions, as state for brief tests."""
+"""The synthetic Bangalore postings (shaped like a real recording) with extractions shaped like
+the real run's, as state for brief tests (see tests/fixtures/README.md)."""
 
 from __future__ import annotations
 
@@ -13,17 +14,17 @@ from scout.brief.required import required_facts
 from scout.brief.validate import DraftRules
 from scout.nodes.compute_metrics import build_metrics
 from scout.schemas import HiringRequest, PostingExtraction, SearchPlan
+from scout.sources.adzuna import parse_postings
 from scout.state import ScoutState
-from scout.tools.adzuna import parse_postings
 
-FIXTURE = Path(__file__).parents[1] / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
+FIXTURE = Path(__file__).parent / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
 QUERY = 'Adzuna search: "data analyst" in Bangalore, India, last 30 days'
 STATED_SALARY = {
     "stated_salary_min": 1_200_000, "stated_salary_max": 1_800_000,
     "stated_salary_currency": "INR", "stated_salary_period": "annual",
     "salary_quote": "₹12,00,000 - ₹18,00,000 a year",
 }  # fmt: skip
-"""What the extractor found in posting 8000000042 on the real run."""
+"""The stated salary in posting 8000000042, as the extractor found it on the real run."""
 LEVELS = ["senior"] * 16 + ["lead"] * 3 + ["mid"] * 2
 """The real run's seniority mix: 21 postings state a level, 29 do not."""
 SKILLS = [["SQL"]] * 4 + [["Power BI"]] * 3 + [["Python"]] * 2 + [["Excel"], ["Tableau"]]

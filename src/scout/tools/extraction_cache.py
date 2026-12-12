@@ -21,7 +21,7 @@ from pathlib import Path
 
 from scout.prompts.analyse_batch import SYSTEM_PROMPT
 from scout.schemas import BatchExtraction, PostingExtraction
-from scout.tools.adzuna_store import SQLITE_TIMEOUT_S
+from scout.sources.store import SQLITE_TIMEOUT_S
 
 CACHE_PATH = Path(".cache/extractions.sqlite")
 _SCHEMA = """

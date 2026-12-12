@@ -1,7 +1,7 @@
 """Analysis maths: demand, pay, skills, confidence and outlook, checked against hand counts.
 
-The fixture tests use the 50 real recorded Bangalore postings; the expected values in them
-were worked out by hand from the fixture (see the comments next to each).
+The fixture tests use the 50 synthetic Bangalore postings (shaped like a real recording); the
+expected values in them were worked out by hand from the fixture (see the comments next to each).
 """
 
 from __future__ import annotations
@@ -27,10 +27,10 @@ from scout.analysis.skill_stats import cluster_keys, skill_metrics
 from scout.brief.facts import build_facts
 from scout.nodes.compute_metrics import build_metrics
 from scout.schemas import MetricConfidence, PayMetrics, Posting, PostingExtraction
-from scout.tools.adzuna import parse_postings
+from scout.sources.adzuna import parse_postings
 from tests.brief_fixture import fixture_state
 
-FIXTURE = Path(__file__).parents[1] / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
+FIXTURE = Path(__file__).parent / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
 NOW = datetime(2026, 12, 12, tzinfo=UTC)
 
 
@@ -55,17 +55,17 @@ def posting(pid: str, days_old: float = 0, company: str | None = "Acme", **field
 
 
 # ---------------------------------------------------------------------------
-# The real fixture, checked by hand
+# The synthetic fixture, checked by hand
 # ---------------------------------------------------------------------------
 def test_fixture_pay_matches_hand_calculation(fixture_postings: dict[str, Posting]) -> None:
-    """Six real (non-predicted) salaries; midpoints in INR lakh: 16, 14.5, 11, 11, 6, 19.5.
+    """Six listed (non-predicted) salaries; midpoints in INR lakh: 16, 14.5, 11, 11, 6, 19.5.
     Sorted 6, 11, 11, 14.5, 16, 19.5 -> linear quartiles 11, 12.75, 15.625."""
     pay, warnings = pay_metrics(fixture_postings, all_relevant(fixture_postings), "INR")
     assert pay.sample_size == 6
     assert (pay.p25, pay.median, pay.p75) == pytest.approx((1_100_000, 1_275_000, 1_562_500))
     assert pay.iqr_to_median == pytest.approx(462_500 / 1_275_000)
     assert (pay.disclosed_count, pay.disclosure_rate) == (6, pytest.approx(0.12))
-    assert pay.source_split == {"adzuna": 6}
+    assert pay.source_split == {"listed": 6}
     assert pay.predicted_excluded_ids == []
     assert pay.outlier_method == "sanity_bounds", "n = 6 < 8, so no IQR fences"
     assert "8000000035" in pay.evidence_ids
@@ -74,14 +74,14 @@ def test_fixture_pay_matches_hand_calculation(fixture_postings: dict[str, Postin
 
 
 def test_fixture_demand_matches_hand_counts(fixture_postings: dict[str, Posting]) -> None:
-    """Hand count: 44 employers; Lumenics GSC IT DC has 3 postings; Marketsense, NovaHR,
-    Orb and Pinery Detection 2 each, so the top 5 hold 11 of 50 postings."""
+    """Hand count: 44 employers; Lumen Analytics Labs has 3 postings; Marketlens Research,
+    Northgate Systems, Orbit Digital and TalentHive 2 each, so the top 5 hold 11 of 50."""
     demand = demand_metrics(fixture_postings, all_relevant(fixture_postings), market_size=211)
     assert demand.relevant_count == 50
     assert demand.unique_employers == 44
     assert [(e.label, e.count) for e in demand.top_employers] == [
-        ("Lumenics GSC IT DC", 3), ("Marketsense", 2), ("NovaHR", 2), ("Orb", 2),
-        ("Pinery Detection", 2),
+        ("Lumen Analytics Labs", 3), ("Marketlens Research", 2), ("Northgate Systems", 2),
+        ("Orbit Digital", 2), ("TalentHive", 2),
     ]  # fmt: skip
     assert demand.top5_employer_share == pytest.approx(0.22)
     assert demand.as_of == datetime(2026, 12, 12, 12, 46, 18, tzinfo=UTC)
@@ -144,7 +144,7 @@ def test_mixed_periods_are_annualised_and_other_currencies_excluded() -> None:
     # 45 x 2,080 = 93,600; 8,000 x 12 = 96,000; 100,000; Adzuna midpoint 90,000.
     assert sorted(pay.evidence_ids) == ["adzuna", "annual", "hourly", "monthly"]
     assert pay.median == pytest.approx((93_600 + 96_000) / 2)
-    assert pay.source_split == {"stated": 3, "adzuna": 1}
+    assert pay.source_split == {"stated": 3, "listed": 1}
     assert pay.currency_mismatch_ids == ["gbp"]
     assert pay.disclosed_count == 5, "the GBP posting disclosed pay, it is just not comparable"
     assert warnings == ["Excluded salaries not in USD from pay figures (postings gbp)."]
@@ -163,7 +163,7 @@ def test_predicted_salaries_are_never_used() -> None:
     pay, _ = pay_metrics(postings, extractions, "INR")
     assert pay.predicted_excluded_ids == ["pred", "pred_but_stated"]
     assert sorted(pay.evidence_ids) == ["pred_but_stated", "real"]
-    assert pay.source_split == {"stated": 1, "adzuna": 1}
+    assert pay.source_split == {"stated": 1, "listed": 1}
     assert pay.median == pytest.approx(900_000)
 
 

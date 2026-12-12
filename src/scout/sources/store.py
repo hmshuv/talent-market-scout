@@ -1,9 +1,12 @@
-"""Persistence for Adzuna data: a sqlite response cache with a live-call ledger, and JSON fixtures.
+"""Persistence for job-source data: a sqlite response cache with a live-call ledger, and fixtures.
 
-Why: the free quota is tiny (25 calls in total), so every live response is kept twice. The
-sqlite cache is local, fast and TTL-controlled; the JSON fixtures are committed so anyone can
-replay a run with no key and no network. The ledger lives in the same database so the call
-budget survives restarts. Callers must scrub secrets before anything reaches this module.
+Why: free quotas are tiny (Adzuna: 25 calls in total; JSearch: 150 a month), so every live
+response is kept twice. The sqlite cache is local, fast and TTL-controlled; JSON fixtures let
+a run be replayed with no key and no network. Real recordings go to the gitignored
+fixtures/live/ (the providers' data is not ours to publish); small synthetic fixtures are
+committed in tests/fixtures/ so a fresh clone can replay. Each source has its own database,
+so each ledger counts its own budget, and survives restarts. Callers must scrub secrets
+before anything reaches this module.
 """
 
 from __future__ import annotations
@@ -12,12 +15,12 @@ import json
 import os
 import sqlite3
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS responses (
@@ -37,6 +40,10 @@ CREATE TABLE IF NOT EXISTS live_calls (
 
 SQLITE_TIMEOUT_S = 10.0
 """How long to wait for a lock held by another process before failing."""
+
+
+BudgetWindow = Literal["lifetime", "month"]
+"""Adzuna's free key is a lifetime quota; JSearch's plan resets each calendar month (UTC)."""
 
 
 class BudgetExceededError(Exception):
@@ -83,9 +90,18 @@ class ResponseCache:
     last call.
     """
 
-    def __init__(self, path: Path, clock: Callable[[], float] = time.time) -> None:
+    def __init__(
+        self,
+        path: Path,
+        clock: Callable[[], float] = time.time,
+        *,
+        label: str = "Adzuna",
+        window: BudgetWindow = "lifetime",
+    ) -> None:
         self.path = path
         self._clock = clock
+        self.label = label
+        self.window = window
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
@@ -125,14 +141,14 @@ class ResponseCache:
         with self._connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
-                blocker = _blocker(conn, run_id, budget, per_run_cap)
+                blocker = self._blocker(conn, run_id, budget, per_run_cap)
                 if blocker is not None:
                     raise BudgetExceededError(blocker)
                 conn.execute(
                     "INSERT INTO live_calls (called_at, run_id, query_key, query) VALUES (?,?,?,?)",
                     (self._clock(), run_id, key, json.dumps(query, sort_keys=True)),
                 )
-                used = _count(conn, "SELECT COUNT(*) FROM live_calls")
+                used = self._used(conn)
                 conn.execute("COMMIT")
             except BaseException:
                 conn.execute("ROLLBACK")
@@ -142,7 +158,7 @@ class ResponseCache:
     def live_call_blocker(self, run_id: str, budget: int, per_run_cap: int) -> str | None:
         """Why a live call would be refused right now, or None if it is allowed."""
         with self._connect() as conn:
-            return _blocker(conn, run_id, budget, per_run_cap)
+            return self._blocker(conn, run_id, budget, per_run_cap)
 
     def run_calls(self, run_id: str) -> int:
         """Live calls recorded for one run, retries included."""
@@ -151,7 +167,7 @@ class ResponseCache:
 
     def budget_status(self, budget: int) -> BudgetStatus:
         with self._connect() as conn:
-            return BudgetStatus(_count(conn, "SELECT COUNT(*) FROM live_calls"), budget)
+            return BudgetStatus(self._used(conn), budget)
 
     def last_call(self) -> LiveCall | None:
         with self._connect() as conn:
@@ -160,40 +176,69 @@ class ResponseCache:
             ).fetchone()
         return None if row is None else LiveCall(_utc(row[0]), json.loads(row[1]))
 
+    def window_start(self) -> float:
+        """Epoch seconds from which calls count against the budget."""
+        if self.window == "lifetime":
+            return 0.0
+        now = _utc(self._clock())
+        return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).timestamp()
+
+    def _used(self, conn: sqlite3.Connection) -> int:
+        sql = "SELECT COUNT(*) FROM live_calls WHERE called_at >= ?"
+        return _count(conn, sql, self.window_start())
+
+    def _blocker(
+        self, conn: sqlite3.Connection, run_id: str, budget: int, per_run_cap: int
+    ) -> str | None:
+        used = self._used(conn)
+        if used >= budget:
+            period = " this month" if self.window == "month" else ""
+            return (
+                f"{self.label} call budget reached ({used}/{budget}{period}). "
+                "Using cached data only."
+            )
+        in_run = _count(conn, "SELECT COUNT(*) FROM live_calls WHERE run_id = ?", run_id)
+        if in_run >= per_run_cap:
+            return (
+                f"{self.label} per-run call cap reached ({in_run}/{per_run_cap}). "
+                "Using cached data only for the rest of this run."
+            )
+        return None
+
 
 def _count(conn: sqlite3.Connection, sql: str, *params: object) -> int:
     return int(conn.execute(sql, params).fetchone()[0])
 
 
-def _blocker(conn: sqlite3.Connection, run_id: str, budget: int, per_run_cap: int) -> str | None:
-    used = _count(conn, "SELECT COUNT(*) FROM live_calls")
-    if used >= budget:
-        return f"Adzuna call budget reached ({used}/{budget}). Using cached data only."
-    in_run = _count(conn, "SELECT COUNT(*) FROM live_calls WHERE run_id = ?", run_id)
-    if in_run >= per_run_cap:
-        return (
-            f"Adzuna per-run call cap reached ({in_run}/{per_run_cap}). "
-            "Using cached data only for the rest of this run."
-        )
-    return None
-
-
 class FixtureStore:
-    """Recorded Adzuna responses as reviewable JSON files, one per query hash."""
+    """Recorded responses as reviewable JSON files, one per query hash.
 
-    def __init__(self, directory: Path) -> None:
+    Recordings are written to ``directory``; replay reads it first, then each ``fallbacks``
+    folder in order (the committed synthetic fixtures), so a local recording wins.
+    """
+
+    def __init__(self, directory: Path, fallbacks: Sequence[Path] = ()) -> None:
         self.directory = directory
+        self.fallbacks = tuple(fallbacks)
 
     def path_for(self, key: str) -> Path:
+        """Where a recording of key is written (and the first place replay looks)."""
         return self.directory / f"{key}.json"
 
+    def _found(self, key: str) -> Path | None:
+        for folder in (self.directory, *self.fallbacks):
+            path = folder / f"{key}.json"
+            if path.is_file():
+                return path
+        return None
+
     def exists(self, key: str) -> bool:
-        return self.path_for(key).is_file()
+        return self._found(key) is not None
 
     def load(self, key: str) -> dict[str, Any] | None:
         """The recorded response body, None if no fixture, FixtureError if unreadable."""
-        path = self.path_for(key)
-        if not path.is_file():
+        path = self._found(key)
+        if path is None:
             return None
         try:
             response = json.loads(path.read_text(encoding="utf-8"))["response"]

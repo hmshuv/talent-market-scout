@@ -11,13 +11,21 @@ import pytest
 
 from scout import config, llm, model_quota
 from scout.nodes import fetch
-from scout.tools import adzuna, extraction_cache
+from scout.sources import adzuna, jsearch, search
+from scout.tools import extraction_cache
 from tests.fakes import FakeSearch, InstallModels, InstallSearch, Reply, ScriptedChatModel
 
 # Tracing variables are scrubbed too: a developer's global LANGSMITH_TRACING=true must not
 # make tests send traces over the network.
 _SCRUBBED_ENV = [
-    name.upper() for cls in (config.Settings, config.AdzunaSettings) for name in cls.model_fields
+    name.upper()
+    for cls in (
+        config.Settings,
+        config.AdzunaSettings,
+        config.JSearchSettings,
+        config.SourceSettings,
+    )
+    for name in cls.model_fields
 ] + [
     "LANGCHAIN_TRACING_V2",
     "LANGCHAIN_API_KEY",
@@ -26,6 +34,8 @@ _SCRUBBED_ENV = [
 VALID_ENV = {
     "ADZUNA_APP_ID": "test-adzuna-id",
     "ADZUNA_APP_KEY": "test-adzuna-key",
+    # One source unless a test enables more: each source's own tests set SOURCES.
+    "SOURCES": "adzuna",
     "FAST_MODELS": "anthropic:fast-model,openai:fallback-model",
     "QUALITY_MODELS": "anthropic:quality-model,openai:fallback-model",
     "ANTHROPIC_API_KEY": "sk-ant-test-secret",
@@ -51,9 +61,12 @@ def isolated_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator
         caches = (
             config.get_settings,
             config.get_adzuna_settings,
+            config.get_jsearch_settings,
+            config.get_source_settings,
             config.get_llm,
             llm.get_pacer,
-            adzuna.get_adzuna_client,
+            adzuna.get_adzuna_source,
+            jsearch.get_jsearch_source,
             extraction_cache.get_extraction_cache,
             model_quota.get_quota_ledger,
         )
@@ -102,7 +115,7 @@ def install_models(monkeypatch: pytest.MonkeyPatch, valid_env: dict[str, str]) -
 def fake_search(monkeypatch: pytest.MonkeyPatch) -> InstallSearch:
     """Replace the fetch node's guarded Adzuna search with scripted outcomes (see FakeSearch)."""
 
-    def install(*outcomes: int | adzuna.SearchResult) -> FakeSearch:
+    def install(*outcomes: int | search.SearchResult) -> FakeSearch:
         search = FakeSearch(list(outcomes))
         monkeypatch.setattr(fetch, "_run_search", search)
         return search

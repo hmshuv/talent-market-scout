@@ -122,6 +122,9 @@ def fixed_brief() -> MarketBrief:
             postings_relevant_by_title=5,
             postings_analysed=5,
             market_total=211,
+            source_split={"Adzuna": 3, "JSearch": 2},
+            duplicates_removed=1,
+            publishers={"Adzuna": 3, "LinkedIn": 1, "Naukri": 1},
             data_gaps=["work mode not stated in 96% of postings (48 of 50)"],
             searches=["'data analyst' in Bangalore, India, posted in the last 30 days: 5 postings"],
             assumptions=["Ages are counted from the newest posting."],
@@ -199,9 +202,33 @@ def test_render_writes_json_markdown_and_transcript(tmp_path: Path) -> None:
     assert transcript["technical"]["extraction_cache_hits"] == 5
 
 
+def test_sources_publishers_and_attribution_are_shown() -> None:
+    markdown = render_markdown(fixed_brief(), postings(), "Data Analyst, Bangalore")
+    assert "**Sources:** 5 postings: 3 Adzuna, 2 JSearch, 1 duplicate removed; 5 analysed" in (
+        markdown
+    )
+    assert "**Publishers:** Adzuna 3, LinkedIn 1, Naukri 1." in markdown
+    assert markdown.rstrip().endswith("[Jobs by Adzuna](https://www.adzuna.com)")
+
+
+def test_no_adzuna_attribution_without_adzuna_data() -> None:
+    brief = fixed_brief()
+    brief.run_notes.source_split = {"JSearch": 5}
+    markdown = render_markdown(brief, postings(), "Data Analyst, Bangalore")
+    assert "Jobs by Adzuna" not in markdown
+
+
+def test_publishers_beyond_the_top_six_are_summed() -> None:
+    brief = fixed_brief()
+    brief.run_notes.publishers = {f"Site {i}": 10 - i for i in range(8)}
+    markdown = render_markdown(brief, postings(), "Data Analyst, Bangalore")
+    assert "Site 5 5, 2 others (7)." in markdown
+
+
 def test_technical_notes_are_folded_below_the_client_notes() -> None:
     markdown = render_markdown(fixed_brief(), postings(), "Data Analyst, Bangalore")
     client, technical = markdown.split("<details>")
+    technical = technical.split("</details>")[0]
     assert "Searches run" in client
     assert "1 posting could not be analysed" in client
     for line in ("[fixture]", "not analysed (timeout)", "google:quality", "cache: 5"):

@@ -12,8 +12,8 @@ from scout.nodes import fetch as fetch_module
 from scout.nodes.broaden import broaden, next_broadening, should_broaden
 from scout.nodes.fetch import SearchArgs, _check_call, _run_search, fetch
 from scout.schemas import SearchPlan
+from scout.sources.search import SearchResult
 from scout.state import ScoutState
-from scout.tools.adzuna import SearchResult
 from tests.fakes import InstallModels, InstallSearch, make_postings
 
 

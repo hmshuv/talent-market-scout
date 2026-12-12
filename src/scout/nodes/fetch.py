@@ -2,11 +2,12 @@
 
 Why: the single point where external data enters the graph. The model is bound to the tool
 and decides how to use it (how to group the title variants into calls, how many postings to
-ask for given the remaining API budget). Code keeps every guarantee the model cannot:
+ask for given each source's remaining budget). Code keeps every guarantee the model cannot:
   - each tool call is validated: bad arguments, other tools and searches outside the
     approved plan (other titles, places or recency) become warnings, not searches;
-  - the guarded Adzuna client enforces the lifetime budget and per-run cap before every
-    request, and postings are deduped by id;
+  - every enabled source (SOURCES) is searched through its guarded client, which enforces
+    its budget and per-run cap before every request; postings are deduped by id, then
+    across sources by title, company and city (sources/dedupe.py);
   - if the model fails or makes no usable call, the approved plan is run directly.
 One model turn per fetch, not a loop: widening a thin search is the graph's broaden step.
 """
@@ -35,14 +36,9 @@ from scout.nodes.plan import describe_plan
 from scout.progress import report
 from scout.prompts.fetch import build_fetch_messages
 from scout.schemas import Posting, SearchPlan
+from scout.sources.dedupe import remove_cross_source_duplicates
+from scout.sources.search import PROCESS_RUN_ID, SearchResult, live_calls_left, search_jobs
 from scout.state import ScoutState
-from scout.tools.adzuna import (
-    PROCESS_RUN_ID,
-    AdzunaError,
-    SearchResult,
-    get_adzuna_client,
-    search_jobs,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +65,7 @@ class _Collected:
     """Technical: rejected tool calls, replay and budget notes. They go to tech_notes."""
     searched: set[str] = field(default_factory=set)
     totals: dict[str, int] = field(default_factory=dict)
+    answered: set[str] = field(default_factory=set)
 
 
 def _run_id(config: RunnableConfig) -> str:
@@ -84,7 +81,7 @@ def _run_search(args: SearchArgs, run_id: str) -> SearchResult:
     """Execute one search through the guarded client; setup failures become a warning."""
     try:
         result: SearchResult = search_jobs.invoke({**args.model_dump(), "run_id": run_id})
-    except (ConfigError, AdzunaError, sqlite3.Error, OSError) as exc:
+    except (ConfigError, sqlite3.Error, OSError) as exc:
         logger.warning("Search failed: %s", exc)
         return SearchResult(postings=[], warnings=[f"Job search failed: {exc}"])
     return result
@@ -117,14 +114,26 @@ def _check_call(call: ToolCall, plan: SearchPlan) -> SearchArgs | str:
     return args
 
 
-def plain_search(variant: str, args: SearchArgs, found: int | None) -> str:
-    """One search as a client reads it; 'no results available' when no page was served
-    (an API failure, or no recording in replay mode), which is not the same as 0 postings."""
+def _found_text(found: dict[str, int | None]) -> str:
+    """'60 postings (Adzuna 50, JSearch 10)'; 'no results available' when no source served a
+    page (an API failure, or no recording in replay mode), which is not the same as 0."""
+    served = {label: n for label, n in found.items() if n is not None}
+    if not served:
+        return "no results available"
+    total = f"{sum(served.values())} postings"
+    if len(found) == 1:
+        return total
+    parts = [f"{label} {n}" if n is not None else f"{label}: none" for label, n in found.items()]
+    return f"{total} ({', '.join(parts)})"
+
+
+def plain_search(variant: str, args: SearchArgs, found: dict[str, int | None]) -> str:
+    """One search as a client reads it, with what each source found."""
     country = COUNTRY_SEARCH_NAMES.get(args.country, args.country.upper())
     where = (
         f"'{variant}' in {args.location}, {country}, posted in the last {args.max_days_old} days"
     )
-    return f"{where}: {'no results available' if found is None else f'{found} postings'}"
+    return f"{where}: {_found_text(found)}"
 
 
 def _execute(args: SearchArgs, label: str, run_id: str, collected: _Collected) -> None:
@@ -136,8 +145,9 @@ def _execute(args: SearchArgs, label: str, run_id: str, collected: _Collected) -
     collected.searched.update(_norm(variant) for variant in fresh)
     result = _run_search(args, run_id)
     collected.queries += [f"{label}: {_describe_call(args)}", *result.queries_run]
-    collected.searches += [plain_search(v, args, result.found.get(v)) for v in fresh]
+    collected.searches += [plain_search(v, args, result.found.get(v, {})) for v in fresh]
     collected.warnings += result.warnings
+    collected.answered.update(result.answered)
     collected.raw_count += result.raw_count
     collected.totals.update({_norm(v): count for v, count in result.total_available.items()})
     for posting in result.postings:
@@ -147,7 +157,7 @@ def _execute(args: SearchArgs, label: str, run_id: str, collected: _Collected) -
 def _model_calls(plan: SearchPlan, run_id: str) -> tuple[list[ToolCall], list[str], list[str]]:
     """Ask the model for search_jobs calls. Returns (calls, models used, warnings)."""
     try:
-        calls_left = get_adzuna_client().live_calls_left(run_id)
+        calls_left = live_calls_left(run_id)
     except (ConfigError, sqlite3.Error, OSError) as exc:
         return [], [], [f"Could not read the API budget, so the plan was run directly: {exc}"]
     try:
@@ -206,13 +216,32 @@ def market_query(plan: SearchPlan) -> str:
     )
 
 
+@dataclass
+class _NewPostings:
+    postings: dict[str, Posting]
+    duplicates: int
+    notes: list[str]
+
+
+def _cross_source(collected: _Collected, known: dict[str, Posting]) -> _NewPostings:
+    """New postings minus cross-source duplicates, and one technical note listing them."""
+    fresh = [posting for pid, posting in collected.postings.items() if pid not in known]
+    deduped = remove_cross_source_duplicates(fresh, list(known.values()))
+    pairs = ", ".join(f"{dropped} (kept {kept})" for dropped, kept in deduped.removed)
+    count = len(deduped.removed)
+    notes = [f"Removed {count} cross-source duplicate(s): {pairs}."] if count else []
+    return _NewPostings({p.id: p for p in deduped.postings}, count, notes)
+
+
 def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
-    """Search Adzuna for the approved plan and add the postings not seen before."""
+    """Search every enabled source for the approved plan and add the postings not seen
+    before."""
     plan = state["plan"]
-    report("fetch", f"Searching Adzuna: {describe_plan(plan)}")
+    report("fetch", f"Searching job sources: {describe_plan(plan)}")
     collected, models = _search_plan(plan, _run_id(config))
     known = state.get("postings", {})
-    new = {pid: posting for pid, posting in collected.postings.items() if pid not in known}
+    added = _cross_source(collected, known)
+    new = added.postings
     everything = [*known.values(), *new.values()]
     relevant = len(relevant_ids(everything, plan.title_variants))
     report("fetch", f"{len(everything)} postings so far, {relevant} with a matching title")
@@ -222,9 +251,11 @@ def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
         "postings": new,
         "raw_fetched_count": state.get("raw_fetched_count", 0) + collected.raw_count,
         "relevant_count": relevant,
+        "sources_answered": sorted(collected.answered),
+        "duplicates_removed": state.get("duplicates_removed", 0) + added.duplicates,
         "queries_run": collected.queries,
         "searches": collected.searches,
         "models_used": models,
-        "tech_notes": collected.warnings,
+        "tech_notes": collected.warnings + added.notes,
         "warnings": _thin_sample_warning(relevant, state),
     }

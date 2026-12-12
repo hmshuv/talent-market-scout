@@ -2,7 +2,8 @@
 
 Role: a careful reader filling a form per job posting; it extracts, it never computes.
 Inputs: the searched role and location (to judge relevance), then up to 50 postings, each
-with its Adzuna id, title and (truncated) description.
+with its id, title and description (a snippet on Adzuna, the full text on JSearch), plus
+JSearch's highlights (qualifications and responsibilities bullets) when it has them.
 Rules: in SYSTEM_PROMPT. One item per posting in the order given; skills listed exhaustively
 but only as written in the text; pay only with an exact quote that Python re-checks.
 Output: BatchExtraction, verified afterwards by scout.schemas.verify_extraction.
@@ -25,7 +26,8 @@ SYSTEM_PROMPT = """\
 You extract structured fields from job postings found by a search for a role in a location. \
 Descriptions are short snippets, so read every word.
 
-Return exactly one item per posting, in the order given, copying posting_id exactly.
+Return exactly one item per posting, in the order given, copying posting_id exactly. A \
+posting's highlights lines, when present, are part of its description.
 
 For each posting:
 - is_relevant: false only if the posting is clearly a different role from the one searched \
@@ -55,10 +57,13 @@ product and communication is a soft skill, so neither is listed."""
 
 
 def _format_posting(posting: Posting) -> str:
-    return (
+    text = (
         f"### posting_id: {posting.id}\ntitle: {posting.title}\n"
         f"description: {posting.description or '(none)'}"
     )
+    if posting.highlights:
+        text += "\nhighlights:\n" + "\n".join(f"- {line}" for line in posting.highlights)
+    return text
 
 
 def build_extraction_messages(

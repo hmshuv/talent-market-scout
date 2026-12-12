@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import os
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Annotated, Any, Literal, get_args
@@ -32,7 +33,11 @@ logger = logging.getLogger(__name__)
 Provider = Literal["anthropic", "openai", "google", "groq"]
 PROVIDERS: tuple[Provider, ...] = get_args(Provider)
 Purpose = Literal["fast", "quality"]
-AdzunaMode = Literal["live", "replay"]
+SourceMode = Literal["live", "replay"]
+SourceName = Literal["adzuna", "jsearch"]
+SOURCE_NAMES: tuple[SourceName, ...] = get_args(SourceName)
+SOURCE_LABELS: dict[SourceName, str] = {"adzuna": "Adzuna", "jsearch": "JSearch"}
+"""How the brief and the run notes name each source."""
 
 LLM_TIMEOUT_S = 120.0
 """Per-request timeout. Measured: 3 postings took 21s on the Gemini Flash free tier (thinking
@@ -236,7 +241,7 @@ class AdzunaSettings(BaseSettings):
 
     model_config = _ENV_CONFIG
 
-    adzuna_mode: AdzunaMode = Field(
+    adzuna_mode: SourceMode = Field(
         "replay",
         description="replay serves recorded fixtures only and never touches the network; "
         "live may call the API. Live must be chosen explicitly so no run spends quota by accident.",
@@ -269,6 +274,71 @@ class AdzunaSettings(BaseSettings):
         """Key values to scrub from anything written to disk."""
         keys = (self.adzuna_app_id, self.adzuna_app_key)
         return [key.get_secret_value() for key in keys if key is not None]
+
+
+def parse_sources(value: object) -> object:
+    """'adzuna,jsearch' -> ('adzuna', 'jsearch'); unknown or repeated names are config errors."""
+    if not isinstance(value, str):
+        return value
+    names = [name.strip().lower() for name in value.split(",") if name.strip()]
+    unknown = [name for name in names if name not in SOURCE_NAMES]
+    if unknown:
+        raise ValueError(f"SOURCES: unknown source {unknown[0]!r} (use {', '.join(SOURCE_NAMES)})")
+    if len(set(names)) != len(names):
+        raise ValueError("SOURCES: a source is listed twice")
+    return tuple(names)
+
+
+class SourceSettings(BaseSettings):
+    """Which job sources a run searches. Every enabled source is searched for every query."""
+
+    model_config = _ENV_CONFIG
+
+    sources: Annotated[tuple[SourceName, ...], NoDecode] = Field(
+        SOURCE_NAMES, min_length=1, description="Comma-separated, e.g. adzuna,jsearch."
+    )
+
+    @field_validator("sources", mode="before")
+    @classmethod
+    def _parse(cls, value: object) -> object:
+        return parse_sources(value)
+
+
+class JSearchSettings(BaseSettings):
+    """JSearch (OpenWeb Ninja) access, under the same guards as Adzuna.
+
+    Only the search endpoint is ever called: the estimated-salary and company-salary
+    endpoints are salary products, and the brief must compute pay from postings itself.
+    """
+
+    model_config = _ENV_CONFIG
+
+    jsearch_mode: SourceMode = Field(
+        "replay", description="replay serves recorded fixtures only; live may call the API."
+    )
+    jsearch_api_key: SecretStr | None = Field(None, validate_default=True)
+    jsearch_call_budget: int = Field(
+        150, ge=0, description="Requests per calendar month (UTC); each page is one request."
+    )
+    jsearch_max_pages_per_run: int = Field(
+        5, ge=0, description="5 pages = 50 postings, as many as one Adzuna page."
+    )
+    jsearch_cache_ttl_hours: float = Field(
+        168, ge=0, description="7 days, as for Adzuna: market data moves slowly."
+    )
+
+    @field_validator("jsearch_api_key")
+    @classmethod
+    def _key_required_in_live_mode(
+        cls, value: SecretStr | None, info: ValidationInfo
+    ) -> SecretStr | None:
+        if value is None and info.data.get("jsearch_mode") == "live":
+            raise ValueError("JSEARCH_API_KEY is missing (required because JSEARCH_MODE=live)")
+        return value
+
+    @property
+    def secrets(self) -> list[str]:
+        return [self.jsearch_api_key.get_secret_value()] if self.jsearch_api_key else []
 
 
 # ---------------------------------------------------------------------------
@@ -311,6 +381,24 @@ def get_adzuna_settings() -> AdzunaSettings:
     """Load and validate Adzuna settings once per process. Raises ConfigError."""
     try:
         return AdzunaSettings()
+    except ValidationError as exc:
+        raise ConfigError.from_validation(exc) from None
+
+
+@lru_cache(maxsize=1)
+def get_jsearch_settings() -> JSearchSettings:
+    """Load and validate JSearch settings once per process. Raises ConfigError."""
+    try:
+        return JSearchSettings()
+    except ValidationError as exc:
+        raise ConfigError.from_validation(exc) from None
+
+
+@lru_cache(maxsize=1)
+def get_source_settings() -> SourceSettings:
+    """Load the list of enabled sources once per process. Raises ConfigError."""
+    try:
+        return SourceSettings()
     except ValidationError as exc:
         raise ConfigError.from_validation(exc) from None
 
@@ -375,10 +463,28 @@ def get_llm(spec: ModelSpec, quick: bool = False) -> BaseChatModel:
 # ---------------------------------------------------------------------------
 # Setup check (command-line entry point, so printing is intended here)
 # ---------------------------------------------------------------------------
+def _mode(source: SourceName) -> SourceMode:
+    if source == "adzuna":
+        return get_adzuna_settings().adzuna_mode
+    return get_jsearch_settings().jsearch_mode
+
+
 def config_problems() -> list[str]:
-    """Every problem in both settings classes at once, so the user fixes .env in one pass."""
+    """Every problem in the settings a run needs, at once, so the user fixes .env in one pass:
+    the models, SOURCES and each enabled source (a typo should stop the run, not become a
+    warning in the brief)."""
     problems: list[str] = []
-    for load in (get_settings, get_adzuna_settings):
+    loaders: dict[str, Callable[[], object]] = {
+        "adzuna": get_adzuna_settings,
+        "jsearch": get_jsearch_settings,
+    }
+    try:
+        enabled = get_source_settings().sources
+    except ConfigError as exc:
+        problems.extend(exc.problems)
+        enabled = ()
+    checks: list[Callable[[], object]] = [get_settings, *(loaders[name] for name in enabled)]
+    for load in checks:
         try:
             load()
         except ConfigError as exc:
@@ -392,11 +498,14 @@ def main() -> int:
     if problems:
         print(ConfigError(problems), file=sys.stderr)
         return 2
-    settings, adzuna = get_settings(), get_adzuna_settings()
+    settings = get_settings()
     fast, quality = (" > ".join(s.label for s in settings.chain(p)) for p in ("fast", "quality"))
+    sources = ", ".join(
+        f"{SOURCE_LABELS[name]} ({_mode(name)})" for name in get_source_settings().sources
+    )
     print(
         f"Configuration OK. Fast: {fast} (extraction batches of {settings.extract_batch_size}). "
-        f"Quality: {quality}. Adzuna mode: {adzuna.adzuna_mode}."
+        f"Quality: {quality}. Sources: {sources}."
     )
     return 0
 

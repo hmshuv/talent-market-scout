@@ -1,7 +1,7 @@
 # Secrets: real keys live only in .env (see .env.example)
 .env
 
-# Adzuna response cache and any local databases (checkpoints, caches)
+# Job-source response caches, call ledgers and any local databases
 .cache/
 *.sqlite
 *.sqlite3
@@ -11,6 +11,10 @@
 /*.pdf
 *assessment*.pdf
 *Assessment*.pdf
+
+# Real job-source recordings: the providers' data is not ours to publish. Tests and a
+# fresh clone replay the synthetic fixtures in tests/fixtures/ instead.
+fixtures/live/
 
 # Run outputs (copy chosen runs into samples/ to commit them)
 runs/

@@ -60,9 +60,18 @@ def _examples(request: HiringRequest) -> list[str]:
     return [f"{role}, {city}" for role, city in zip(EXAMPLE_ROLES, EXAMPLE_CITIES, strict=True)]
 
 
+NO_POSTINGS = (
+    "Job postings: no enabled source returned any for the approved search (each source's "
+    "problem is listed in the technical notes)."
+)
+
+
 def _reason(state: ScoutState) -> StopReason:
-    """An unclear assessment always carries questions, so an unsearchable request with rounds
-    left can only mean intake itself failed (its error is in the run's warnings)."""
+    """A run that searched stops only for lack of postings. Before a search, an unclear
+    assessment always carries questions, so an unsearchable request with rounds left can only
+    mean intake itself failed (its error is in the run's warnings)."""
+    if "plan" in state and "sources_answered" in state:
+        return "no_postings"
     return (
         "still_unclear"
         if state.get("clarify_rounds", 0) >= MAX_CLARIFY_ROUNDS
@@ -73,17 +82,19 @@ def _reason(state: ScoutState) -> StopReason:
 def build_stop_notice(state: ScoutState) -> StopNotice:
     request = state["request"]
     reason = _reason(state)
-    message = (
-        f"No search was run: after {MAX_CLARIFY_ROUNDS} rounds of questions the request is "
-        "still missing something a job search needs."
-        if reason == "still_unclear"
-        else "No search was run: the request could not be interpreted (see run notes)."
-    )
+    messages: dict[StopReason, str] = {
+        "still_unclear": f"No search was run: after {MAX_CLARIFY_ROUNDS} rounds of questions "
+        "the request is still missing something a job search needs.",
+        "not_understood": "No search was run: the request could not be interpreted (see run "
+        "notes).",
+        "no_postings": "No brief was written: the search ran, but no job source returned a "
+        "posting to analyse.",
+    }
     return StopNotice(
         reason=reason,
-        message=message,
+        message=messages[reason],
         understood=_understood(request, len(state.get("clarifications", []))),
-        missing=_missing(request),
+        missing=[NO_POSTINGS] if reason == "no_postings" else _missing(request),
         example_requests=_examples(request),
     )
 
@@ -91,7 +102,8 @@ def build_stop_notice(state: ScoutState) -> StopNotice:
 def stop(state: ScoutState) -> dict[str, Any]:
     """Final node for unsearchable requests: write the stop notice."""
     notice = build_stop_notice(state)
-    report("stop", "Stopping: the request cannot be searched yet")
+    why = "no postings to analyse" if notice.reason == "no_postings" else "cannot search yet"
+    report("stop", f"Stopping: {why}")
     return {"stop_notice": notice}
 
 

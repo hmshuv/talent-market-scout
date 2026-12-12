@@ -106,8 +106,8 @@ def test_both_models_failing_gives_a_template_brief_and_a_warning(
     assert statements == [
         "Adzuna lists 211 ads for this search; 50 relevant postings were analysed.",
         "33 of 50 dated postings (66%) went up in the last 14 days.",
-        "The top hiring employers are Lumenics GSC IT DC (3), Marketsense (2), NovaHR (2), "
-        "Orb (2) and Pinery Detection (2).",
+        "The top hiring employers are Lumen Analytics Labs (3), Marketlens Research (2), "
+        "Northgate Systems (2), Orbit Digital (2) and TalentHive (2).",
         "Senior level: 16 of 21 postings that state a level (76%).",
         "Median stated pay is ₹14.5 LPA, from 7 salaries. "
         "The middle 50% of stated salaries run from ₹11 LPA to ₹15.5 LPA.",
@@ -243,7 +243,7 @@ def test_a_list_insight_carries_every_listed_employers_evidence(
 
     install_models([one_key])
     brief = write_brief(fixture_state())["brief"]
-    employers = next(i for i in brief.insights if "Lumenics" in i.statement)
+    employers = next(i for i in brief.insights if "Lumen" in i.statement)
     assert employers.posting_count == 11
 
 
@@ -254,8 +254,8 @@ def test_the_prompt_lists_the_required_facts() -> None:
     prompt = str(messages[-1].content)
     assert "REQUIRED (one insight per line, stating every figure and name on it)" in prompt
     assert (
-        "- [employers] the top hiring employers with their counts: Lumenics GSC IT DC (3), "
-        "Marketsense (2), NovaHR (2), Orb (2), Pinery Detection (2) "
+        "- [employers] the top hiring employers with their counts: Lumen Analytics Labs (3), "
+        "Marketlens Research (2), Northgate Systems (2), Orbit Digital (2), TalentHive (2) "
         "| metric_keys: demand.top_employers[0]"
     ) in prompt
     assert "Each REQUIRED line is one insight" in SYSTEM_PROMPT

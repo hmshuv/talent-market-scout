@@ -10,9 +10,9 @@ import pytest
 from scout.analysis.relevance import key_token, relevant_ids, title_tokens
 from scout.prompts.fetch import build_fetch_messages
 from scout.schemas import Posting, SearchPlan
-from scout.tools.adzuna import parse_postings
+from scout.sources.adzuna import parse_postings
 
-FIXTURE = Path(__file__).parents[1] / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
+FIXTURE = Path(__file__).parent / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
 
 
 @pytest.mark.parametrize(
@@ -69,7 +69,8 @@ def test_fetch_prompt_carries_the_plan_and_the_budget() -> None:
     plan = SearchPlan(
         title_variants=["data analyst"], location="Bangalore", country_code="in", rationale="r"
     )
-    replay = str(build_fetch_messages(plan, None)[1].content)
-    assert "title_variants=['data analyst'], location='Bangalore', country='in'" in replay
-    assert "Replay mode" in replay
-    assert "Live API calls left for this run: 2." in str(build_fetch_messages(plan, 2)[1].content)
+    budgets = {"Adzuna": 2, "JSearch": None}
+    prompt = str(build_fetch_messages(plan, budgets)[1].content)
+    assert "title_variants=['data analyst'], location='Bangalore', country='in'" in prompt
+    assert "- Adzuna: 2 live API call(s) left for this run." in prompt
+    assert "- JSearch: replay mode (recorded responses, no live API calls)." in prompt

@@ -25,7 +25,7 @@ from scout.schemas import (
 
 
 def merge_postings(left: dict[str, Posting], right: dict[str, Posting]) -> dict[str, Posting]:
-    """Reducer: union of postings keyed by Adzuna id -> dedupe by construction."""
+    """Reducer: union of postings keyed by source id (Adzuna ids are bare, JSearch ids prefixed)."""
     merged = dict(left or {})
     merged.update(right or {})
     return merged
@@ -84,6 +84,13 @@ class ScoutState(TypedDict, total=False):
 
     broaden_attempts: int
     """0..2. Read by route_after_fetch to stop the broaden loop."""
+
+    sources_answered: list[str]
+    """Labels of the sources that served at least one page on the latest fetch. Read by
+    route_after_fetch: with no postings and no source answering, broadening cannot help."""
+
+    duplicates_removed: int
+    """Cross-source duplicates dropped so far (sources/dedupe.py), for the source split."""
 
     # --- Analysis ----------------------------------------------------------
     batch_results: Annotated[list[BatchExtraction], operator.add]

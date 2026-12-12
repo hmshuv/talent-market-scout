@@ -18,16 +18,18 @@ from tenacity import wait_none
 
 from scout import budget_cli
 from scout.config import AdzunaSettings
-from scout.tools import adzuna
-from scout.tools.adzuna import (
+from scout.sources import adzuna, search
+from scout.sources.adzuna import (
     RESULTS_PER_PAGE,
     AdzunaClient,
     AdzunaQuery,
+    AdzunaSource,
     parse_posting,
-    search_jobs,
-    search_postings,
 )
-from scout.tools.adzuna_store import FixtureStore, ResponseCache
+from scout.sources.base import SearchQuery
+from scout.sources.guarded import search_postings
+from scout.sources.search import search_jobs
+from scout.sources.store import FixtureStore, ResponseCache
 
 APP_ID = "app-id-5f3a91"
 APP_KEY = "app-key-9c0e44d1b2"
@@ -120,6 +122,11 @@ def make_client(tmp_path: Path, clock: Clock) -> MakeClient:
     return make
 
 
+def q(variants: list[str], target: int, run_id: str, days: int = 30) -> SearchQuery:
+    """A Bangalore search for the paging strategy."""
+    return SearchQuery(tuple(variants), "Bangalore", "in", days, target, run_id)
+
+
 def used(client: AdzunaClient) -> int:
     return client.cache.budget_status(client.settings.adzuna_call_budget).used
 
@@ -132,9 +139,9 @@ def test_live_call_is_recorded_and_remaining_budget_logged(
 ) -> None:
     router.get(host=HOST, path=path(1)).mock(return_value=ok(3))
     client = make_client()
-    with caplog.at_level(logging.INFO, logger="scout.tools.adzuna"):
+    with caplog.at_level(logging.INFO, logger="scout.sources.guarded"):
         page = client.fetch_page(query(), RUN)
-    assert (page.source, len(page.results)) == ("live", 3)
+    assert (page.served, len(page.body["results"])) == ("live", 3)
     assert used(client) == 1
     assert any("1/25" in m and "24 remaining" in m for m in caplog.messages)
 
@@ -148,7 +155,7 @@ def test_budget_reached_makes_no_call_and_returns_a_warning(
         client.cache.reserve_call(run_id="old", key=f"k{i}", query={}, budget=2, per_run_cap=6)
     page = client.fetch_page(query(), RUN)
     assert route.call_count == 0
-    assert (page.source, page.body) == ("none", None)
+    assert (page.served, page.body) == ("none", None)
     assert page.warning == "Adzuna call budget reached (2/2). Using cached data only."
     assert used(client) == 2
 
@@ -161,7 +168,7 @@ def test_budget_reached_serves_an_expired_cached_copy(
     client.fetch_page(query(), RUN)
     clock.now += 2 * 3600  # cache expired, and the budget is spent
     page = client.fetch_page(query(), "run-2")
-    assert (page.source, len(page.results)) == ("stale-cache", 4)
+    assert (page.served, len(page.body["results"])) == ("stale-cache", 4)
     assert page.warning is not None
     assert page.warning.startswith("Adzuna call budget reached (1/1)")
     assert "Served a cached copy" in page.warning
@@ -173,12 +180,12 @@ def test_per_run_cap_blocks_further_calls_in_that_run_only(
     route = router.get(host=HOST, path=path(1)).mock(return_value=ok(1))
     client = make_client(per_run=2)
     for what in ("a", "b"):
-        assert client.fetch_page(query(what), RUN).source == "live"
+        assert client.fetch_page(query(what), RUN).served == "live"
     blocked = client.fetch_page(query("c"), RUN)
     assert route.call_count == 2
     assert blocked.warning is not None
     assert blocked.warning.startswith("Adzuna per-run call cap reached (2/2)")
-    assert client.fetch_page(query("c"), "next-run").source == "live"
+    assert client.fetch_page(query("c"), "next-run").served == "live"
 
 
 def test_ledger_survives_a_new_client(router: respx.MockRouter, make_client: MakeClient) -> None:
@@ -211,7 +218,7 @@ def test_replay_serves_a_fixture_without_network_or_budget(
     replay = make_client(mode="replay")
     replay.fixtures.save(query().key, query().as_record(), body(5), when=_when())
     page = replay.fetch_page(query(), RUN)
-    assert (page.source, len(page.results)) == ("fixture", 5)
+    assert (page.served, len(page.body["results"])) == ("fixture", 5)
     assert len(router.calls) == 0
     assert used(replay) == 0
 
@@ -220,9 +227,9 @@ def test_replay_miss_returns_a_clear_error_not_a_call(
     router: respx.MockRouter, make_client: MakeClient
 ) -> None:
     page = make_client(mode="replay").fetch_page(query(), RUN)
-    assert (page.source, page.body) == ("none", None)
+    assert (page.served, page.body) == ("none", None)
     assert page.warning is not None
-    assert "No replay fixture for 'data analyst' in bangalore (in) page 1" in page.warning
+    assert "No replay fixture for Adzuna 'data analyst' in bangalore (in) page 1" in page.warning
     assert "ADZUNA_MODE=live" in page.warning
     assert len(router.calls) == 0
 
@@ -256,7 +263,7 @@ def test_live_mode_writes_a_fixture_with_no_keys_in_it(
     assert '"app_key"' not in text
     for stored in tmp_path.glob("adzuna.sqlite*"):
         assert APP_ID.encode() not in stored.read_bytes()
-    assert make_client(mode="replay").fetch_page(query(), RUN).source == "fixture"
+    assert make_client(mode="replay").fetch_page(query(), RUN).served == "fixture"
 
 
 def test_query_key_is_stable_and_normalised() -> None:
@@ -304,7 +311,7 @@ def test_cache_hit_costs_no_call(router: respx.MockRouter, make_client: MakeClie
     client = make_client()
     client.fetch_page(query(), RUN)
     again = client.fetch_page(query(), "another-run")
-    assert (again.source, route.call_count, used(client)) == ("cache", 1, 1)
+    assert (again.served, route.call_count, used(client)) == ("cache", 1, 1)
 
 
 def test_expired_cache_allows_a_new_call(
@@ -314,7 +321,7 @@ def test_expired_cache_allows_a_new_call(
     client = make_client(ttl_hours=168)
     client.fetch_page(query(), RUN)
     clock.now += 169 * 3600
-    assert client.fetch_page(query(), RUN).source == "live"
+    assert client.fetch_page(query(), RUN).served == "live"
     assert route.call_count == 2
 
 
@@ -329,7 +336,7 @@ def test_transient_errors_are_retried_then_succeed(
     )
     client = make_client()
     page = client.fetch_page(query(), RUN)
-    assert (page.source, page.warning, route.call_count, used(client)) == ("live", None, 3, 3)
+    assert (page.served, page.warning, route.call_count, used(client)) == ("live", None, 3, 3)
 
 
 @pytest.mark.parametrize(
@@ -379,7 +386,7 @@ def test_malformed_responses_are_warnings_and_not_cached(
 
 def test_empty_results_are_valid(router: respx.MockRouter, make_client: MakeClient) -> None:
     router.get(host=HOST, path=path(1)).mock(return_value=ok(0))
-    result = search_postings(make_client(), ["rare role"], "Bangalore", "in", 30, 100, RUN)
+    result = search_postings(make_client(), q(["rare role"], 100, RUN))
     assert (result.postings, result.warnings, result.total_available) == ([], [], {"rare role": 0})
 
 
@@ -408,7 +415,7 @@ def test_malformed_postings_are_skipped_with_a_warning(
         {"id": "10", "title": "<b></b>"},
     ]
     router.get(host=HOST, path=path(1)).mock(return_value=httpx.Response(200, json=payload))
-    result = search_postings(make_client(), ["data analyst"], "Bangalore", "in", 30, 100, RUN)
+    result = search_postings(make_client(), q(["data analyst"], 100, RUN))
     assert len(result.postings) == 2
     assert any("Skipped 5 malformed posting(s)" in w for w in result.warnings)
 
@@ -433,7 +440,7 @@ def test_page_two_only_for_full_variants_while_under_target(
     router: respx.MockRouter, make_client: MakeClient
 ) -> None:
     route = _route_variants(router, {("a", 1): 50, ("b", 1): 20, ("a", 2): 30})
-    result = search_postings(make_client(), ["a", "b"], "Bangalore", "in", 30, 100, RUN)
+    result = search_postings(make_client(), q(["a", "b"], 100, RUN))
     requested = [(c.request.url.params["what"], c.request.url.path[-1]) for c in route.calls]
     assert requested == [("a", "1"), ("b", "1"), ("a", "2")]
     assert (len(result.postings), result.live_calls, result.warnings) == (100, 3, [])
@@ -443,7 +450,7 @@ def test_no_page_two_once_the_target_is_met(
     router: respx.MockRouter, make_client: MakeClient
 ) -> None:
     route = _route_variants(router, {("a", 1): 50, ("b", 1): 50})
-    result = search_postings(make_client(), ["a", "b"], "Bangalore", "in", 30, 100, RUN)
+    result = search_postings(make_client(), q(["a", "b"], 100, RUN))
     assert (route.call_count, len(result.postings)) == (2, 100)
 
 
@@ -452,7 +459,7 @@ def test_three_full_variants_use_exactly_the_default_cap(
 ) -> None:
     pages = {(w, p): 50 for w in "abc" for p in (1, 2)}
     route = _route_variants(router, pages)
-    result = search_postings(make_client(), ["a", "b", "c"], "Bangalore", "in", 30, 500, RUN)
+    result = search_postings(make_client(), q(["a", "b", "c"], 500, RUN))
     assert (route.call_count, result.live_calls, result.warnings) == (6, 6, [])
 
 
@@ -460,7 +467,7 @@ def test_page_two_is_skipped_with_a_warning_when_the_cap_is_spent(
     router: respx.MockRouter, make_client: MakeClient
 ) -> None:
     route = _route_variants(router, {("a", 1): 50})
-    result = search_postings(make_client(per_run=1), ["a"], "Bangalore", "in", 30, 100, RUN)
+    result = search_postings(make_client(per_run=1), q(["a"], 100, RUN))
     assert route.call_count == 1
     assert result.warnings == [
         "Skipped 'a' in bangalore (in) page 2: Adzuna per-run call cap reached (1/1). "
@@ -472,8 +479,8 @@ def test_cached_page_two_is_used_even_when_the_cap_is_spent(
     router: respx.MockRouter, make_client: MakeClient
 ) -> None:
     _route_variants(router, {("a", 1): 50, ("a", 2): 10})
-    search_postings(make_client(), ["a"], "Bangalore", "in", 30, 100, "earlier-run")
-    result = search_postings(make_client(per_run=0), ["a"], "Bangalore", "in", 30, 100, RUN)
+    search_postings(make_client(), q(["a"], 100, "earlier-run"))
+    result = search_postings(make_client(per_run=0), q(["a"], 100, RUN))
     assert (len(result.postings), result.live_calls, result.warnings) == (60, 0, [])
 
 
@@ -481,7 +488,7 @@ def test_replay_skips_an_unrecorded_page_two_with_a_warning(make_client: MakeCli
     replay = make_client(mode="replay")
     first = AdzunaQuery("a", "Bangalore", "in", 30, 1)
     replay.fixtures.save(first.key, first.as_record(), body(50), when=_when())
-    result = search_postings(replay, ["a"], "Bangalore", "in", 30, 100, RUN)
+    result = search_postings(replay, q(["a"], 100, RUN))
     assert len(result.postings) == 50
     assert result.warnings == [
         "Skipped 'a' in bangalore (in) page 2: ADZUNA_MODE=replay never calls the API."
@@ -492,7 +499,7 @@ def test_postings_found_by_two_variants_are_counted_once(
     router: respx.MockRouter, make_client: MakeClient
 ) -> None:
     router.get(host=HOST, path=path(1)).mock(side_effect=[ok(10, "x"), ok(10, "x")])
-    result = search_postings(make_client(), ["a", "b"], "Bangalore", "in", 30, 100, RUN)
+    result = search_postings(make_client(), q(["a", "b"], 100, RUN))
     assert len(result.postings) == 10
     assert {p.matched_query for p in result.postings} == {"a"}
 
@@ -505,11 +512,12 @@ def test_search_jobs_tool_hides_run_id_from_the_llm_schema(
 ) -> None:
     router.get(host=HOST, path=path(1)).mock(return_value=ok(3))
     client = make_client()
-    monkeypatch.setattr(adzuna, "get_adzuna_client", lambda: client)
+    monkeypatch.setenv("SOURCES", "adzuna")
+    monkeypatch.setitem(search.FACTORIES, "adzuna", lambda: AdzunaSource(client))
     assert "run_id" not in search_jobs.tool_call_schema.model_json_schema()["properties"]
     args = {"title_variants": ["data analyst"], "location": "Bangalore", "country": "in"}
     result = search_jobs.invoke({**args, "run_id": "thread-7"})
-    assert (len(result.postings), result.live_calls) == (3, 1)
+    assert (len(result.postings), result.answered) == (3, ["Adzuna"])
     assert client.cache.run_calls("thread-7") == 1
 
 

@@ -38,6 +38,32 @@ def _link_text(text: str) -> str:
     return text.replace("[", "(").replace("]", ")")
 
 
+ADZUNA_ATTRIBUTION = "[Jobs by Adzuna](https://www.adzuna.com)"
+"""Adzuna's terms ask every page showing its data to credit it with this link."""
+TOP_PUBLISHERS = 6
+"""Enough to show the mix; the long tail is summed as 'others'."""
+
+
+def source_split(notes: RunNotes) -> str:
+    """'112 postings: 62 JSearch, 50 Adzuna, 9 duplicates removed'."""
+    total = sum(notes.source_split.values())
+    parts = [f"{count} {label}" for label, count in notes.source_split.items()]
+    if notes.duplicates_removed:
+        plural = "s" if notes.duplicates_removed > 1 else ""
+        parts.append(f"{notes.duplicates_removed} duplicate{plural} removed")
+    return f"{total} postings: {', '.join(parts)}" if parts else f"{total} postings"
+
+
+def publisher_mix(notes: RunNotes) -> str:
+    """'Adzuna 50, LinkedIn 20, Naukri 15 and 4 others (7)'."""
+    ranked = list(notes.publishers.items())
+    shown = [f"{name} {count}" for name, count in ranked[:TOP_PUBLISHERS]]
+    rest = ranked[TOP_PUBLISHERS:]
+    if rest:
+        shown.append(f"{len(rest)} others ({sum(count for _, count in rest)})")
+    return ", ".join(shown)
+
+
 def _header(brief: MarketBrief, request_text: str) -> list[str]:
     notes = brief.run_notes
     listed = f"; {notes.market_total} listed on Adzuna" if notes.market_total is not None else ""
@@ -45,8 +71,8 @@ def _header(brief: MarketBrief, request_text: str) -> list[str]:
         f"# Talent market brief: {brief.role}, {brief.location}",
         "",
         f'**Request:** "{request_text}"  ',
-        f"**Date:** {_date(brief)} · **Source:** Adzuna job ads, "
-        f"{notes.postings_analysed} postings analysed{listed}",
+        f"**Date:** {_date(brief)} · **Sources:** {source_split(notes)}; "
+        f"{notes.postings_analysed} analysed{listed}",
         "",
         "## Summary",
         "",
@@ -177,6 +203,9 @@ def _run_notes(notes: RunNotes) -> list[str]:
         "",
         f"**Postings:** {counts}",
         "",
+        f"**Sources:** {source_split(notes)}.",
+        "",
+        *([f"**Publishers:** {publisher_mix(notes)}.", ""] if notes.publishers else []),
         *_bullets("Data gaps (too few postings to report)", notes.data_gaps),
         *_bullets("Questions asked", questions),
         *_bullets("Plan edits", notes.plan_edits),
@@ -213,5 +242,11 @@ def render_markdown(brief: MarketBrief, postings: Mapping[str, Posting], request
         *_insight_table(brief.insights),
         *_evidence(brief, postings),
         *_run_notes(brief.run_notes),
+        *_footer(brief.run_notes),
     ]
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _footer(notes: RunNotes) -> list[str]:
+    """The attribution each source's terms require, whenever its data is in the brief."""
+    return ["", "---", "", ADZUNA_ATTRIBUTION] if "Adzuna" in notes.source_split else []

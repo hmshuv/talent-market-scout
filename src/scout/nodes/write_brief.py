@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from collections import Counter
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
@@ -24,7 +25,7 @@ from scout.brief.grounding import allowed_values
 from scout.brief.money import score_text
 from scout.brief.required import required_facts
 from scout.brief.validate import DraftRules, allowed_titles, draft_problems
-from scout.config import get_settings
+from scout.config import SOURCE_LABELS, get_settings
 from scout.llm import StructuredCallError, structured_call
 from scout.model_quota import get_quota_ledger
 from scout.progress import report
@@ -82,6 +83,23 @@ def _out_of_quota() -> list[str]:
     return [f"{label}: {e.describe()}" for label, e in sorted(active.items()) if label in labels]
 
 
+def _largest_first(counts: Counter[str]) -> dict[str, int]:
+    return dict(counts.most_common())
+
+
+def _sources(state: ScoutState) -> dict[str, Any]:
+    """Where the postings came from: per source after dedupe, and per publishing site
+    (Adzuna is its own publisher; JSearch names LinkedIn, Naukri, ...)."""
+    postings = list(state.get("postings", {}).values())
+    return {
+        "source_split": _largest_first(Counter(SOURCE_LABELS[p.source] for p in postings)),
+        "duplicates_removed": state.get("duplicates_removed", 0),
+        "publishers": _largest_first(
+            Counter(p.publisher or SOURCE_LABELS[p.source] for p in postings)
+        ),
+    }
+
+
 def run_notes(state: ScoutState, extra_notes: list[str], extra_models: list[str]) -> RunNotes:
     """Run notes come entirely from state: the client's record of what was asked, searched and
     kept, and the technical record of how it was served."""
@@ -103,6 +121,7 @@ def run_notes(state: ScoutState, extra_notes: list[str], extra_models: list[str]
         market_total=metrics.demand.market_size,
         data_gaps=metrics.data_gaps,
         broaden_attempts=state.get("broaden_attempts", 0),
+        **_sources(state),
         searches=state.get("searches", []),
         assumptions=metrics.assumptions,
         warnings=state.get("warnings", []),

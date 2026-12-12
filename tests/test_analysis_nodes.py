@@ -12,11 +12,12 @@ from scout.nodes.analyse_batch import BatchTask, analyse_batch
 from scout.nodes.compute_metrics import compute_metrics, run_currency
 from scout.nodes.merge import merge
 from scout.schemas import BatchExtraction, DroppedSkill, HiringRequest, Posting, SearchPlan
-from scout.tools.adzuna import SearchResult, parse_postings
+from scout.sources.adzuna import parse_postings
+from scout.sources.search import SearchResult
 from tests.fakes import InstallModels, InstallSearch, extract_all, make_postings
 from tests.test_graph import CLEAR, PLAN, new_graph, resume, search, start
 
-FIXTURE = Path(__file__).parents[1] / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
+FIXTURE = Path(__file__).parent / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
 
 
 def task(postings: list[Posting], number: int = 1, count: int = 1) -> BatchTask:
@@ -75,7 +76,7 @@ def test_merge_keeps_relevant_and_reports_everything_else() -> None:
     assert list(update["extractions"]) == ["p-0", "p-2"]
     assert update["irrelevant_ids"] == ["p-1"]
     assert update["warnings"] == [
-        "1 of 4 postings could not be analysed and are left out of every figure (postings p-3).",
+        "1 of 4 postings could not be analysed and was left out of every figure (posting p-3).",
         "1 posting(s) judged to be a different role were excluded (postings p-1).",
     ]
     assert update["tech_notes"] == [
@@ -114,7 +115,7 @@ def test_compute_metrics_on_nothing_still_produces_metrics() -> None:
 # Through the graph: more than 200 postings, and a failing batch
 # ---------------------------------------------------------------------------
 def synthetic_250() -> list[Posting]:
-    """The 50 real recorded postings, five times over with distinct ids: 5 batches of 50."""
+    """The 50 fixture postings, five times over with distinct ids: 5 batches of 50."""
     record = json.loads(FIXTURE.read_text())
     real, _ = parse_postings(record["response"]["results"], "data analyst")
     return [p.model_copy(update={"id": f"{p.id}-{copy}"}) for copy in range(5) for p in real]
@@ -148,7 +149,7 @@ def test_250_postings_run_as_five_batches_of_fifty(
     batch_prompts = [p for p in primary.prompts if "postings follow" in str(p[-1].content)]
     assert sorted(str(p[-1].content).count("### posting_id:") for p in batch_prompts) == [50] * 5
     assert result["metrics"].demand.relevant_count == 250
-    assert result["metrics"].pay.sample_size == 30, "6 real salaries x 5 copies"
+    assert result["metrics"].pay.sample_size == 30, "6 listed salaries x 5 copies"
     assert result["metrics"].confidence["demand"].level == "High"
 
 

@@ -29,6 +29,7 @@ from scout.config import (
     get_adzuna_settings,
     get_llm,
     get_settings,
+    get_source_settings,
 )
 from tests.conftest import VALID_ENV
 
@@ -248,6 +249,22 @@ def test_main_reports_ok(valid_env: dict[str, str], capsys: pytest.CaptureFixtur
     out = capsys.readouterr().out
     assert "Configuration OK" in out
     assert "Quality: anthropic:quality-model > openai:fallback-model" in out
+    assert "Sources: Adzuna (replay)." in out
+
+
+def test_only_enabled_sources_are_checked(capsys: pytest.CaptureFixture[str]) -> None:
+    """A live source without its key stops the run; a disabled one is not checked."""
+    os.environ |= {"JSEARCH_MODE": "live", "SOURCES": "adzuna,jsearch"}
+    assert config.main() == 2
+    assert "JSEARCH_API_KEY is missing" in capsys.readouterr().err
+    os.environ["SOURCES"] = "adzuna"
+    get_source_settings.cache_clear()
+    assert "JSEARCH_API_KEY" not in "\n".join(config.config_problems())
+
+
+def test_an_unknown_source_is_a_config_problem() -> None:
+    os.environ["SOURCES"] = "adzuna,monster"
+    assert "SOURCES: unknown source 'monster' (use adzuna, jsearch)" in config.config_problems()
 
 
 def test_main_merges_problems_from_every_settings_class(
