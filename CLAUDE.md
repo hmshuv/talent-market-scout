@@ -115,6 +115,26 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 - Confidence: High = n >= 30 AND (for pay) IQR/median <= 0.5; Medium = 10..29 or wide spread; Low = < 10.
 - Batch size for analysis: 50 postings per LLM call; fan out with Send when > 50.
 
+## Model routing (which purpose each node uses, and why)
+Every LLM call names a `purpose`; `get_llm(purpose, role)` maps it to a model. Fallback for both
+purposes: Groq `openai/gpt-oss-120b` (reasoning_effort low), used on API errors or repeated invalid output.
+
+| Node | Purpose | Model (FAST_MODEL / QUALITY_MODEL) |
+|---|---|---|
+| intake | fast | gemini-3.5-flash-lite |
+| plan | fast | gemini-3.5-flash-lite |
+| analyse_batch (extraction) | fast | gemini-3.5-flash-lite, 50 postings per call |
+| write_brief | quality | gemini-3.8-flash |
+
+Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna fixture of 50 postings):
+- Extraction: Flash took 80.6s @10 and 76.1s @50 (one 503 @25); Flash-Lite took 3.5s @10, 5.6s @25
+  and 10.3s @50. Both returned every posting id in order; relevance 49/50 vs 50/50. Lite's skill
+  match against Flash@10 was 0.67 to 0.77 (it misses acronyms like LIMS/ERP). The recall rule in the
+  extraction prompt and Python skill verification against the posting text address this.
+- Intake: Flash took 22-74s per turn and Flash-Lite 1.2-10s, with identical decisions on 4 tricky
+  inputs (clear request, ambiguous "Cambridge", remote/senior qualifiers, unsupported country).
+- write_brief is one client-facing call per run, so Flash's slower, better prose is worth it there.
+
 ## Coding conventions
 - Nodes are plain functions `def node(state: ScoutState) -> dict` returning only changed keys.
 - Type hints everywhere, small functions, docstring on every node explaining WHY it exists.

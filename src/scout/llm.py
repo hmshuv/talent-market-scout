@@ -23,7 +23,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage
 from pydantic import BaseModel
 
-from scout.config import Role, get_llm, get_settings
+from scout.config import Purpose, Role, get_llm, get_settings
 from scout.prompts.repair import build_repair_message
 
 logger = logging.getLogger(__name__)
@@ -173,6 +173,7 @@ def _summarise(exc: Exception) -> str:
 
 
 def _attempt(
+    purpose: Purpose,
     role: Role,
     label: str,
     schema: type[SchemaT],
@@ -182,7 +183,7 @@ def _attempt(
     """Run one paced attempt; a failure of any kind is logged and recorded, never raised."""
     try:
         with get_pacer().slot(label):
-            return _invoke_structured(get_llm(role), schema, messages)
+            return _invoke_structured(get_llm(purpose, role), schema, messages)
     # Provider SDKs raise unrelated exception types for timeouts, rate limits and outages;
     # every one of them must become a recorded failure so the next attempt can run.
     except Exception as exc:
@@ -193,18 +194,18 @@ def _attempt(
 
 
 def _primary_with_repair(
-    schema: type[SchemaT], messages: list[BaseMessage], attempts: _Attempts
+    purpose: Purpose, schema: type[SchemaT], messages: list[BaseMessage], attempts: _Attempts
 ) -> SchemaT | None:
     """Primary once; if it replied with invalid output, once more with the error appended.
 
     Only invalid output earns the retry: feeding the error back lets the model correct itself,
     while an API failure was already retried by the SDK and repeating it would not help.
     """
-    label = get_settings().primary.label
-    result = _attempt("primary", label, schema, messages, attempts)
+    label = get_settings().primary_for(purpose).label
+    result = _attempt(purpose, "primary", label, schema, messages, attempts)
     if result is None and isinstance(attempts.last_error, InvalidOutputError):
         repair = build_repair_message(schema.__name__, str(attempts.last_error))
-        result = _attempt("primary", label, schema, [*messages, repair], attempts)
+        result = _attempt(purpose, "primary", label, schema, [*messages, repair], attempts)
     return result
 
 
@@ -212,7 +213,7 @@ def _primary_with_repair(
 # Public calls
 # ---------------------------------------------------------------------------
 def structured_call(
-    model_cls: type[SchemaT], messages: Sequence[BaseMessage]
+    model_cls: type[SchemaT], messages: Sequence[BaseMessage], *, purpose: Purpose
 ) -> tuple[SchemaT, str]:
     """Return a validated ``model_cls`` instance and the label of the model that produced it.
 
@@ -223,12 +224,12 @@ def structured_call(
     settings = get_settings()
     prompt = list(messages)
     attempts = _Attempts()
-    result = _primary_with_repair(model_cls, prompt, attempts)
+    result = _primary_with_repair(purpose, model_cls, prompt, attempts)
     if result is not None:
-        return result, settings.primary.label
+        return result, settings.primary_for(purpose).label
     fallback = settings.fallback
     if fallback is not None:
-        result = _attempt("fallback", fallback.label, model_cls, prompt, attempts)
+        result = _attempt(purpose, "fallback", fallback.label, model_cls, prompt, attempts)
         if result is not None:
             return result, fallback.label
     raise StructuredCallError(model_cls.__name__, attempts.failures) from attempts.last_error
@@ -249,6 +250,8 @@ def batched_structured_call(
     schema: type[SchemaT],
     items: Sequence[ItemT],
     build_messages: Callable[[Sequence[ItemT]], list[BaseMessage]],
+    *,
+    purpose: Purpose,
 ) -> BatchOutcome[SchemaT]:
     """Analyse a batch: the primary takes it whole; the fallback takes it in token-sized chunks.
 
@@ -258,9 +261,9 @@ def batched_structured_call(
     """
     settings = get_settings()
     attempts = _Attempts()
-    whole = _primary_with_repair(schema, build_messages(items), attempts)
+    whole = _primary_with_repair(purpose, schema, build_messages(items), attempts)
     if whole is not None:
-        return BatchOutcome([whole], [settings.primary.label], attempts.failures, 0)
+        return BatchOutcome([whole], [settings.primary_for(purpose).label], attempts.failures, 0)
     fallback = settings.fallback
     if fallback is None:
         return BatchOutcome([], [], attempts.failures, len(items))
@@ -270,7 +273,8 @@ def batched_structured_call(
     results: list[SchemaT] = []
     failed_items = 0
     for chunk in chunks:
-        result = _attempt("fallback", fallback.label, schema, build_messages(chunk), attempts)
+        chunk_messages = build_messages(chunk)
+        result = _attempt(purpose, "fallback", fallback.label, schema, chunk_messages, attempts)
         if result is None:
             failed_items += len(chunk)
         else:

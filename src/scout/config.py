@@ -32,11 +32,16 @@ logger = logging.getLogger(__name__)
 
 Provider = Literal["anthropic", "openai", "google", "groq"]
 Role = Literal["primary", "fallback"]
+Purpose = Literal["fast", "quality"]
 AdzunaMode = Literal["live", "replay"]
 
 LLM_TIMEOUT_S = 120.0
 """Per-request timeout. Measured: 3 postings took 21s on the Gemini Flash free tier (thinking
 low); a 50-posting batch writes ~15x the output, so 60s would time out real batches."""
+
+EXTRACT_BATCH_SIZE_DEFAULT = 50
+"""Measured on Flash-Lite (thinking low): 10s per 50 postings, 6x under a 60s budget, with no
+quality loss against batches of 10 or 25. One batch per Adzuna page keeps calls few under pacing."""
 
 LLM_SDK_MAX_RETRIES = 2
 """Transport retries inside the provider SDK (429, 5xx, dropped connections, with backoff).
@@ -99,8 +104,18 @@ class Settings(BaseSettings):
 
     model_config = _ENV_CONFIG
 
-    llm_provider: Provider = Field(description="Provider of the primary model.")
-    primary_model: str = Field(min_length=1, description="Model used for every LLM call.")
+    llm_provider: Provider = Field(description="Provider of both primary models.")
+    fast_model: str = Field(
+        min_length=1,
+        description="Intake, plan and extraction: interactive or parallel calls, so latency "
+        "matters. Measured: Flash-Lite 1-10s per intake turn and 10s per 50-posting batch, "
+        "same quality as Flash, which took 22-81s.",
+    )
+    quality_model: str = Field(
+        min_length=1,
+        description="write_brief only: one client-facing call per run, where prose quality "
+        "is worth the latency.",
+    )
     fallback_provider: Provider | None = Field(None, description="Provider of the fallback.")
     fallback_model: str | None = Field(None, description="Used when the primary fails.")
 
@@ -117,6 +132,12 @@ class Settings(BaseSettings):
     )
     llm_max_concurrent_calls: int = Field(
         2, ge=1, description="Semaphore on in-flight LLM requests across parallel batches."
+    )
+    extract_batch_size: int = Field(
+        EXTRACT_BATCH_SIZE_DEFAULT,
+        ge=1,
+        le=50,
+        description="Postings per extraction call; batches run in parallel within the semaphore.",
     )
     fallback_max_batch_tokens: int = Field(
         6000,
@@ -164,10 +185,10 @@ class Settings(BaseSettings):
             )
         return self
 
-    @property
-    def primary(self) -> ModelSpec:
-        """The model every call tries first."""
-        return ModelSpec(self.llm_provider, self.primary_model)
+    def primary_for(self, purpose: Purpose) -> ModelSpec:
+        """The model a call for this purpose tries first."""
+        model = self.fast_model if purpose == "fast" else self.quality_model
+        return ModelSpec(self.llm_provider, model)
 
     @property
     def fallback(self) -> ModelSpec | None:
@@ -309,15 +330,15 @@ def _low_reasoning_kwargs(spec: ModelSpec) -> dict[str, Any]:
     return {}
 
 
-@lru_cache(maxsize=2)
-def get_llm(role: Role = "primary") -> BaseChatModel:
+@lru_cache(maxsize=4)
+def get_llm(purpose: Purpose, role: Role = "primary") -> BaseChatModel:
     """Return the chat model for a role, built from settings and cached per process.
 
     Temperature is left at the provider default: some current models reject any other value,
     and reproducibility comes from structured output plus Python-computed numbers instead.
     """
     settings = get_settings()
-    spec = settings.primary if role == "primary" else settings.fallback
+    spec = settings.primary_for(purpose) if role == "primary" else settings.fallback
     if spec is None:
         raise ConfigError(
             ["No fallback model configured: set FALLBACK_PROVIDER and FALLBACK_MODEL"]
@@ -349,7 +370,9 @@ def main() -> int:
     settings, adzuna = get_settings(), get_adzuna_settings()
     fallback = settings.fallback.label if settings.fallback else "none"
     print(
-        f"Configuration OK. Primary model: {settings.primary.label}. Fallback: {fallback}. "
+        f"Configuration OK. Fast: {settings.primary_for('fast').label} "
+        f"(extraction batches of {settings.extract_batch_size}). "
+        f"Quality: {settings.primary_for('quality').label}. Fallback: {fallback}. "
         f"Adzuna mode: {adzuna.adzuna_mode}."
     )
     return 0

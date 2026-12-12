@@ -32,7 +32,8 @@ from tests.fakes import InstallModels
 
 PROMPT = [SystemMessage(content="Assess the request."), HumanMessage(content="Data Analyst")]
 VALID = {"is_clear": True, "parsed": {"raw_text": "Data Analyst, Bangalore"}}
-PRIMARY = "anthropic:primary-model"
+PRIMARY = "anthropic:quality-model"
+FAST = "anthropic:fast-model"
 FALLBACK = "openai:fallback-model"
 
 INVALID_REPLIES = {
@@ -45,7 +46,7 @@ INVALID_REPLIES = {
 
 def test_first_valid_reply_is_returned_with_primary_label(install_models: InstallModels) -> None:
     primary, fallback = install_models([VALID])
-    result, model = structured_call(ClarityAssessment, PROMPT)
+    result, model = structured_call(ClarityAssessment, PROMPT, purpose="quality")
     assert isinstance(result, ClarityAssessment)
     assert result.is_clear is True
     assert model == PRIMARY
@@ -57,7 +58,7 @@ def test_invalid_output_is_retried_on_primary_with_the_error(
     install_models: InstallModels, bad_reply: Any
 ) -> None:
     primary, fallback = install_models([bad_reply, VALID])
-    result, model = structured_call(ClarityAssessment, PROMPT)
+    result, model = structured_call(ClarityAssessment, PROMPT, purpose="quality")
     assert (result.is_clear, model) == (True, PRIMARY)
     assert len(fallback.prompts) == 0
     first, retry = primary.prompts
@@ -69,7 +70,7 @@ def test_invalid_output_is_retried_on_primary_with_the_error(
 
 def test_retry_message_carries_the_validator_error(install_models: InstallModels) -> None:
     primary, _ = install_models([INVALID_REPLIES["validator rejects"], VALID])
-    structured_call(ClarityAssessment, PROMPT)
+    structured_call(ClarityAssessment, PROMPT, purpose="quality")
     assert "at least one question" in str(primary.prompts[1][-1].content)
 
 
@@ -78,7 +79,7 @@ def test_two_invalid_replies_fall_back_with_the_original_prompt(
 ) -> None:
     bad = INVALID_REPLIES["required field missing"]
     primary, fallback = install_models([bad, bad], [VALID])
-    result, model = structured_call(ClarityAssessment, PROMPT)
+    result, model = structured_call(ClarityAssessment, PROMPT, purpose="quality")
     assert (result.is_clear, model) == (True, FALLBACK)
     assert len(primary.prompts) == 2
     assert fallback.prompts == [PROMPT]
@@ -99,7 +100,7 @@ def test_api_error_skips_the_retry_and_uses_the_fallback(
 ) -> None:
     """The SDK already retried transport errors; asking the same model again would not help."""
     primary, _ = install_models([api_error], [VALID])
-    _, model = structured_call(ClarityAssessment, PROMPT)
+    _, model = structured_call(ClarityAssessment, PROMPT, purpose="quality")
     assert model == FALLBACK
     assert len(primary.prompts) == 1
 
@@ -111,7 +112,7 @@ def test_all_three_attempts_failing_raises_with_every_failure(
     last = TimeoutError("fallback timed out")
     install_models([bad, bad], [last])
     with pytest.raises(StructuredCallError) as info:
-        structured_call(ClarityAssessment, PROMPT)
+        structured_call(ClarityAssessment, PROMPT, purpose="quality")
     error = info.value
     assert len(error.failures) == 3
     assert [f.split(":")[0] for f in error.failures] == ["anthropic", "anthropic", "openai"]
@@ -126,7 +127,7 @@ def test_without_fallback_two_invalid_replies_raise(
     bad = INVALID_REPLIES["wrong type"]
     primary, _ = install_models([bad, bad])
     with pytest.raises(StructuredCallError) as info:
-        structured_call(ClarityAssessment, PROMPT)
+        structured_call(ClarityAssessment, PROMPT, purpose="quality")
     assert len(info.value.failures) == 2
     assert len(primary.prompts) == 2
 
@@ -137,8 +138,8 @@ def test_without_fallback_an_api_error_raises_after_one_attempt(
     del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
     install_models([ConnectionError("down")])
     with pytest.raises(StructuredCallError) as info:
-        structured_call(ClarityAssessment, PROMPT)
-    assert info.value.failures == ["anthropic:primary-model: ConnectionError: down"]
+        structured_call(ClarityAssessment, PROMPT, purpose="quality")
+    assert info.value.failures == ["anthropic:quality-model: ConnectionError: down"]
 
 
 def test_each_failed_attempt_is_logged_as_a_warning(
@@ -146,7 +147,7 @@ def test_each_failed_attempt_is_logged_as_a_warning(
 ) -> None:
     install_models([INVALID_REPLIES["wrong type"], TimeoutError("slow")], [VALID])
     with caplog.at_level(logging.WARNING, logger="scout.llm"):
-        structured_call(ClarityAssessment, PROMPT)
+        structured_call(ClarityAssessment, PROMPT, purpose="quality")
     warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
     assert len(warnings) == 2
     assert all("ClarityAssessment" in w for w in warnings)
@@ -156,7 +157,7 @@ def test_each_failed_attempt_is_logged_as_a_warning(
 def test_long_failure_text_is_summarised(install_models: InstallModels) -> None:
     install_models([RuntimeError("x" * 5_000)], [RuntimeError("down")])
     with pytest.raises(StructuredCallError) as info:
-        structured_call(ClarityAssessment, PROMPT)
+        structured_call(ClarityAssessment, PROMPT, purpose="quality")
     assert len(info.value.failures[0]) < 400
 
 
@@ -166,7 +167,7 @@ def test_structured_call_reports_config_problems_as_config_errors(
     """Config problems surface as ConfigError, which nodes can report, not as AttributeError."""
     del os.environ["ANTHROPIC_API_KEY"]
     with pytest.raises(ConfigError, match="ANTHROPIC_API_KEY is missing"):  # before any call
-        structured_call(ClarityAssessment, PROMPT)
+        structured_call(ClarityAssessment, PROMPT, purpose="quality")
 
 
 # ---------------------------------------------------------------------------
@@ -234,7 +235,7 @@ def test_every_attempt_is_paced(
     monkeypatch.setattr("scout.llm.get_pacer", lambda: pacer)
     bad = INVALID_REPLIES["wrong type"]
     install_models([bad, bad], [VALID])
-    structured_call(ClarityAssessment, PROMPT)
+    structured_call(ClarityAssessment, PROMPT, purpose="quality")
     assert seen == [PRIMARY, PRIMARY, FALLBACK]
 
 
@@ -287,8 +288,8 @@ EXTRACTION = {"items": [{"posting_id": "x", "is_relevant": True}]}
 
 def test_primary_takes_the_whole_batch_in_one_request(install_models: InstallModels) -> None:
     primary, fallback = install_models([EXTRACTION])
-    outcome = batched_structured_call(BatchExtraction, POSTINGS, build)
-    assert (len(outcome.results), outcome.models_used, outcome.failed_items) == (1, [PRIMARY], 0)
+    outcome = batched_structured_call(BatchExtraction, POSTINGS, build, purpose="fast")
+    assert (len(outcome.results), outcome.models_used, outcome.failed_items) == (1, [FAST], 0)
     assert len(primary.prompts) == 1
     assert len(fallback.prompts) == 0
 
@@ -302,7 +303,7 @@ def test_fallback_gets_the_batch_in_token_sized_chunks(
     primary, fallback = install_models(
         [RuntimeError("Error code: 503")], [EXTRACTION] * len(expected)
     )
-    outcome = batched_structured_call(BatchExtraction, POSTINGS, build)
+    outcome = batched_structured_call(BatchExtraction, POSTINGS, build, purpose="fast")
     assert len(primary.prompts) == 1, "API errors skip the repair retry"
     assert len(fallback.prompts) == len(expected)
     assert all(estimate_tokens(p, BatchExtraction) <= 1500 for p in fallback.prompts)
@@ -318,7 +319,7 @@ def test_a_failed_fallback_chunk_loses_only_its_own_items(install_models: Instal
     replies: list[Any] = [EXTRACTION] * len(chunks)
     replies[1] = RuntimeError("Error code: 429 - rate_limit_exceeded")
     install_models([TimeoutError("primary down")], replies)
-    outcome = batched_structured_call(BatchExtraction, POSTINGS, build)
+    outcome = batched_structured_call(BatchExtraction, POSTINGS, build, purpose="fast")
     assert len(outcome.results) == len(chunks) - 1
     assert outcome.failed_items == len(chunks[1])
     assert len(outcome.failures) == 2
@@ -329,9 +330,9 @@ def test_invalid_primary_output_is_repaired_before_falling_back(
     install_models: InstallModels,
 ) -> None:
     primary, fallback = install_models([{"items": "nope"}, EXTRACTION])
-    outcome = batched_structured_call(BatchExtraction, POSTINGS, build)
+    outcome = batched_structured_call(BatchExtraction, POSTINGS, build, purpose="fast")
     assert (len(primary.prompts), len(fallback.prompts)) == (2, 0)
-    assert outcome.models_used == [PRIMARY]
+    assert outcome.models_used == [FAST]
 
 
 def test_without_a_fallback_a_failed_batch_is_reported_not_raised(
@@ -339,6 +340,19 @@ def test_without_a_fallback_a_failed_batch_is_reported_not_raised(
 ) -> None:
     del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
     install_models([ConnectionError("down")])
-    outcome = batched_structured_call(BatchExtraction, POSTINGS, build)
+    outcome = batched_structured_call(BatchExtraction, POSTINGS, build, purpose="fast")
     assert (outcome.results, outcome.failed_items) == ([], len(POSTINGS))
-    assert outcome.failures == ["anthropic:primary-model: ConnectionError: down"]
+    assert outcome.failures == ["anthropic:fast-model: ConnectionError: down"]
+
+
+def test_purpose_selects_the_primary_model(
+    install_models: InstallModels, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[tuple[str, str]] = []
+    primary, _ = install_models([VALID])
+    monkeypatch.setattr(
+        "scout.llm.get_llm",
+        lambda purpose, role="primary": asked.append((purpose, role)) or primary,
+    )
+    _, model = structured_call(ClarityAssessment, PROMPT, purpose="fast")
+    assert (asked, model) == ([("fast", "primary")], FAST)

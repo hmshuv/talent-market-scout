@@ -41,7 +41,7 @@ def config_error_message() -> str:
 
 def test_valid_environment_loads(valid_env: dict[str, str]) -> None:
     settings = get_settings()
-    assert settings.primary.label == "anthropic:primary-model"
+    assert settings.primary_for("quality").label == "anthropic:quality-model"
     assert settings.fallback is not None
     assert settings.fallback.label == "openai:fallback-model"
 
@@ -52,12 +52,12 @@ def test_settings_are_cached(valid_env: dict[str, str]) -> None:
 
 def test_empty_environment_names_every_required_variable() -> None:
     message = config_error_message()
-    for variable in ("LLM_PROVIDER", "PRIMARY_MODEL"):
+    for variable in ("LLM_PROVIDER", "FAST_MODEL", "QUALITY_MODEL"):
         assert f"{variable} is missing" in message
     assert ".env.example" in message
 
 
-@pytest.mark.parametrize("variable", ["LLM_PROVIDER", "PRIMARY_MODEL"])
+@pytest.mark.parametrize("variable", ["LLM_PROVIDER", "FAST_MODEL", "QUALITY_MODEL"])
 def test_each_missing_variable_is_named(valid_env: dict[str, str], variable: str) -> None:
     del os.environ[variable]
     assert f"{variable} is missing" in config_error_message()
@@ -65,8 +65,8 @@ def test_each_missing_variable_is_named(valid_env: dict[str, str], variable: str
 
 def test_blank_value_counts_as_missing(valid_env: dict[str, str]) -> None:
     """Copying .env.example leaves 'KEY=' lines; those must read as missing."""
-    os.environ["PRIMARY_MODEL"] = ""
-    assert "PRIMARY_MODEL is missing" in config_error_message()
+    os.environ["QUALITY_MODEL"] = ""
+    assert "QUALITY_MODEL is missing" in config_error_message()
 
 
 def test_missing_key_for_primary_provider_is_named_with_reason(valid_env: dict[str, str]) -> None:
@@ -83,10 +83,10 @@ def test_missing_key_for_fallback_provider_is_named_with_reason(valid_env: dict[
 
 def test_all_problems_are_reported_in_one_message(valid_env: dict[str, str]) -> None:
     """A stranger with a half-filled .env should see every problem at once, not one per run."""
-    del os.environ["PRIMARY_MODEL"]
+    del os.environ["QUALITY_MODEL"]
     del os.environ["ANTHROPIC_API_KEY"]
     message = config_error_message()
-    assert "PRIMARY_MODEL is missing" in message
+    assert "QUALITY_MODEL is missing" in message
     assert "ANTHROPIC_API_KEY is missing" in message
 
 
@@ -132,14 +132,14 @@ def test_secrets_never_appear_in_errors_or_repr(valid_env: dict[str, str]) -> No
 def test_dotenv_file_in_working_directory_is_read(tmp_path: Path) -> None:
     lines = [f"{name}={value}" for name, value in _minimal_env().items()]
     (tmp_path / ".env").write_text("\n".join(lines) + "\n")
-    assert get_settings().primary_model == "from-dotenv"
+    assert get_settings().quality_model == "from-dotenv"
 
 
 def test_environment_variable_overrides_dotenv(tmp_path: Path) -> None:
     lines = [f"{name}={value}" for name, value in _minimal_env().items()]
     (tmp_path / ".env").write_text("\n".join(lines) + "\n")
-    os.environ["PRIMARY_MODEL"] = "from-environment"
-    assert get_settings().primary_model == "from-environment"
+    os.environ["QUALITY_MODEL"] = "from-environment"
+    assert get_settings().quality_model == "from-environment"
 
 
 def _minimal_env() -> dict[str, str]:
@@ -147,7 +147,8 @@ def _minimal_env() -> dict[str, str]:
         "ADZUNA_APP_ID": "id",
         "ADZUNA_APP_KEY": "key",
         "LLM_PROVIDER": "google",
-        "PRIMARY_MODEL": "from-dotenv",
+        "FAST_MODEL": "lite",
+        "QUALITY_MODEL": "from-dotenv",
         "GOOGLE_API_KEY": "g-key",
     }
 
@@ -228,7 +229,7 @@ def test_main_reports_ok(valid_env: dict[str, str], capsys: pytest.CaptureFixtur
     assert config.main() == 0
     out = capsys.readouterr().out
     assert "Configuration OK" in out
-    assert "anthropic:primary-model" in out
+    assert "anthropic:quality-model" in out
 
 
 def test_main_merges_problems_from_every_settings_class(
@@ -281,8 +282,8 @@ PROVIDER_CASES = [
 def test_get_llm_builds_the_configured_provider(
     valid_env: dict[str, str], provider: str, key_var: str, cls: type[Any], key_attr: str
 ) -> None:
-    os.environ |= {"LLM_PROVIDER": provider, "PRIMARY_MODEL": "m-1", key_var: "secret-1"}
-    llm = get_llm("primary")
+    os.environ |= {"LLM_PROVIDER": provider, "QUALITY_MODEL": "m-1", key_var: "secret-1"}
+    llm = get_llm("quality")
     assert type(llm) is cls
     assert getattr(llm, "model", None) == "m-1" or getattr(llm, "model_name", None) == "m-1"
     assert getattr(llm, key_attr).get_secret_value() == "secret-1"
@@ -303,11 +304,11 @@ def test_get_llm_sets_request_timeout(
 ) -> None:
     provider, key_var = next((p, k) for p, k, c, _ in PROVIDER_CASES if c is cls)
     os.environ |= {"LLM_PROVIDER": provider, key_var: "secret"}
-    assert getattr(get_llm("primary"), timeout_attr) == LLM_TIMEOUT_S
+    assert getattr(get_llm("quality"), timeout_attr) == LLM_TIMEOUT_S
 
 
 def test_get_llm_builds_fallback(valid_env: dict[str, str]) -> None:
-    llm = get_llm("fallback")
+    llm = get_llm("quality", "fallback")
     assert isinstance(llm, ChatOpenAI)
     assert llm.model_name == "fallback-model"
 
@@ -317,7 +318,7 @@ def test_get_llm_fallback_without_configuration_is_a_config_error(
 ) -> None:
     del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
     with pytest.raises(ConfigError) as info:
-        get_llm("fallback")
+        get_llm("quality", "fallback")
     assert "set FALLBACK_PROVIDER and FALLBACK_MODEL" in str(info.value)
     assert ".env.example" in str(info.value)
 
@@ -326,7 +327,7 @@ def test_groq_gpt_oss_uses_low_reasoning_effort(valid_env: dict[str, str]) -> No
     """Reasoning tokens count against Groq's free per-minute token limit."""
     os.environ |= {"FALLBACK_PROVIDER": "groq", "FALLBACK_MODEL": "openai/gpt-oss-120b"}
     os.environ["GROQ_API_KEY"] = "gsk-test"
-    llm = get_llm("fallback")
+    llm = get_llm("quality", "fallback")
     assert isinstance(llm, ChatGroq)
     assert llm.reasoning_effort == "low"
 
@@ -338,13 +339,13 @@ def test_gemini_3_uses_low_thinking_level(
     valid_env: dict[str, str], model: str, level: str | None
 ) -> None:
     """Measured: default thinking made a 3-posting extraction take 87s; low took 21s."""
-    os.environ |= {"LLM_PROVIDER": "google", "PRIMARY_MODEL": model, "GOOGLE_API_KEY": "g"}
-    assert get_llm("primary").reasoning_effort == level  # type: ignore[attr-defined]
+    os.environ |= {"LLM_PROVIDER": "google", "QUALITY_MODEL": model, "GOOGLE_API_KEY": "g"}
+    assert get_llm("quality").reasoning_effort == level  # type: ignore[attr-defined]
 
 
 def test_other_groq_models_keep_default_reasoning(valid_env: dict[str, str]) -> None:
     os.environ |= {"FALLBACK_PROVIDER": "groq", "FALLBACK_MODEL": "llama-x", "GROQ_API_KEY": "k"}
-    assert get_llm("fallback").reasoning_effort is None  # type: ignore[attr-defined]
+    assert get_llm("quality", "fallback").reasoning_effort is None  # type: ignore[attr-defined]
 
 
 def test_groq_fallback_requires_its_key(valid_env: dict[str, str]) -> None:
@@ -376,6 +377,23 @@ def test_invalid_pacing_settings_are_named(
     assert f"{variable}:" in config_error_message()
 
 
+def test_each_purpose_gets_its_own_primary_model(valid_env: dict[str, str]) -> None:
+    """Extraction runs on a fast model, reasoning on a stronger one; both share the fallback."""
+    assert get_llm("fast").model == "fast-model"  # type: ignore[attr-defined]
+    assert get_llm("quality").model == "quality-model"  # type: ignore[attr-defined]
+    assert get_llm("fast", "fallback") is not get_llm("quality", "fallback")
+
+
+@pytest.mark.parametrize(("value", "ok"), [("0", False), ("1", True), ("50", True), ("51", False)])
+def test_extract_batch_size_bounds(valid_env: dict[str, str], value: str, ok: bool) -> None:
+    """Adzuna pages hold 50 postings; a batch never needs to be larger."""
+    os.environ["EXTRACT_BATCH_SIZE"] = value
+    if ok:
+        assert get_settings().extract_batch_size == int(value)
+    else:
+        assert "EXTRACT_BATCH_SIZE:" in config_error_message()
+
+
 def test_get_llm_is_cached_per_role(valid_env: dict[str, str]) -> None:
-    assert get_llm("primary") is get_llm("primary")
-    assert get_llm("primary") is not get_llm("fallback")
+    assert get_llm("quality") is get_llm("quality")
+    assert get_llm("quality") is not get_llm("quality", "fallback")

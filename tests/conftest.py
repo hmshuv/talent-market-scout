@@ -26,7 +26,8 @@ VALID_ENV = {
     "ADZUNA_APP_ID": "test-adzuna-id",
     "ADZUNA_APP_KEY": "test-adzuna-key",
     "LLM_PROVIDER": "anthropic",
-    "PRIMARY_MODEL": "primary-model",
+    "FAST_MODEL": "fast-model",
+    "QUALITY_MODEL": "quality-model",
     "FALLBACK_PROVIDER": "openai",
     "FALLBACK_MODEL": "fallback-model",
     "ANTHROPIC_API_KEY": "sk-ant-test-secret",
@@ -81,7 +82,7 @@ def install_models(monkeypatch: pytest.MonkeyPatch, valid_env: dict[str, str]) -
             "primary": ScriptedChatModel(replies=list(primary)),
             "fallback": ScriptedChatModel(replies=list(fallback or [])),
         }
-        monkeypatch.setattr(llm, "get_llm", lambda role="primary": models[role])
+        monkeypatch.setattr(llm, "get_llm", lambda purpose, role="primary": models[role])
         return models["primary"], models["fallback"]
 
     return install
