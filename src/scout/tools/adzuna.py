@@ -134,6 +134,7 @@ class SearchResult(BaseModel):
         default_factory=dict, description="Adzuna's match count per title variant (page 1)."
     )
     queries_run: list[str] = Field(default_factory=list, description="One line per page.")
+    raw_count: int = Field(0, description="Postings returned before dedupe, across all pages.")
     warnings: list[str] = Field(default_factory=list)
     live_calls: int = Field(0, description="Live API calls made by this search, retries included.")
 
@@ -384,9 +385,11 @@ class _Collector:
     totals: dict[str, int] = field(default_factory=dict)
     queries: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    raw_count: int = 0
 
     def add(self, page: PageResult, variant: str) -> None:
         postings, skipped = parse_postings(page.results, variant)
+        self.raw_count += len(postings)
         for posting in postings:
             self.postings.setdefault(posting.id, posting)
         if page.body is not None and page.query.page == 1:
@@ -405,6 +408,7 @@ class _Collector:
             total_available=self.totals,
             queries_run=self.queries,
             warnings=self.warnings,
+            raw_count=self.raw_count,
             live_calls=live_calls,
         )
 

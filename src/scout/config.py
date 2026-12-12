@@ -356,14 +356,20 @@ def get_llm(purpose: Purpose, role: Role = "primary") -> BaseChatModel:
 # ---------------------------------------------------------------------------
 # Setup check (command-line entry point, so printing is intended here)
 # ---------------------------------------------------------------------------
-def main() -> int:
-    """Validate every setting and print the result. Exit code 2 means a config problem."""
+def config_problems() -> list[str]:
+    """Every problem in both settings classes at once, so the user fixes .env in one pass."""
     problems: list[str] = []
     for load in (get_settings, get_adzuna_settings):
         try:
             load()
         except ConfigError as exc:
             problems.extend(exc.problems)
+    return problems
+
+
+def main() -> int:
+    """Validate every setting and print the result. Exit code 2 means a config problem."""
+    problems = config_problems()
     if problems:
         print(ConfigError(problems), file=sys.stderr)
         return 2

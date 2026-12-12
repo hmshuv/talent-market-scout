@@ -1,21 +1,14 @@
-"""Tests for intake, clarify and route_after_intake, alone and wired into a real graph.
-
-The graph tests use LangGraph's InMemorySaver and real interrupts; the LLM is a scripted fake.
-"""
+"""Unit tests for intake, clarify and route_after_intake (graph runs are in test_graph.py)."""
 
 from __future__ import annotations
 
 from typing import Any
 
 import pytest
-from langgraph.checkpoint.memory import InMemorySaver
-from langgraph.graph import END, START, StateGraph
-from langgraph.types import Command
 
 from scout.graph import route_after_intake
-from scout.nodes.clarify import NO_ANSWER, clarify, pair_answers
+from scout.nodes.clarify import NO_ANSWER, pair_answers
 from scout.nodes.intake import LOCATION_QUESTION, MAX_CLARIFY_ROUNDS, ROLE_QUESTION, intake
-from scout.nodes.stop import stop
 from scout.prompts.intake import SYSTEM_PROMPT, build_intake_messages
 from scout.schemas import QA, HiringRequest
 from scout.state import ScoutState
@@ -161,77 +154,3 @@ def test_intake_prompt_states_its_rules_and_example() -> None:
     for rule in ("India", "never ask about them", "1 to 3 questions", "Example", "Title Case"):
         assert rule in SYSTEM_PROMPT
     assert "Clarifications so far:\nnone" in str(build_intake_messages(RAW, [])[1].content)
-
-
-# ---------------------------------------------------------------------------
-# In a real graph: interrupts, resume and the round cap
-# ---------------------------------------------------------------------------
-def build_test_graph() -> Any:
-    """intake/clarify exactly as production wires them; plan is a marker for 'reached plan'."""
-    graph = StateGraph(ScoutState)
-    graph.add_node("intake", intake)
-    graph.add_node("clarify", clarify)
-    graph.add_node("plan", lambda s: {"warnings": ["reached plan"]})
-    graph.add_node("stop", stop)
-    graph.add_edge(START, "intake")
-    graph.add_conditional_edges(
-        "intake", route_after_intake, {"clarify": "clarify", "plan": "plan", "stop": "stop"}
-    )
-    graph.add_edge("clarify", "intake")
-    graph.add_edge("plan", END)
-    graph.add_edge("stop", END)
-    return graph.compile(checkpointer=InMemorySaver())
-
-
-CONFIG = {"configurable": {"thread_id": "t1"}}
-
-
-def start(graph: Any) -> dict[str, Any]:
-    return graph.invoke({"request": HiringRequest(raw_text=RAW)}, CONFIG)  # type: ignore[no-any-return]
-
-
-def test_graph_clear_path_reaches_plan_without_asking(install_models: InstallModels) -> None:
-    install_models([CLEAR])
-    result = start(build_test_graph())
-    assert "__interrupt__" not in result
-    assert result["warnings"] == ["reached plan"]
-    assert result.get("clarify_rounds", 0) == 0
-
-
-def test_graph_clarify_then_resume(install_models: InstallModels) -> None:
-    primary, _ = install_models([VAGUE, CLEAR])
-    graph = build_test_graph()
-    paused = start(graph)
-    question = paused["__interrupt__"][0].value
-    assert question["questions"] == ["Which city: Bangalore, Pune or other?"]
-    assert (question["round"], question["max_rounds"]) == (1, 2)
-
-    result = graph.invoke(Command(resume="Bangalore"), CONFIG)
-    assert result["warnings"] == ["reached plan"]
-    assert result["clarify_rounds"] == 1
-    assert [(qa.question, qa.answer) for qa in result["clarifications"]] == [
-        ("Which city: Bangalore, Pune or other?", "Bangalore")
-    ]
-    assert result["request"].location == "Bangalore"
-    assert "A: Bangalore" in str(primary.prompts[1][-1].content)
-
-
-def test_graph_vague_answers_stop_after_two_rounds(install_models: InstallModels) -> None:
-    install_models([VAGUE, VAGUE, VAGUE])
-    graph = build_test_graph()
-    assert "__interrupt__" in start(graph)
-    assert "__interrupt__" in graph.invoke(Command(resume="not sure"), CONFIG)
-    result = graph.invoke(Command(resume=""), CONFIG)
-    assert "__interrupt__" not in result, "no third question"
-    assert result["clarify_rounds"] == MAX_CLARIFY_ROUNDS
-    assert [qa.answer for qa in result["clarifications"]] == ["not sure", NO_ANSWER]
-    assert result["warnings"] == ["Stopped: no usable location after 2 clarification rounds."]
-    assert result["stop_notice"].reason == "still_unclear"
-
-
-def test_graph_with_llm_down_ends_with_a_warning(install_models: InstallModels) -> None:
-    install_models([ConnectionError("down")], [ConnectionError("down")])
-    result = start(build_test_graph())
-    assert "__interrupt__" not in result
-    assert result["warnings"][0].startswith("Could not interpret the request")
-    assert result["stop_notice"].reason == "not_understood"

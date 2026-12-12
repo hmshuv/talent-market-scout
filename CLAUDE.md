@@ -91,8 +91,9 @@ docs/WRITEUP.md
 ```
 START -> intake -> [route_after_intake] -> clarify (interrupt) -> intake   (loop, max 2 rounds)
                                         -> plan
+                                        -> stop (StopNotice: understood / missing / 2 examples) -> END
 plan -> approve_plan (interrupt: approve / edit) -> fetch
-fetch -> [route_after_fetch] -> broaden -> fetch   (max 2 broadens)
+fetch -> [route_after_fetch] -> broaden -> fetch   (max 2: last 90 days, then whole country)
                              -> fan_out (Send per batch of <=50 postings) -> analyse_batch
 analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 ```
@@ -139,6 +140,7 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
 - Nodes are plain functions `def node(state: ScoutState) -> dict` returning only changed keys.
 - Type hints everywhere, small functions, docstring on every node explaining WHY it exists.
 - Logging via `logging`, not print (except cli.py).
+- Every node reports progress with `scout.progress.report(node, message)` (LangGraph custom stream).
 - Each new module gets a test. Run `pytest -q` before every commit.
 - Conventional, meaningful commit messages: `feat(graph): add clarify interrupt and resume`.
 

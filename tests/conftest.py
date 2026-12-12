@@ -10,8 +10,9 @@ from unittest import mock
 import pytest
 
 from scout import config, llm
+from scout.nodes import fetch
 from scout.tools import adzuna
-from tests.fakes import InstallModels, Reply, ScriptedChatModel
+from tests.fakes import FakeSearch, InstallModels, InstallSearch, Reply, ScriptedChatModel
 
 # Tracing variables are scrubbed too: a developer's global LANGSMITH_TRACING=true must not
 # make tests send traces over the network.
@@ -84,5 +85,17 @@ def install_models(monkeypatch: pytest.MonkeyPatch, valid_env: dict[str, str]) -
         }
         monkeypatch.setattr(llm, "get_llm", lambda purpose, role="primary": models[role])
         return models["primary"], models["fallback"]
+
+    return install
+
+
+@pytest.fixture
+def fake_search(monkeypatch: pytest.MonkeyPatch) -> InstallSearch:
+    """Replace the fetch node's Adzuna search with scripted outcomes (see FakeSearch)."""
+
+    def install(*outcomes: int | adzuna.SearchResult | Exception) -> FakeSearch:
+        search = FakeSearch(list(outcomes))
+        monkeypatch.setattr(fetch, "_search", search)
+        return search
 
     return install
