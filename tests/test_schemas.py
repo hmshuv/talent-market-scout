@@ -29,7 +29,7 @@ from scout.schemas import (
     SalaryBand,
     SearchPlan,
     count_sentences,
-    verify_stated_salaries,
+    verify_extraction,
 )
 
 # ---------------------------------------------------------------------------
@@ -454,7 +454,7 @@ def test_insight_draft_dimension_must_be_known() -> None:
 
 
 # ---------------------------------------------------------------------------
-# PostingExtraction.stated_salary_is_quoted (via verify_stated_salaries)
+# PostingExtraction.grounded_in_posting: stated salary (via verify_extraction)
 # ---------------------------------------------------------------------------
 DESCRIPTION = (
     "We are hiring a Data Analyst in Bangalore. Skills: SQL, Power BI.\n"
@@ -467,9 +467,13 @@ def extraction(**salary: Any) -> BatchExtraction:
     return BatchExtraction(items=[PostingExtraction(**item)])
 
 
+def posting(description: str = DESCRIPTION, title: str = "Data Analyst") -> Posting:
+    return Posting(id="p1", title=title, description=description)
+
+
 def verify(batch: BatchExtraction, description: str = DESCRIPTION) -> tuple[Any, list[str]]:
-    verified, warnings = verify_stated_salaries(batch, {"p1": description})
-    return verified.items[0], warnings
+    verified = verify_extraction(batch, {"p1": posting(description)})
+    return verified.batch.items[0], verified.warnings
 
 
 @pytest.mark.parametrize(
@@ -551,13 +555,13 @@ def test_quote_without_period_is_dropped_unless_in_lakh() -> None:
 
 
 def test_unknown_posting_id_cannot_verify_its_quote() -> None:
-    verified, warnings = verify_stated_salaries(extraction(salary_quote="₹8-12 LPA"), {})
-    assert verified.items[0].salary_quote is None
-    assert len(warnings) == 1
+    verified = verify_extraction(extraction(salary_quote="₹8-12 LPA"), {})
+    assert verified.batch.items[0].salary_quote is None
+    assert len(verified.warnings) == 1
 
 
 def test_without_context_nothing_is_verified_or_dropped() -> None:
-    """The LLM output parser has no descriptions; verification happens in verify_stated_salaries."""
+    """The LLM output parser has no descriptions; verification happens in verify_extraction."""
     item = extraction(salary_quote="₹15-20 LPA", stated_salary_min=1.0).items[0]
     assert (item.salary_quote, item.stated_salary_min) == ("₹15-20 LPA", 1.0)
 

@@ -12,12 +12,14 @@ assigns confidence, then assembles the final MarketBrief.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
 from scout.analysis.salary_text import PayPeriod, normalise_whitespace, parse_salary_text
+from scout.analysis.skills import grounded_skills
 
 # ---------------------------------------------------------------------------
 # Shared literals and limits
@@ -156,7 +158,9 @@ class PostingExtraction(BaseModel):
     posting_id: str
     is_relevant: bool = Field(description="False if the posting is clearly a different role.")
     skills: list[str] = Field(
-        default_factory=list, description="Concrete skills/tools named in the text, as written."
+        default_factory=list,
+        description="Every tool, system, framework, method and technical concept named in the "
+        "title or description, as written. Never inferred.",
     )
     pay_period_hint: PayPeriod | None = Field(
         None, description="If text states pay is hourly/monthly/annual. None if not stated."
@@ -183,24 +187,40 @@ class PostingExtraction(BaseModel):
         return any(value is not None for value in fields)
 
     @model_validator(mode="after")
-    def stated_salary_is_quoted(self, info: ValidationInfo) -> PostingExtraction:
-        """A stated salary counts only if its quote is really in the posting text.
+    def grounded_in_posting(self, info: ValidationInfo) -> PostingExtraction:
+        """Keep only what the posting's own text supports: stated salary and skills.
 
-        Runs when the caller passes descriptions as validation context (the LLM output parser
-        cannot; see verify_stated_salaries). A failing salary is dropped with a warning and the
-        rest of the extraction stands. Amounts, period and currency are re-read from the quote
-        in Python, so the LLM's own figures are never used (design rule 1).
+        Runs when the caller passes the postings as validation context (the LLM output parser
+        cannot; see verify_extraction). Anything unsupported is dropped and recorded, and the
+        rest of the extraction stands. An id the batch did not contain has no text, so
+        everything extracted for it is dropped.
         """
         context = info.context or {}
-        descriptions = context.get(DESCRIPTIONS_CONTEXT)
-        if descriptions is None or not self.has_stated_salary:
+        postings: dict[str, Posting] | None = context.get(POSTINGS_CONTEXT)
+        if postings is None:
             return self
-        reason = self._adopt_quoted_salary(descriptions.get(self.posting_id, ""))
+        posting = postings.get(self.posting_id)
+        self._verify_stated_salary(posting.description if posting else "", context)
+        text = f"{posting.title}\n{posting.description}" if posting else ""
+        self.skills, dropped = grounded_skills(self.skills, text)
+        context.setdefault(DROPPED_SKILLS_CONTEXT, []).extend(
+            DroppedSkill(posting_id=self.posting_id, skill=skill) for skill in dropped
+        )
+        return self
+
+    def _verify_stated_salary(self, description: str, context: dict[str, Any]) -> None:
+        """A stated salary counts only if its quote is really in the description.
+
+        Amounts, period and currency are re-read from the quote in Python, so the LLM's own
+        figures are never used (design rule 1). A failing salary is dropped with a warning.
+        """
+        if not self.has_stated_salary:
+            return
+        reason = self._adopt_quoted_salary(description)
         if reason is not None:
             self._clear_stated_salary()
             warning = f"Dropped stated salary for posting {self.posting_id}: {reason}."
             context.setdefault(WARNINGS_CONTEXT, []).append(warning)
-        return self
 
     def _adopt_quoted_salary(self, description: str) -> str | None:
         """Verify the quote and replace the figures with ones parsed from it; or say why not."""
@@ -228,10 +248,22 @@ class PostingExtraction(BaseModel):
         self.stated_salary_currency = self.stated_salary_period = self.salary_quote = None
 
 
-DESCRIPTIONS_CONTEXT = "descriptions"
-"""Validation-context key: posting id -> description, used to verify salary quotes."""
+POSTINGS_CONTEXT = "postings"
+"""Validation-context key: posting id -> Posting, the text extractions are checked against."""
 WARNINGS_CONTEXT = "warnings"
 """Validation-context key: list that collects one warning per dropped salary."""
+DROPPED_SKILLS_CONTEXT = "dropped_skills"
+"""Validation-context key: list that collects every skill not found in its posting's text."""
+
+
+class DroppedSkill(BaseModel):
+    """A skill the LLM extracted that the posting text does not contain.
+
+    Kept as data, not as a warning per posting: merge reports one count per run.
+    """
+
+    posting_id: str
+    skill: str
 
 
 class BatchExtraction(BaseModel):
@@ -240,18 +272,32 @@ class BatchExtraction(BaseModel):
     items: list[PostingExtraction]
 
 
-def verify_stated_salaries(
-    batch: BatchExtraction, descriptions: dict[str, str]
-) -> tuple[BatchExtraction, list[str]]:
-    """Re-validate an LLM extraction against the posting texts it was made from.
+class VerifiedExtraction(NamedTuple):
+    """An extraction after checking against its postings, with what was dropped and why."""
 
-    Returns the extraction with unverifiable stated salaries dropped, plus one warning each.
-    Every BatchExtraction stored in graph state must have passed through here.
+    batch: BatchExtraction
+    warnings: list[str]
+    dropped_skills: list[DroppedSkill]
+
+
+def verify_extraction(
+    batch: BatchExtraction, postings: Mapping[str, Posting]
+) -> VerifiedExtraction:
+    """Re-validate an LLM extraction against the postings it was made from, in one pass.
+
+    Unverifiable stated salaries are dropped with one warning each; skills not named in the
+    posting's title or description are dropped and returned for a per-run count. Every
+    BatchExtraction stored in graph state must have passed through here.
     """
     warnings: list[str] = []
-    context = {DESCRIPTIONS_CONTEXT: descriptions, WARNINGS_CONTEXT: warnings}
+    dropped: list[DroppedSkill] = []
+    context = {
+        POSTINGS_CONTEXT: dict(postings),
+        WARNINGS_CONTEXT: warnings,
+        DROPPED_SKILLS_CONTEXT: dropped,
+    }
     verified = BatchExtraction.model_validate(batch.model_dump(), context=context)
-    return verified, warnings
+    return VerifiedExtraction(verified, warnings, dropped)
 
 
 # ---------------------------------------------------------------------------

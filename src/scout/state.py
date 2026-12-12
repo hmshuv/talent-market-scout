@@ -13,6 +13,7 @@ from typing import Annotated, Any, TypedDict
 from scout.schemas import (
     QA,
     BatchExtraction,
+    DroppedSkill,
     HiringRequest,
     MarketBrief,
     Posting,
@@ -64,6 +65,10 @@ class ScoutState(TypedDict, total=False):
     # --- Analysis ----------------------------------------------------------
     batch_results: Annotated[list[BatchExtraction], operator.add]
     """One entry per parallel analyse_batch branch (Send). Merged by reducer."""
+
+    dropped_skills: Annotated[list[DroppedSkill], operator.add]
+    """Extracted skills their posting's text does not name. Written by analyse_batch (from
+    verify_extraction); merge turns them into ONE run-level warning, not one per posting."""
 
     metrics: dict[str, Any]
     """Python-computed numbers (counts, salary percentiles, skill counts, outlook score)
