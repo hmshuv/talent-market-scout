@@ -2831,6 +2831,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "rapidfuzz" },
+    { name = "streamlit" },
     { name = "tenacity" },
 ]
 
@@ -2861,6 +2862,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "rapidfuzz", specifier = ">=3.14.7" },
+    { name = "streamlit", specifier = ">=1.68.0" },
     { name = "streamlit", marker = "extra == 'ui'", specifier = ">=1.68.0" },
     { name = "tenacity", specifier = ">=9.1.4" },
 ]

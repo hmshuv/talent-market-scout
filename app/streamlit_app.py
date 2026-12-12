@@ -1,1 +1,423 @@
-"""Streamlit web UI for the agent (Day 2): same graph, interrupts rendered as forms."""
+"""Web UI: the CLI's compiled graph, its pauses rendered as cards and its brief as a page.
+
+Run: uv run streamlit run app/streamlit_app.py
+
+Why: a hiring manager will not use a terminal. This script only lays things out: the run is
+driven by scout.ui.runner (the CLI's code path), every figure on screen comes from
+scout.ui.view or the brief.md renderers, and pauses are answered with
+Command(resume={interrupt id: value}). The graph is built once per process
+(st.cache_resource); each browser session keeps its own thread id in session_state.
+Job sources replay recorded responses unless ALLOW_LIVE_MODE=true.
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+from typing import Any
+
+import altair as alt
+import streamlit as st
+
+from scout.brief.markdown import (
+    ADZUNA_ATTRIBUTION,
+    recommendation_lines,
+    run_notes_lines,
+    technical_lines,
+)
+from scout.config import ConfigError, SourceMode, config_problems, get_settings
+from scout.graph import build_graph, memory_checkpointer
+from scout.model_quota import get_quota_ledger
+from scout.nodes.plan import describe_plan
+from scout.nodes.stop import COUNTRY_NAMES
+from scout.schemas import Insight, MarketMetrics, SearchPlan, StopNotice
+from scout.sources.budget import source_budgets
+from scout.ui import runner, view
+from scout.ui.modes import LIVE_MODE_OFF, current_mode, live_mode_allowed, set_mode
+from scout.ui.saved import RunRecord, SavedRunError, from_state, list_runs, load_run
+
+logger = logging.getLogger(__name__)
+
+EXAMPLES = {
+    "Data Analyst, Bangalore": "Recorded, so it runs offline in replay mode.",
+    "Senior Backend Engineer, London": "Not recorded: returns postings in live mode only.",
+    "Analyst, Cambridge": "Ambiguous on purpose: the agent asks which role and which city.",
+}
+# Session keys of one run; New run clears them. (No bare strings at module level in this
+# script: Streamlit's magic would write them on the page.)
+RUN_KEYS = ("run_config", "pause", "run_values", "events", "last_node", "saved_run", "failure")
+
+st.set_page_config(
+    page_title="Talent Market Scout", page_icon=":material/travel_explore:", layout="wide"
+)
+
+
+@st.cache_resource
+def get_graph() -> Any:
+    """One compiled graph per process; runs are kept apart by their thread ids."""
+    return build_graph(checkpointer=memory_checkpointer())
+
+
+# ---------------------------------------------------------------------------
+# Session and run control
+# ---------------------------------------------------------------------------
+def reset_run() -> None:
+    for key in RUN_KEYS:
+        st.session_state.pop(key, None)
+
+
+def drive(payload: Any) -> None:
+    """Run the graph to its next pause or end, showing progress as it arrives."""
+    state = st.session_state
+    with st.status("Working…", expanded=True) as status:
+        try:
+            step = runner.step(
+                get_graph(), payload, state.run_config, lambda e: status.write(e["message"])
+            )
+        # The graph turns API and model failures into notes; anything that still escapes
+        # is a bug, shown as a message rather than a stack trace, and logged in full.
+        except Exception as exc:
+            logger.exception("Run failed")
+            state.failure = f"The run stopped unexpectedly: {exc}"
+            status.update(label="Stopped", state="error")
+            return
+        status.update(label="Done" if step.pause is None else "Waiting for you", state="complete")
+    state.pause, state.run_values = step.pause, step.values
+    state.events = [*state.get("events", []), *step.events]
+    if step.events:
+        state.last_node = step.events[-1]["node"]
+    st.rerun()
+
+
+def start_run(text: str) -> None:
+    reset_run()
+    if not text.strip():
+        return
+    st.session_state.request_text = text
+    st.session_state.run_config = runner.new_run_config()
+    drive(runner.start(text))
+
+
+def queue_run(text: str) -> None:
+    """Start a run from a button outside the main area: the progress panel belongs there."""
+    st.session_state.queued_request = text
+    st.rerun()
+
+
+# ---------------------------------------------------------------------------
+# Sidebar
+# ---------------------------------------------------------------------------
+def mode_switch() -> None:
+    allowed = live_mode_allowed()
+    modes: dict[str, SourceMode] = {"Replay": "replay", "Live": "live"}
+    shown = "Live" if current_mode() == "live" else "Replay"
+    choice = st.segmented_control(
+        "Job data", options=list(modes), default=shown, disabled=not allowed, key="mode_choice"
+    )
+    if allowed and choice in modes and modes[choice] != current_mode():
+        for problem in set_mode(modes[choice]):
+            st.error(problem)
+    if not allowed:
+        st.caption(LIVE_MODE_OFF)
+    elif current_mode() == "live":
+        st.caption(":orange[Live: every new search spends API calls from the budgets below.]")
+    else:
+        st.caption("Replay: recorded responses only, no API calls.")
+
+
+def budgets() -> None:
+    st.markdown("**API budgets**")
+    try:
+        found = source_budgets()
+    except ConfigError as exc:
+        st.caption(f"Budgets unavailable: {'; '.join(exc.problems)}")
+        return
+    for budget in found:
+        used = min(budget.used / budget.budget, 1.0) if budget.budget else 1.0
+        text = f"{budget.label}: {budget.remaining} of {budget.budget} calls left{budget.period}"
+        st.progress(used, text=text)
+
+
+def models() -> None:
+    settings = get_settings()
+    skipped = get_quota_ledger().active()
+    with st.expander("Models"):
+        for purpose in ("fast", "quality"):
+            chain = " → ".join(spec.label for spec in settings.chain(purpose))
+            st.markdown(f"**{purpose.title()}:** {chain}")
+        for label, exhaustion in skipped.items():
+            st.caption(f"Skipped: {label}, {exhaustion.describe()}")
+
+
+def examples() -> None:
+    st.markdown("**Try an example**")
+    for text, why in EXAMPLES.items():
+        if st.button(text, help=why, width="stretch", key=f"example-{text}"):
+            queue_run(text)
+
+
+def saved_runs() -> None:
+    runs = list_runs()
+    if not runs:
+        st.caption("No saved runs yet: finished runs appear here.")
+        return
+    folder = st.selectbox(
+        "Open a sample run", runs, format_func=lambda p: f"{p.parent.name}/{p.name}"
+    )
+    if st.button("Open", width="stretch", disabled=folder is None):
+        reset_run()
+        st.session_state.saved_run = str(folder)
+        st.rerun()
+
+
+def sidebar() -> None:
+    with st.sidebar:
+        st.title("Talent Market Scout")
+        if st.button("New run", type="primary", width="stretch"):
+            reset_run()
+            st.rerun()
+        mode_switch()
+        budgets()
+        models()
+        st.divider()
+        examples()
+        st.divider()
+        saved_runs()
+
+
+# ---------------------------------------------------------------------------
+# Run screens: request, stepper, pauses, stop notice
+# ---------------------------------------------------------------------------
+def home() -> None:
+    st.header("Who are you hiring, and where?")
+    st.caption(
+        "A brief on demand, pay, skills and how hard the role is to fill, from live job "
+        "postings. Every figure is computed from postings you can open."
+    )
+    with st.form("request"):
+        text = st.text_input("Role and city", placeholder="e.g. Data Analyst, Bangalore")
+        if st.form_submit_button("Research", type="primary"):
+            start_run(text)
+
+
+def stepper() -> None:
+    state = st.session_state
+    values = state.get("run_values", {})
+    current = view.current_step(values, state.get("pause"), state.get("last_node"))
+    columns = st.columns(len(view.STEPS))
+    for i, (column, name) in enumerate(zip(columns, view.STEPS, strict=True)):
+        if i < current or (i == current and "brief" in values):
+            column.badge(name, icon=":material/check:", color="green")
+        elif i == current:
+            column.badge(name, icon=":material/arrow_forward:", color="blue")
+        else:
+            column.badge(name, color="gray")
+
+
+def clarify_card(pause: runner.Pause) -> None:
+    questions: list[str] = list(pause.payload.get("questions", []))
+    with st.container(border=True):
+        st.subheader("A few questions first")
+        st.caption(f"Round {pause.payload.get('round')} of {pause.payload.get('max_rounds')}")
+        with st.form("clarify"):
+            answers = [st.text_input(q, key=f"answer-{i}") for i, q in enumerate(questions)]
+            if st.form_submit_button("Answer", type="primary"):
+                drive(runner.answer(pause, answers))
+
+
+def plan_card(pause: runner.Pause) -> None:
+    plan = SearchPlan.model_validate(pause.payload["plan"])
+    countries = list(COUNTRY_NAMES)
+    with st.container(border=True):
+        st.subheader("Proposed search")
+        st.write(describe_plan(plan))
+        st.caption(f"Why: {plan.rationale}")
+        with st.form("plan"):
+            titles = st.text_input(
+                "Job titles, most specific first", ", ".join(plan.title_variants)
+            )
+            left, right = st.columns(2)
+            location = left.text_input("City", plan.location)
+            country = right.selectbox(
+                "Country", countries, index=countries.index(plan.country_code),
+                format_func=lambda c: COUNTRY_NAMES[c].removeprefix("the "),
+            )  # fmt: skip
+            days = left.number_input("Posted within (days)", 1, 180, plan.max_days_old)
+            target = right.number_input("Postings to aim for", 10, 500, plan.target_postings)
+            if st.form_submit_button("Approve and search", type="primary"):
+                form = {"title_variants": titles, "location": location, "country_code": country,
+                        "max_days_old": int(days), "target_postings": int(target)}  # fmt: skip
+                drive(runner.answer(pause, view.plan_changes(plan, form) or "approve"))
+
+
+def stop_card(notice: StopNotice) -> None:
+    with st.container(border=True):
+        st.warning(notice.message, icon=":material/info:")
+        st.markdown("**What I understood**")
+        st.markdown("\n".join(f"- {line}" for line in notice.understood) or "- Nothing yet.")
+        st.markdown("**What is still missing**")
+        st.markdown("\n".join(f"- {line}" for line in notice.missing))
+        st.markdown("**Try a request like**")
+        for example in notice.example_requests:
+            if st.button(example, key=f"stop-example-{example}"):
+                queue_run(example)
+    notes = st.session_state.get("run_values", {}).get("tech_notes", [])
+    if notes:
+        with st.expander("Technical notes"):
+            st.markdown("\n".join(f"- {note}" for note in notes))
+
+
+# ---------------------------------------------------------------------------
+# The brief
+# ---------------------------------------------------------------------------
+def outlook(record: RunRecord) -> None:
+    hiring = record.brief.hiring_outlook
+    label = hiring.label or "Not scored"
+    st.badge(f"Hiring outlook: {label}", color=view.OUTLOOK_COLOURS.get(label, "gray"))
+    st.write(hiring.reason)
+    st.caption(f"Confidence {hiring.confidence}: {hiring.confidence_reason}. {hiring.caveat}")
+
+
+def headline(record: RunRecord, metrics: MarketMetrics) -> None:
+    for column, tile in zip(st.columns(4), view.tiles(record.brief, metrics), strict=True):
+        with column.container(border=True):
+            st.metric(tile.label, tile.value)
+            st.caption(tile.caption)
+
+
+def bar(rows: view.Rows, x: str, y: str, title: str, x_format: str = "") -> None:
+    if not rows:
+        return
+    axis = alt.Axis(format=x_format) if x_format else alt.Axis()
+    chart = (
+        alt.Chart({"values": rows}, title=title)
+        .mark_bar(cornerRadiusEnd=3)
+        .encode(
+            x=alt.X(f"{x}:Q", axis=axis, title=None),
+            y=alt.Y(f"{y}:N", sort=None, title=None),
+            tooltip=[alt.Tooltip(f"{k}:N" if k == y else f"{k}:Q") for k in rows[0]],
+        )
+    )
+    st.altair_chart(chart, width="stretch")
+
+
+def charts(metrics: MarketMetrics) -> None:
+    left, right = st.columns(2)
+    with left:
+        bar(view.skill_rows(metrics), "share", "skill", "Share of postings that list skills", "%")
+        bar(view.employer_rows(metrics), "postings", "employer", "Employers with 2+ postings")
+    with right:
+        bar(view.freshness_rows(metrics), "share", "window", "Posted within", "%")
+        bar(
+            view.pay_rows(metrics),
+            "annual",
+            "figure",
+            f"Annual pay ({metrics.pay.currency})",
+            ",.0f",
+        )
+
+
+def insight_card(insight: Insight, record: RunRecord) -> None:
+    with st.container(border=True):
+        st.badge(insight.confidence, color=view.CONFIDENCE_COLOURS[insight.confidence])
+        st.markdown(f"**{insight.statement}**")
+        st.caption(f"{insight.posting_count} postings · {insight.confidence_reason}")
+        links = view.evidence_links(insight.evidence_ids, record.evidence)
+        if links:
+            with st.expander(f"Evidence ({len(insight.evidence_ids)} postings)"):
+                st.markdown("\n".join(f"- {link}" for link in links))
+
+
+def downloads(record: RunRecord) -> None:
+    columns = st.columns(len(record.files) or 1)
+    for column, (name, data) in zip(columns, record.files.items(), strict=False):
+        column.download_button(name, data, file_name=name, key=f"download-{name}")
+
+
+def brief_tab(record: RunRecord) -> None:
+    outlook(record)
+    st.markdown(record.brief.summary)
+    if record.metrics is None:
+        st.info("This run was saved without metrics.json, so tiles and charts are not shown.")
+    else:
+        headline(record, record.metrics)
+        charts(record.metrics)
+    st.subheader("Recommendations")
+    st.markdown("\n".join(recommendation_lines(record.brief)))
+    st.subheader("Insights")
+    for insight in record.brief.insights:
+        insight_card(insight, record)
+    st.subheader("Download")
+    downloads(record)
+
+
+def notes_tab(record: RunRecord) -> None:
+    notes = record.brief.run_notes
+    st.markdown("\n".join(run_notes_lines(notes)))
+    with st.expander("Technical details"):
+        st.markdown("\n".join(technical_lines(notes.technical)))
+
+
+def show_brief(record: RunRecord) -> None:
+    brief = record.brief
+    st.header(f"{brief.role}, {brief.location}")
+    st.caption(f"Generated {brief.generated_at:%d %b %Y, %H:%M} UTC")
+    tabs = st.tabs(["Brief", "Run notes", "Graph"])
+    with tabs[0]:
+        brief_tab(record)
+    with tabs[1]:
+        notes_tab(record)
+    with tabs[2]:
+        st.caption("Dashed edges are routing decisions; clarify and approve_plan pause for you.")
+        st.graphviz_chart(view.graph_dot(get_graph()))
+    if record.uses_adzuna:
+        st.divider()
+        st.markdown(ADZUNA_ATTRIBUTION)
+
+
+def run_screen() -> None:
+    state = st.session_state
+    if state.get("failure"):
+        st.error(state.failure)
+    stepper()
+    pause: runner.Pause | None = state.get("pause")
+    values: dict[str, Any] = state.get("run_values", {})
+    if pause is not None and pause.kind == "clarify":
+        clarify_card(pause)
+    elif pause is not None and pause.kind == "approve_plan":
+        plan_card(pause)
+    elif "stop_notice" in values:
+        stop_card(values["stop_notice"])
+    elif values.get("brief") is not None:
+        show_brief(from_state(values))
+
+
+def saved_screen(folder: str) -> None:
+    try:
+        show_brief(load_run(Path(folder)))
+    except SavedRunError as exc:
+        st.error(str(exc))
+
+
+def main() -> None:
+    try:
+        problems = config_problems()
+    except ConfigError as exc:
+        problems = exc.problems
+    if problems:
+        st.error("Configuration problem. Fix these in .env (see .env.example):")
+        st.markdown("\n".join(f"- {problem}" for problem in problems))
+        st.stop()
+    sidebar()
+    state = st.session_state
+    if queued := state.pop("queued_request", None):
+        start_run(queued)
+    if state.get("saved_run"):
+        saved_screen(state.saved_run)
+    elif state.get("run_config") is not None:
+        run_screen()
+    else:
+        home()
+
+
+main()

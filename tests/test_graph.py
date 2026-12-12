@@ -479,7 +479,7 @@ def test_replay_run_on_the_recorded_fixture_makes_no_http_calls(
     brief = result["brief"]
     folder = Path(result["output_dir"])
     assert sorted(path.name for path in folder.iterdir()) == [
-        "brief.json", "brief.md", "transcript.json",
+        "brief.json", "brief.md", "evidence.json", "metrics.json", "transcript.json",
     ]  # fmt: skip
     assert MarketBrief.model_validate_json((folder / "brief.json").read_text()) == brief
     assert (folder / "brief.md").read_text() == result["brief_markdown"]

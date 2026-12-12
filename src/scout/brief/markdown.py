@@ -121,19 +121,21 @@ def _skills_line(recs: Recommendations) -> str:
     return f"{skills}. {_confidence(recs.lead_skills_confidence, recs.lead_skills_reason)}"
 
 
-def _recommendations(brief: MarketBrief) -> list[str]:
+def recommendation_lines(brief: MarketBrief) -> list[str]:
+    """The recommendations as Markdown bullets (brief.md and the UI show the same text)."""
     recs = brief.recommendations
     tips = [f"  - {tip.text} _({tip.posting_count} postings)_" for tip in recs.ad_tips]
     return [
-        "",
-        "## Recommendations",
-        "",
         f"- **Title to advertise:** {recs.suggested_title}"
         + (f"; {recs.title_note}" if recs.title_note else ""),
         f"- **Salary band (annual):** {_pay_line(recs, brief.run_notes)}",
         f"- **Lead skills:** {_skills_line(recs)}",
         *(["- **Job ad tips:**", *tips] if tips else []),
     ]
+
+
+def _recommendations(brief: MarketBrief) -> list[str]:
+    return ["", "## Recommendations", "", *recommendation_lines(brief)]
 
 
 def _insight_table(insights: list[Insight]) -> list[str]:
@@ -152,14 +154,20 @@ def _insight_table(insights: list[Insight]) -> list[str]:
     ]
 
 
+def public_url(posting: Posting) -> str | None:
+    """The link a client may follow. Adzuna's redirect links carry tracking parameters
+    (including the app id) and the bare details URL opens the same ad; other sources' query
+    strings can identify the job (Indeed's '?jk='), so they are kept."""
+    if not posting.url or posting.source != "adzuna":
+        return posting.url
+    return posting.url.split("?", 1)[0]
+
+
 def _posting_link(posting: Posting) -> str:
     company = f", {posting.company}" if posting.company else ""
     text = _link_text(f"{posting.title}{company}")
-    if not posting.url:
-        return text
-    # Adzuna's redirect links carry tracking parameters (including the app id); the bare
-    # details URL opens the same ad.
-    return f"[{text}]({posting.url.split('?', 1)[0]})"
+    url = public_url(posting)
+    return f"[{text}]({url})" if url else text
 
 
 def _evidence_line(index: int, insight: Insight, postings: Mapping[str, Posting]) -> list[str]:
@@ -187,8 +195,8 @@ def _bullets(title: str, items: list[str]) -> list[str]:
     return [f"**{title}:**", *(f"- {item}" for item in items), ""] if items else []
 
 
-def _run_notes(notes: RunNotes) -> list[str]:
-    """What a client needs to trust the figures; how the run was served is folded below."""
+def run_notes_lines(notes: RunNotes) -> list[str]:
+    """What a client needs to trust the figures (brief.md and the UI show the same text)."""
     steps = notes.broaden_attempts
     broadened = f"; the search was broadened {steps} time(s) to find enough" if steps else ""
     counts = (
@@ -198,9 +206,6 @@ def _run_notes(notes: RunNotes) -> list[str]:
     )
     questions = [f"{qa.question} — {qa.answer}" for qa in notes.questions_asked]
     return [
-        "",
-        "## Run notes",
-        "",
         f"**Postings:** {counts}",
         "",
         f"**Sources:** {source_split(notes)}.",
@@ -212,22 +217,32 @@ def _run_notes(notes: RunNotes) -> list[str]:
         *_bullets("Searches run", notes.searches),
         *_bullets("Caveats", notes.warnings),
         *_bullets("Assumptions", notes.assumptions),
-        *_technical(notes.technical),
     ]
 
 
-def _technical(tech: TechnicalNotes) -> list[str]:
-    """Collapsed in any Markdown viewer that renders HTML: a reviewer opens it, a client
-    reading a forwarded brief need not."""
+def technical_lines(tech: TechnicalNotes) -> list[str]:
+    """How the run was served: replay, models, cache (brief.md folds it; the UI too)."""
     return [
-        "<details>",
-        "<summary>Technical details</summary>",
-        "",
         *_bullets("Notes", tech.notes),
         *_bullets("Models skipped until their quota resets", tech.models_out_of_quota),
         *_bullets("Models used", list(dict.fromkeys(tech.models_used))),
         *_bullets("Search calls", tech.queries_run),
         f"Extractions read from cache: {tech.extraction_cache_hits}.",
+    ]
+
+
+def _run_notes(notes: RunNotes) -> list[str]:
+    """Client notes, then the technical ones collapsed: in any Markdown viewer that renders
+    HTML a reviewer opens them, a client reading a forwarded brief need not."""
+    return [
+        "",
+        "## Run notes",
+        "",
+        *run_notes_lines(notes),
+        "<details>",
+        "<summary>Technical details</summary>",
+        "",
+        *technical_lines(notes.technical),
         "",
         "</details>",
     ]

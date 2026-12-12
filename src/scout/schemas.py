@@ -126,7 +126,7 @@ class StopNotice(BaseModel):
 
 
 class SearchPlan(BaseModel):
-    """How we will query Adzuna. Shown to the user for approval before fetching."""
+    """How we will query the job sources. Shown to the user for approval before fetching."""
 
     title_variants: list[str] = Field(
         min_length=1,

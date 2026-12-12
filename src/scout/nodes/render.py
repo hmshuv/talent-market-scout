@@ -1,24 +1,27 @@
-"""render node: write the brief as JSON and client Markdown, plus the run's transcript.
+"""render node: write the brief as JSON and client Markdown, plus the run's records.
 
-Why: the brief is the deliverable, so every run leaves the same three files behind in
+Why: the brief is the deliverable, so every run leaves the same files behind in
 runs/<timestamp>_<slug>/ (the layout of samples/): brief.json for machines, brief.md for
 the client, transcript.json for a reviewer (questions, answers, plan, edits and the
-technical record). Rendering is
-deterministic templating; a disk error becomes a warning, and the brief stays in state.
+technical record), metrics.json (every computed figure with its posting ids) and
+evidence.json (title, employer and link of each cited posting), so a saved run can be
+re-opened and charted in the UI exactly as it was. Rendering is deterministic templating;
+a disk error becomes a warning, and the brief stays in state.
 """
 
 from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 
-from scout.brief.markdown import render_markdown
+from scout.brief.markdown import public_url, render_markdown
 from scout.progress import report
-from scout.schemas import MarketBrief
+from scout.schemas import MarketBrief, Posting
 from scout.state import ScoutState
 
 DEFAULT_RUNS_DIR = Path("runs")
@@ -47,13 +50,33 @@ def transcript(state: ScoutState, brief: MarketBrief) -> dict[str, Any]:
     }
 
 
+def evidence(brief: MarketBrief, postings: Mapping[str, Posting]) -> dict[str, dict[str, Any]]:
+    """The postings the brief cites, as a reader needs them: what, who, where to read it."""
+    cited = dict.fromkeys(pid for insight in brief.insights for pid in insight.evidence_ids)
+    return {
+        pid: {
+            "title": postings[pid].title,
+            "company": postings[pid].company,
+            "url": public_url(postings[pid]),
+            "source": postings[pid].source,
+            "publisher": postings[pid].publisher,
+        }
+        for pid in cited
+        if pid in postings
+    }
+
+
+def _write_json(path: Path, data: Any) -> None:
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
 def _runs_dir(config: RunnableConfig | None) -> Path:
     configured = (config or {}).get("configurable", {}).get("runs_dir")
     return Path(configured) if configured else DEFAULT_RUNS_DIR
 
 
 def render(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
-    """Render the brief and save brief.json, brief.md and transcript.json."""
+    """Render the brief and save it with the run's transcript, metrics and evidence."""
     brief = state.get("brief")
     if brief is None:  # write_brief always sets one; guard so a bad resume cannot crash here
         return {"warnings": ["No brief was produced, so nothing was rendered."]}
@@ -63,8 +86,10 @@ def render(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "brief.json").write_text(brief.model_dump_json(indent=2), encoding="utf-8")
         (folder / "brief.md").write_text(markdown, encoding="utf-8")
-        record = json.dumps(transcript(state, brief), indent=2, ensure_ascii=False)
-        (folder / "transcript.json").write_text(record, encoding="utf-8")
+        _write_json(folder / "transcript.json", transcript(state, brief))
+        if (metrics := state.get("metrics")) is not None:
+            (folder / "metrics.json").write_text(metrics.model_dump_json(indent=2), "utf-8")
+        _write_json(folder / "evidence.json", evidence(brief, state.get("postings", {})))
     except OSError as exc:
         report("render", f"Could not save the brief: {exc}")
         return {"brief_markdown": markdown, "warnings": [f"Could not save the brief: {exc}"]}

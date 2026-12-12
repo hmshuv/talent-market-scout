@@ -24,6 +24,7 @@ _SCRUBBED_ENV = [
         config.AdzunaSettings,
         config.JSearchSettings,
         config.SourceSettings,
+        config.UiSettings,
     )
     for name in cls.model_fields
 ] + [
@@ -63,6 +64,7 @@ def isolated_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator
             config.get_adzuna_settings,
             config.get_jsearch_settings,
             config.get_source_settings,
+            config.get_ui_settings,
             config.get_llm,
             llm.get_pacer,
             adzuna.get_adzuna_source,

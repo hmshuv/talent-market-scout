@@ -23,12 +23,29 @@ Keys: [Google AI Studio](https://aistudio.google.com/apikey) and [Groq](https://
 To use only one provider, remove the other's models from `FAST_MODELS` and `QUALITY_MODELS`.
 
 The run asks any clarifying questions, shows the search plan for approval (press Enter to approve),
-then writes `runs/<timestamp>_<role>-<city>/brief.md`, `brief.json` and `transcript.json`.
+then writes `runs/<timestamp>_<role>-<city>/`: `brief.md` (for the client), `brief.json`,
+`metrics.json` (every computed figure), `evidence.json` (the cited postings) and `transcript.json`
+(questions, plan, searches and model calls).
 
 By default every job source runs in **replay** mode: it serves recorded responses and never touches
 the network. A fresh clone has small synthetic recordings for "data analyst" in Bangalore only (see
 [Data sources and compliance](#data-sources-and-compliance)), so other requests stop with a clear
 "no postings" notice until you record real data in live mode.
+
+## Web UI
+
+```bash
+uv run streamlit run app/streamlit_app.py
+```
+
+The same compiled graph as the CLI, with its pauses as cards: answer the clarifying questions,
+approve or edit the search plan, then read the brief: the hiring outlook, four headline figures,
+charts, recommendations, and each insight with the postings behind it. The sidebar has example
+requests, the API budgets, the model chains and saved runs (`samples/` and `runs/`), and every run
+folder can be downloaded. A Graph tab draws the agent's graph.
+
+Live mode is off unless `ALLOW_LIVE_MODE=true`: the free job-API budgets are tiny, and anyone with
+the link to a deployed app could spend them. With it off, every search replays recorded responses.
 
 ## Configuration
 
@@ -42,6 +59,7 @@ All settings live in `.env`; `.env.example` documents each one.
 | `ADZUNA_CALL_BUDGET` | 25 | Adzuna calls allowed in total (the free key's limit). |
 | `JSEARCH_CALL_BUDGET` | 150 | JSearch requests per calendar month; each 10-posting page is one request. |
 | `ADZUNA_MAX_CALLS_PER_RUN`, `JSEARCH_MAX_PAGES_PER_RUN` | 6, 5 | Per-run caps, so one run cannot spend the budget. |
+| `ALLOW_LIVE_MODE` | `false` | Lets the web UI switch every source to live mode. Keep it off on a shared deployment. |
 
 `uv run scout-budget` shows each source's calls used and remaining before you start a live run.
 

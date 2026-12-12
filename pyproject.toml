@@ -15,6 +15,7 @@ dependencies = [
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "rapidfuzz>=3.14.7",
+    "streamlit>=1.68.0",
     "tenacity>=9.1.4",
 ]
 
@@ -70,7 +71,7 @@ python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "src"
-packages = ["scout"]
+files = ["src", "app"]
 
 [tool.pydantic-mypy]
 init_forbid_extra = true

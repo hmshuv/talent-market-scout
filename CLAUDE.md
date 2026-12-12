@@ -83,6 +83,7 @@ src/scout/
     jsearch.py       #   JSearch client and source (search endpoint only)
     dedupe.py        #   cross-source duplicates by title, company and city
     search.py        #   @tool search_jobs: every enabled source, merged
+    budget.py        #   each source's live-call budget, for the CLI and the UI
   nodes/             # one file per node: intake, clarify, plan, approve_plan, fetch, broaden,
                      #   analyse_batch, merge, compute_metrics, write_brief, render
   analysis/
@@ -91,8 +92,13 @@ src/scout/
     scoring.py       # confidence thresholds, hiring-outlook score
   prompts/           # prompt strings, one module per LLM call
   graph.py           # build_graph(checkpointer, store) -> compiled graph
-cli.py               # terminal runner that handles interrupts
-app/streamlit_app.py # web UI (Day 2)
+  ui/                # the UI's logic, typed and tested without Streamlit
+    runner.py        #   step(): stream to the next pause; resume with {interrupt id: value} (CLI too)
+    view.py          #   stepper, tiles, chart rows, plan edits, evidence links, graph DOT
+    saved.py         #   RunRecord from a run folder or from state
+    modes.py         #   replay/live switch, refused unless ALLOW_LIVE_MODE=true
+  cli.py             # terminal runner that handles interrupts
+app/streamlit_app.py # web UI: layout only; every figure comes from scout.ui.view or brief/markdown
 tests/               # pytest; every source is ALWAYS mocked or replayed in tests
   fixtures/          # small SYNTHETIC fixtures (committed): tests and default replay
 fixtures/live/       # real recorded responses (gitignored, never committed)
@@ -267,6 +273,16 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
 - Extractions are cached in `.cache/extractions.sqlite`, keyed by (posting id, prompt version,
   model); the version hashes the prompt, schema, role and location. A rerun on the same postings
   makes 0 extraction calls and gives identical figures; the technical notes count the cache hits.
+
+## Web UI (app/streamlit_app.py)
+- One compiled graph per process (`st.cache_resource`); each browser session keeps its own thread
+  id, pause and state in `session_state`. Pauses render as forms (clarify, approve_plan).
+- Live mode is off unless `ALLOW_LIVE_MODE=true` (default false): a deployed link must not be able
+  to spend the job-API budgets. The switch only touches enabled sources.
+- A run folder holds brief.md, brief.json, metrics.json, evidence.json and transcript.json; the UI
+  shows a finished run and a saved one through the same `RunRecord`.
+- No bare strings at module level in the app script: Streamlit's magic writes them on the page.
+- Tests: `tests/test_ui.py` (logic) and `tests/test_streamlit_app.py` (AppTest, scripted models).
 
 ## Coding conventions
 - Nodes are plain functions `def node(state: ScoutState) -> dict` returning only changed keys.

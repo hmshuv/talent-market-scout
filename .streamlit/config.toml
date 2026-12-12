@@ -1,0 +1,25 @@
+# Streamlit settings for app/streamlit_app.py.
+# No theme base: the app follows the viewer's light or dark preference, and each mode gets a
+# primary colour with enough contrast on its own background.
+
+[browser]
+# No usage telemetry from a reviewer's or a client's machine.
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[runner]
+# The app writes every element explicitly; magic would also print stray strings.
+magicEnabled = false
+
+[theme]
+font = "sans-serif"
+baseRadius = "medium"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#2457C5"
+
+[theme.dark]
+primaryColor = "#7AA2F7"

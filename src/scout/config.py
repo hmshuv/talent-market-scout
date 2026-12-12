@@ -394,6 +394,28 @@ def get_jsearch_settings() -> JSearchSettings:
         raise ConfigError.from_validation(exc) from None
 
 
+class UiSettings(BaseSettings):
+    """The web UI's switches."""
+
+    model_config = _ENV_CONFIG
+
+    allow_live_mode: bool = Field(
+        False,
+        description="Off by default: anyone who can open a deployed UI could otherwise spend "
+        "the job sources' tiny live budgets (Adzuna: 25 calls in total). Turn on only for a "
+        "UI that you alone can reach.",
+    )
+
+
+@lru_cache(maxsize=1)
+def get_ui_settings() -> UiSettings:
+    """Load the UI settings once per process. Raises ConfigError."""
+    try:
+        return UiSettings()
+    except ValidationError as exc:
+        raise ConfigError.from_validation(exc) from None
+
+
 @lru_cache(maxsize=1)
 def get_source_settings() -> SourceSettings:
     """Load the list of enabled sources once per process. Raises ConfigError."""

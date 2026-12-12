@@ -12,17 +12,15 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-import uuid
 from collections.abc import Callable, Mapping
 from typing import Any
-
-from langgraph.types import Command
 
 from scout.config import ConfigError, config_problems
 from scout.graph import build_graph, memory_checkpointer
 from scout.nodes.plan import describe_plan
 from scout.nodes.stop import format_stop_notice
-from scout.schemas import HiringRequest, SearchPlan
+from scout.schemas import SearchPlan
+from scout.ui import runner
 
 Ask = Callable[[str], str]
 Say = Callable[[str], None]
@@ -97,20 +95,14 @@ def _summary(values: Mapping[str, Any]) -> list[str]:
 
 def run(graph: Any, request_text: str, ask: Ask = input, say: Say = print) -> dict[str, Any]:
     """Drive one run to the end, answering every pause; returns the final state values."""
-    config: Any = {"configurable": {"thread_id": uuid.uuid4().hex}}
-    payload: Any = {"request": HiringRequest(raw_text=request_text)}
+    config = runner.new_run_config()
+    payload: Any = runner.start(request_text)
     while True:
-        pause = None
-        for mode, chunk in graph.stream(payload, config, stream_mode=["custom", "updates"]):
-            if mode == "custom":
-                say(f"  · {chunk['message']}")
-            elif "__interrupt__" in chunk:
-                pause = chunk["__interrupt__"][0]
-        if pause is None:
+        done = runner.step(graph, payload, config, lambda event: say(f"  · {event['message']}"))
+        if done.pause is None:
             break
-        # Keyed by interrupt id: a bare dict resume value would be read as an id map.
-        payload = Command(resume={pause.id: answer(pause.value, ask, say)})
-    values: dict[str, Any] = graph.get_state(config).values
+        payload = runner.answer(done.pause, answer(done.pause.payload, ask, say))
+    values = done.values
     for line in _summary(values):
         say(line)
     for title, key in (("Caveats", "warnings"), ("Technical notes", "tech_notes")):
