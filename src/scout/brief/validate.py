@@ -1,19 +1,31 @@
 """Checks on the model's BriefDraft that need the run's data, run before it is accepted.
 
 Why: the schema can say 'a list of strings'; only the run knows which metric keys exist,
-which figures were computed, which skills ranked and which titles were searched. Each problem
-is phrased as an instruction, because the list is sent back to the model for its retry.
+which figures were computed, which skills ranked, which titles were searched and which ad
+tips fired. Each problem is phrased as an instruction, because the list is sent back to the
+model for its retry.
 """
 
 from __future__ import annotations
 
-from collections import Counter
+import re
+from collections import Counter, defaultdict
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from scout.brief.facts import FactSheet
-from scout.brief.grounding import Figure, figure_values, ungrounded_figures
-from scout.schemas import BriefDraft, Posting, count_sentences
+from scout.brief.grounding import (
+    Figure,
+    allowed_values,
+    figure_values,
+    matches,
+    ungrounded_figures,
+)
+from scout.schemas import AdTip, BriefDraft, InsightDraft, Posting, count_sentences
+
+SCORE_WORD = re.compile(r"\bscore", re.IGNORECASE)
+CAVEAT_WORDS = re.compile(r"\bdirectional|\blow confidence|\bsmall sample", re.IGNORECASE)
+"""Ways a sentence can flag a figure from too few postings; the insights use 'directional'."""
 
 
 @dataclass(frozen=True)
@@ -24,6 +36,8 @@ class DraftRules:
     allowed_numbers: set[Figure]
     titles: tuple[str, ...]
     skills: tuple[str, ...]
+    tips: Mapping[str, AdTip] = field(default_factory=dict)
+    score: str | None = None  # the outlook score as shown; the summary may not quote it
 
 
 def allowed_titles(variants: Collection[str], postings: Mapping[str, Posting]) -> tuple[str, ...]:
@@ -49,28 +63,95 @@ def _figure_problems(where: str, text: str, allowed: set[Figure]) -> list[str]:
     return [f"{where} uses figures that are not in the metrics: {figures}. Use only metric values."]
 
 
+def _key_problems(i: int, insight: InsightDraft, facts: FactSheet) -> list[str]:
+    unknown = [key for key in insight.metric_keys if key not in facts]
+    if unknown:
+        return [f"Insight {i}: metric_keys {unknown} do not exist."]
+    groups = sorted({facts[key].group for key in insight.metric_keys})
+    if len(groups) > 1:
+        return [f"Insight {i} mixes metric groups {groups}; use keys from one group."]
+    return []
+
+
+def _group_problems(insights: list[InsightDraft], facts: FactSheet) -> list[str]:
+    """One insight per question: a second employer insight restates the first."""
+    by_group: dict[str, list[int]] = defaultdict(list)
+    for i, insight in enumerate(insights, start=1):
+        groups = {facts[key].group for key in insight.metric_keys if key in facts}
+        if len(groups) == 1:
+            by_group[groups.pop()].append(i)
+    return [
+        f"Insights {' and '.join(map(str, numbers))} all use '{group}' metrics; combine them "
+        "into one insight that lists every key it uses in metric_keys."
+        for group, numbers in sorted(by_group.items())
+        if len(numbers) > 1
+    ]
+
+
 def _insight_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
     problems = []
-    keys = [insight.metric_key for insight in draft.insights]
-    for key in sorted({k for k, n in Counter(keys).items() if n > 1}):
-        problems.append(f"metric_key '{key}' is used twice; give each insight its own metric.")
     for i, insight in enumerate(draft.insights, start=1):
-        if insight.metric_key not in rules.facts:
-            problems.append(f"Insight {i}: metric_key '{insight.metric_key}' does not exist.")
+        problems += _key_problems(i, insight, rules.facts)
         problems += _figure_problems(f"Insight {i}", insight.statement, rules.allowed_numbers)
         if not figure_values(insight.statement):
             problems.append(f"Insight {i} names no figure; state its number and posting count.")
+    return problems + _group_problems(draft.insights, rules.facts)
+
+
+def _caveat_problems(summary: str, facts: FactSheet) -> list[str]:
+    """A figure only a directional fact backs must carry its caveat in the summary too.
+
+    Figures that a firm fact also shows (e.g. 50 postings) are not flagged: the summary may be
+    quoting the firm one.
+    """
+    if CAVEAT_WORDS.search(summary):
+        return []
+    directional = allowed_values(f.text for f in facts.values() if f.directional)
+    firm = allowed_values(f.text for f in facts.values() if not f.directional)
+    flagged = [
+        shown
+        for shown, figure in figure_values(summary)
+        if matches(figure, directional) and not matches(figure, firm)
+    ]
+    if not flagged:
+        return []
+    return [
+        f"summary quotes {flagged}, which come from too few postings; say so in the same "
+        "sentence, e.g. 'directional: based on 7 of 50 postings'."
+    ]
+
+
+def _summary_problems(summary: str, rules: DraftRules) -> list[str]:
+    problems = []
+    sentences = count_sentences(summary)
+    if not 2 <= sentences <= 3:
+        problems.append(f"summary has {sentences} sentences; write 3.")
+    if SCORE_WORD.search(summary) or (rules.score and rules.score in summary):
+        problems.append("summary mentions the outlook score; keep internal scores out of it.")
+    problems += _caveat_problems(summary, rules.facts)
+    return problems + _figure_problems("summary", summary, rules.allowed_numbers)
+
+
+def _tip_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
+    keys = [tip.tip_key for tip in draft.ad_tips]
+    problems = []
+    unknown = sorted(set(keys) - set(rules.tips))
+    missing = sorted(set(rules.tips) - set(keys))
+    repeated = sorted(k for k, n in Counter(keys).items() if n > 1)
+    if unknown:
+        problems.append(f"ad_tips {unknown} are not in AD TIPS; do not add tips.")
+    if missing or repeated:
+        problems.append(f"ad_tips must reword each AD TIPS entry once: {sorted(rules.tips)}.")
+    for tip in draft.ad_tips:
+        problems += _figure_problems(f"ad tip {tip.tip_key}", tip.text, rules.allowed_numbers)
     return problems
 
 
 def draft_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
     """Every rule the draft breaks; empty when it can be assembled into the brief."""
-    problems = _insight_problems(draft, rules)
-    sentences = count_sentences(draft.summary)
-    if not 2 <= sentences <= 3:
-        problems.append(f"summary has {sentences} sentences; write 2 or 3.")
-    problems += _figure_problems("summary", draft.summary, rules.allowed_numbers)
+    problems = _insight_problems(draft, rules) + _summary_problems(draft.summary, rules)
     problems += _figure_problems("outlook_reason", draft.outlook_reason, rules.allowed_numbers)
+    problems += _tip_problems(draft, rules)
     unknown = [s for s in draft.lead_skills if _match(s, rules.skills) is None]
     if unknown:
         allowed = ", ".join(rules.skills) or "none (leave lead_skills empty)"

@@ -3,20 +3,28 @@
 Why: batches of EXTRACT_BATCH_SIZE (measured: 50 postings in ~10s on Flash-Lite) keep each
 call inside context and rate limits, and run in parallel via Send. The model's output is
 then checked against the postings (verify_extraction) before anything reaches state, and
-every posting that did not come back analysed is recorded, never silently lost.
+every posting that did not come back analysed is recorded, never silently lost. Postings
+extracted before (same prompt version and model) are read from the extraction cache and not
+sent to the model, so a rerun gives the same figures at no LLM cost.
 """
 
 from __future__ import annotations
 
+import logging
+import sqlite3
 from collections.abc import Sequence
 from typing import Any, TypedDict
 
 from langchain_core.messages import BaseMessage
 
-from scout.llm import batched_structured_call
+from scout.config import get_settings
+from scout.llm import BatchOutcome, batched_structured_call
 from scout.progress import report
 from scout.prompts.analyse_batch import build_extraction_messages
 from scout.schemas import BatchExtraction, Posting, PostingExtraction, verify_extraction
+from scout.tools.extraction_cache import get_extraction_cache, prompt_version
+
+logger = logging.getLogger(__name__)
 
 
 class BatchTask(TypedDict):
@@ -43,22 +51,62 @@ def _first_per_posting(
     return items
 
 
+def _model_labels() -> list[str]:
+    """Cache lookup order: an item the primary extracted wins over the fallback's."""
+    settings = get_settings()
+    fallback = [settings.fallback.label] if settings.fallback else []
+    return [settings.primary_for("fast").label, *fallback]
+
+
+def _cached(
+    postings: Sequence[Posting], version: str
+) -> tuple[dict[str, PostingExtraction], list[str]]:
+    """Cached items for the batch; a cache failure costs only the saving, never the run."""
+    try:
+        ids = [posting.id for posting in postings]
+        return get_extraction_cache().get_many(ids, version, _model_labels()), []
+    except (sqlite3.Error, OSError, ValueError) as exc:
+        logger.warning("Extraction cache read failed: %s", exc)
+        return {}, [f"Extraction cache unavailable ({exc}); postings were sent to the model."]
+
+
+def _store(outcome: BatchOutcome[BatchExtraction], batch_ids: set[str], version: str) -> list[str]:
+    """Save each new item under the model that produced it (results align with models_used)."""
+    try:
+        for result, model in zip(outcome.results, outcome.models_used, strict=True):
+            items = [item for item in result.items if item.posting_id in batch_ids]
+            get_extraction_cache().put_many(items, version, model)
+    except (sqlite3.Error, OSError) as exc:
+        logger.warning("Extraction cache write failed: %s", exc)
+        return [f"Could not save extractions to the cache ({exc})."]
+    return []
+
+
 def analyse_batch(state: BatchTask) -> dict[str, Any]:
     """Extract, verify, and account for every posting in the batch (state is the Send payload)."""
     postings = state["postings"]
     label = f"batch {state['batch_number']}/{state['batch_count']}"
-    report("analyse_batch", f"Analysing {label} ({len(postings)} postings)")
+    version = prompt_version(state["role"], state["location"])
+    cached, warnings = _cached(postings, version)
+    todo = [posting for posting in postings if posting.id not in cached]
+    report("analyse_batch", f"Analysing {label} ({len(todo)} postings, {len(cached)} cached)")
 
     def build(items: Sequence[Posting]) -> list[BaseMessage]:
         return build_extraction_messages(state["role"], state["location"], items)
 
-    outcome = batched_structured_call(BatchExtraction, postings, build, purpose="fast")
+    outcome: BatchOutcome[BatchExtraction] = BatchOutcome([], [], [], 0)
+    if todo:
+        outcome = batched_structured_call(BatchExtraction, todo, build, purpose="fast")
+        warnings += _store(outcome, {posting.id for posting in todo}, version)
     by_id = {posting.id: posting for posting in postings}
-    items = _first_per_posting(outcome.results, set(by_id))
+    from_cache = BatchExtraction(items=list(cached.values()))
+    items = _first_per_posting([from_cache, *outcome.results], set(by_id))
+    order = {posting.id: i for i, posting in enumerate(postings)}
+    items.sort(key=lambda item: order[item.posting_id])  # same order cached or not
     verified = verify_extraction(BatchExtraction(items=items), by_id)
     returned = {item.posting_id for item in items}
     missing = [posting.id for posting in postings if posting.id not in returned]
-    warnings = list(verified.warnings)
+    warnings += verified.warnings
     if missing:
         failed = outcome.failed_items and outcome.failures
         cause = "; ".join(outcome.failures) if failed else "the model returned no result for them"
@@ -68,5 +116,6 @@ def analyse_batch(state: BatchTask) -> dict[str, Any]:
         "batch_results": [verified.batch],
         "dropped_skills": verified.dropped_skills,
         "models_used": outcome.models_used,
+        "extraction_cache_hits": len(cached),
         "warnings": warnings,
     }

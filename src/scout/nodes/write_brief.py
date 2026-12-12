@@ -16,9 +16,11 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from scout.brief.ad_tips import ad_tips
 from scout.brief.assemble import BriefContext, assemble, template_brief
-from scout.brief.facts import TOP_SKILL_FACTS, FactSheet, build_facts, outlook_lines
+from scout.brief.facts import FactSheet, build_facts, outlook_lines, ranked_skills
 from scout.brief.grounding import allowed_values
+from scout.brief.money import score_text
 from scout.brief.validate import DraftRules, allowed_titles, draft_problems
 from scout.config import get_settings
 from scout.llm import StructuredCallError, structured_call
@@ -29,8 +31,8 @@ from scout.state import ScoutState
 
 logger = logging.getLogger(__name__)
 
-MIN_FACTS_FOR_MODEL = 3
-"""A draft needs 3 insights on distinct metrics; with fewer facts the call cannot succeed."""
+MIN_GROUPS_FOR_MODEL = 3
+"""A draft needs 3 insights, one per metric group; with fewer groups the call cannot succeed."""
 
 
 def _skills(metrics: MarketMetrics) -> tuple[str, ...]:
@@ -38,25 +40,30 @@ def _skills(metrics: MarketMetrics) -> tuple[str, ...]:
     coverage = metrics.coverage.get("skills")
     if coverage is None or not coverage.eligible:
         return ()
-    return tuple(item.label for item in metrics.skills.top_skills[:TOP_SKILL_FACTS])
+    return tuple(item.label for item in ranked_skills(metrics.skills))
 
 
-def _rules(state: ScoutState, facts: FactSheet, outlook: list[str]) -> DraftRules:
-    """What this run's draft may cite: the facts, plus the client's own words."""
+def _rules(state: ScoutState, facts: FactSheet, outlook: list[str], role: str) -> DraftRules:
+    """What this run's draft may cite: the facts and tips, plus the client's own words."""
     metrics, request = state["metrics"], state["request"]
+    tips = {tip.key: tip for tip in ad_tips(metrics, role)}
     sources = [
         *(f"{fact.text} {fact.confidence.reason}" for fact in facts.values()),
+        *(tip.text for tip in tips.values()),
         *outlook,
         *metrics.data_gaps,
         request.raw_text,
         *(qa.answer for qa in state.get("clarifications", [])),
     ]
     relevant = {pid: state["postings"][pid] for pid in state.get("extractions", {})}
+    score = metrics.outlook.score
     return DraftRules(
         facts=facts,
         allowed_numbers=allowed_values(sources),
         titles=allowed_titles(state["plan"].title_variants, relevant),
         skills=_skills(metrics),
+        tips=tips,
+        score=score_text(score) if score is not None else None,
     )
 
 
@@ -70,6 +77,7 @@ def run_notes(state: ScoutState, extra_warnings: list[str], extra_models: list[s
         postings_after_dedupe=len(state.get("postings", {})),
         postings_relevant_by_title=state.get("relevant_count", 0),
         postings_analysed=len(state.get("extractions", {})),
+        extraction_cache_hits=state.get("extraction_cache_hits", 0),
         market_total=metrics.demand.market_size,
         data_gaps=metrics.data_gaps,
         broaden_attempts=state.get("broaden_attempts", 0),
@@ -93,6 +101,7 @@ def _drafted(
         metrics.data_gaps,
         state.get("warnings", []),
         rules.titles,
+        list(rules.tips.values()),
     )
     draft, label = structured_call(
         BriefDraft, messages, purpose="quality", check=lambda d: draft_problems(d, rules)
@@ -115,19 +124,22 @@ def write_brief(state: ScoutState) -> dict[str, Any]:
     metrics = state["metrics"]
     facts = build_facts(metrics)
     outlook = outlook_lines(metrics)
+    role = state["request"].role or state["plan"].title_variants[0]
     context = BriefContext(
-        role=state["request"].role or state["plan"].title_variants[0],
+        role=role,
         location=state["plan"].location,
         generated_at=datetime.now(UTC),
         metrics=metrics,
-        rules=_rules(state, facts, outlook),
+        rules=_rules(state, facts, outlook, role),
         run_notes=run_notes(state, [], []),
     )
-    if len(facts) < MIN_FACTS_FOR_MODEL:
-        reason = f"only {len(facts)} figure(s) had enough data for a written brief"
+    groups = {fact.group for fact in facts.values()}
+    if len(groups) < MIN_GROUPS_FOR_MODEL:
+        reason = f"only {len(groups)} kind(s) of figure had enough data for a written brief"
     else:
         try:
             brief, label = _drafted(state, context, outlook)
+            report("write_brief", f"Brief written by {label}; every figure checked")
             return {"brief": brief, "models_used": [label], **_fallback_note(brief, label)}
         except (StructuredCallError, ValidationError) as exc:
             logger.warning("write_brief fell back to templates: %s", exc)

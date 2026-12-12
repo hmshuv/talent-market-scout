@@ -1,37 +1,21 @@
-"""The brief layer: money formatting, number grounding, draft checks, facts, the write_brief
-node's retry and template fallback. Built on the real recorded Bangalore postings."""
+"""The brief layer: money formatting, number grounding, the fact sheet, ad tips and the
+draft checks. Built on the real recorded Bangalore postings (tests/brief_fixture.py)."""
 
 from __future__ import annotations
 
-import json
-from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 
 import pytest
-from langchain_core.messages import BaseMessage
 
-from scout.brief.assemble import BriefContext, template_brief
+from scout.brief.ad_tips import ad_tips
+from scout.brief.assemble import insight_from
 from scout.brief.facts import build_facts, outlook_lines
 from scout.brief.grounding import allowed_values, ungrounded_figures
 from scout.brief.money import format_money, indian_grouping, score_text
-from scout.brief.validate import DraftRules, allowed_titles, draft_problems
+from scout.brief.validate import allowed_titles, draft_problems
 from scout.nodes.compute_metrics import build_metrics
-from scout.nodes.write_brief import run_notes, write_brief
-from scout.schemas import (
-    BriefDraft,
-    HiringRequest,
-    InsightDraft,
-    Posting,
-    PostingExtraction,
-    SearchPlan,
-)
-from scout.state import ScoutState
-from scout.tools.adzuna import parse_postings
-from tests.fakes import InstallModels, draft_from_prompt
-
-FIXTURE = Path(__file__).parents[1] / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
-QUERY = 'Adzuna search: "data analyst" in Bangalore, India, last 30 days'
+from scout.schemas import AdTipDraft, BriefDraft, InsightDraft, Posting, PostingExtraction
+from tests.brief_fixture import QUERY, fixture_state, rules_for
 
 
 # ---------------------------------------------------------------------------
@@ -104,110 +88,97 @@ def test_grounding_rejects_invented_figures(text: str, invented: list[str]) -> N
 
 
 # ---------------------------------------------------------------------------
-# Facts and draft checks on the real fixture
+# Fact sheet: show, but demote
 # ---------------------------------------------------------------------------
-STATED_SALARY = {
-    "stated_salary_min": 1_200_000, "stated_salary_max": 1_800_000,
-    "stated_salary_currency": "INR", "stated_salary_period": "annual",
-    "salary_quote": "₹12,00,000 - ₹18,00,000 a year",
-}  # fmt: skip
-"""What the extractor found in posting 8000000042 on the real run."""
-LEVELS = ["senior"] * 16 + ["lead"] * 3 + ["mid"] * 2
-"""The real run's seniority mix: 21 postings state a level, 29 do not."""
-
-
-def fixture_state() -> ScoutState:
-    """The real Bangalore postings with the real run's salary and seniority extractions."""
-    record = json.loads(FIXTURE.read_text())
-    postings, _ = parse_postings(record["response"]["results"], "data analyst")
-    extractions = {}
-    for i, p in enumerate(postings):
-        fields: dict[str, Any] = {"seniority": LEVELS[i] if i < len(LEVELS) else "any"}
-        if p.id == "8000000042":
-            fields |= STATED_SALARY
-        extractions[p.id] = PostingExtraction(posting_id=p.id, is_relevant=True, **fields)
-    state: ScoutState = {
-        "request": HiringRequest(
-            raw_text="Data Analyst, Bangalore",
-            role="Data Analyst",
-            location="Bangalore",
-            country_code="in",
-            currency="INR",
-        ),
-        "plan": SearchPlan(
-            title_variants=["data analyst"], location="Bangalore", country_code="in", rationale="r"
-        ),
-        "postings": {p.id: p for p in postings},
-        "extractions": extractions,
-        "relevant_count": len(postings),
-        "raw_fetched_count": len(postings),
-        "market_size": 211,
-        "market_query": QUERY,
-        "warnings": ["An earlier warning."],
-        "models_used": ["anthropic:fast-model"],
-    }
-    state["metrics"] = build_metrics(state)[0]
-    return state
-
-
-def rules_for(state: ScoutState) -> DraftRules:
-    facts = build_facts(state["metrics"])
-    return DraftRules(
-        facts=facts,
-        allowed_numbers=allowed_values(f.text for f in facts.values()),
-        titles=("data analyst",),
-        skills=("SQL", "Power BI"),
-    )
-
-
-def draft(*statements: tuple[str, str], **fields: Any) -> BriefDraft:
-    insights = [InsightDraft(dimension="demand", statement=s, metric_key=k) for k, s in statements]
-    data: dict[str, Any] = {
-        "summary": "211 ads are listed on Adzuna. 50 were analysed.",
-        "insights": insights,
-        "suggested_title": "Data Analyst",
-        "lead_skills": [],
-        "outlook_reason": "50 postings were analysed.",
-    }
-    return BriefDraft(**(data | fields))
-
-
-GOOD = (
-    ("demand.market_total", "211 ads listed on Adzuna; 50 analysed."),
-    ("demand.relevant_count", "50 relevant postings were analysed."),
-    ("salary.disclosure", "Only 7 of 50 postings (14%) state a salary."),
-)
-
-
-def test_fixture_facts_skip_data_gaps_and_cite_the_api_total() -> None:
-    """Pay (7 of 50) and work mode (none stated) are under 30% coverage: no facts for them;
-    seniority (21 of 50 state a level) is over it, and senior holds 76% of those."""
+def test_thin_pay_and_skills_are_shown_at_low_confidence_with_their_caveat() -> None:
+    """7 salaries and 11 skill-listing postings of 50: over the floor, under 30% coverage."""
     facts = build_facts(fixture_state()["metrics"])
-    assert not any(key.startswith(("salary.median", "demand.work_mode")) for key in facts)
+    median = facts["salary.median"]
+    assert median.confidence.level == "Low"
+    assert median.confidence.reason.endswith("; directional: based on 7 of 50 postings")
+    sql = facts["skills.top[0]"]
+    assert sql.text == "SQL: in 4 of 11 postings that list skills (36%)"
+    assert (sql.confidence.level, sql.confidence.reason) == (
+        "Low", "11 postings list skills, top skill in 4 of 11; directional: based on 11 of 50 "
+        "postings",
+    )  # fmt: skip
+    assert "skills.top[3]" not in facts, "Excel and Tableau are each named once: anecdotes"
+
+
+def test_facts_below_the_floor_are_left_out_and_the_api_total_is_cited() -> None:
+    state = fixture_state()
+    facts = build_facts(state["metrics"])
+    assert not any(key.startswith("demand.work_mode") for key in facts)
+    assert "work mode not stated in 100% of postings (50 of 50); too few to report" in (
+        state["metrics"].data_gaps
+    )
     total = facts["demand.market_total"]
     assert (total.source, total.market_total, total.query) == ("api_count", 211, QUERY)
     assert total.text == "211 ads listed on Adzuna; 50 analysed"
-    assert len(total.evidence_ids) == 50
-    assert facts["salary.disclosure"].text == "7 of 50 postings (14%) state a salary"
     assert facts["demand.dominant_seniority"].text == (
         "senior level: 16 of 21 postings that state a level (76%)"
     )
-    assert facts["demand.dominant_seniority"].confidence.level == "Medium"
 
 
-def test_skill_facts_are_phrased_over_postings_that_list_skills() -> None:
+def test_every_fact_belongs_to_one_question_group() -> None:
+    groups = {key: fact.group for key, fact in build_facts(fixture_state()["metrics"]).items()}
+    assert groups["demand.unique_employers"] == groups["demand.top5_employer_share"] == "employers"
+    assert groups["salary.median"] != groups["salary.disclosure"]
+
+
+# ---------------------------------------------------------------------------
+# Ad tips
+# ---------------------------------------------------------------------------
+def test_ad_tips_fire_on_their_thresholds_and_cite_their_figures() -> None:
+    tips = ad_tips(fixture_state()["metrics"], "Data Analyst")
+    assert [(tip.key, tip.posting_count) for tip in tips] == [
+        ("tip.show_salary", 43), ("tip.state_work_mode", 50),
+        ("tip.level_in_title", 16), ("tip.post_soon", 33),
+    ]  # fmt: skip
+    assert tips[0].text == (
+        "Show the salary range in the ad: 86% of competing postings (43 of 50) don't, so a "
+        "stated range stands out."
+    )
+    assert "e.g. 'Senior Data Analyst': senior roles are 76%" in tips[2].text
+
+
+def test_no_tips_when_the_market_already_does_it() -> None:
     state = fixture_state()
-    for pid in list(state["extractions"])[:16]:
-        state["extractions"][pid] = PostingExtraction(
-            posting_id=pid, is_relevant=True, skills=["SQL"]
+    for pid, extraction in state["extractions"].items():
+        state["extractions"][pid] = extraction.model_copy(
+            update={"work_mode": "hybrid", "seniority": "any"}
         )
-    for pid in list(state["extractions"])[16:20]:
-        state["extractions"][pid] = PostingExtraction(
-            posting_id=pid, is_relevant=True, skills=["Excel"]
-        )
-    facts = build_facts(build_metrics(state)[0])
-    assert facts["skills.top[0]"].text == "SQL: in 16 of 20 postings that list skills (80%)"
-    assert facts["skills.listing_count"].text == "20 of 50 postings list skills"
+    keys = [tip.key for tip in ad_tips(build_metrics(state)[0], "Data Analyst")]
+    assert keys == ["tip.show_salary", "tip.post_soon"]
+
+
+# ---------------------------------------------------------------------------
+# Draft checks
+# ---------------------------------------------------------------------------
+GOOD = (
+    (["demand.market_total"], "211 ads listed on Adzuna; 50 analysed."),
+    (["salary.disclosure"], "Only 7 of 50 postings (14%) state a salary."),
+    (["demand.unique_employers", "demand.top5_employer_share"],
+     "44 employers posted the 50 ads and the top 5 hold only 11 of them (22%)."),
+)  # fmt: skip
+
+
+def draft(*insights: tuple[list[str], str], **fields: Any) -> BriefDraft:
+    tips = [
+        AdTipDraft(tip_key=t.key, text=t.text) for t in rules_for(fixture_state()).tips.values()
+    ]
+    data: dict[str, Any] = {
+        "summary": "211 ads are listed on Adzuna and 50 were analysed. Pay data is thin. "
+        "Show the salary in the ad.",
+        "insights": [
+            InsightDraft(dimension="demand", statement=s, metric_keys=k) for k, s in insights
+        ],
+        "suggested_title": "Data Analyst",
+        "lead_skills": ["SQL"],
+        "outlook_reason": "33 of 50 dated postings went up in the last 14 days.",
+        "ad_tips": tips,
+    }
+    return BriefDraft(**(data | fields))
 
 
 def test_a_grounded_draft_has_no_problems() -> None:
@@ -219,29 +190,61 @@ def test_a_grounded_draft_has_no_problems() -> None:
     [
         ({"summary": "211 ads are listed. Pay is ₹18 LPA."}, "summary uses figures that are not"),
         ({"summary": "211 ads are listed."}, "summary has 1 sentences"),
+        ({"summary": "211 ads are listed. The outlook score is high."}, "summary mentions the"),
         ({"outlook_reason": "Pay rose 12%."}, "outlook_reason uses figures"),
         ({"lead_skills": ["SQL", "Kubernetes"]}, "lead_skills ['Kubernetes'] are not top skills"),
         ({"suggested_title": "Data Scientist"}, "suggested_title must be one of: data analyst"),
+        ({"ad_tips": []}, "ad_tips must reword each AD TIPS entry once"),
     ],
 )
 def test_draft_checks_name_each_problem(change: dict[str, Any], problem: str) -> None:
     problems = draft_problems(draft(*GOOD, **change), rules_for(fixture_state()))
-    assert len(problems) == 1
+    assert len(problems) == 1, problems
     assert problems[0].startswith(problem)
 
 
-def test_insight_checks_unknown_key_duplicate_key_invented_and_missing_figures() -> None:
+def test_the_model_cannot_add_a_tip_or_invent_its_figure() -> None:
+    extra = [*draft(*GOOD).ad_tips, AdTipDraft(tip_key="tip.hire_fast", text="Hire in 97 days.")]
+    problems = draft_problems(draft(*GOOD, ad_tips=extra), rules_for(fixture_state()))
+    assert problems[0] == "ad_tips ['tip.hire_fast'] are not in AD TIPS; do not add tips."
+    assert "ad tip tip.hire_fast uses figures that are not in the metrics: '97'" in problems[1]
+
+
+def test_two_insights_on_one_question_are_rejected() -> None:
+    """Employer count and employer concentration answer one question: combine them."""
     bad = draft(
-        ("salary.median", "Median pay is 14.5 LPA."),  # a data gap: not on the sheet
-        ("demand.relevant_count", "50 relevant postings."),
-        ("demand.relevant_count", "Demand is strong."),
+        (["demand.market_total"], "211 ads listed on Adzuna; 50 analysed."),
+        (["demand.unique_employers"], "44 distinct employers across 50 postings."),
+        (["demand.top5_employer_share"], "The top 5 employers hold 11 of 50 postings (22%)."),
     )
     assert draft_problems(bad, rules_for(fixture_state())) == [
-        "metric_key 'demand.relevant_count' is used twice; give each insight its own metric.",
-        "Insight 1: metric_key 'salary.median' does not exist.",
-        "Insight 1 uses figures that are not in the metrics: '14.5 LPA'. Use only metric values.",
+        "Insights 2 and 3 all use 'employers' metrics; combine them into one insight that lists "
+        "every key it uses in metric_keys."
+    ]
+
+
+def test_insight_checks_unknown_keys_mixed_groups_invented_and_missing_figures() -> None:
+    bad = draft(
+        (["salary.p90"], "Pay is 99 LPA at the top."),
+        (["demand.market_total", "salary.disclosure"], "211 ads; 7 state pay."),
+        (["demand.relevant_count"], "Demand is strong."),
+    )
+    assert draft_problems(bad, rules_for(fixture_state())) == [
+        "Insight 1: metric_keys ['salary.p90'] do not exist.",
+        "Insight 1 uses figures that are not in the metrics: '99 LPA'. Use only metric values.",
+        "Insight 2 mixes metric groups ['pay_disclosure', 'volume']; use keys from one group.",
         "Insight 3 names no figure; state its number and posting count.",
     ]
+
+
+def test_a_combined_insight_carries_both_evidence_sets_and_the_weaker_confidence() -> None:
+    facts = build_facts(fixture_state()["metrics"])
+    combined = insight_from(
+        [facts["salary.median"], facts["salary.range"]], "Median pay is directional."
+    )
+    assert (combined.confidence, combined.posting_count) == ("Low", 7)
+    mixed = insight_from([facts["demand.market_total"], facts["demand.relevant_count"]], "x 1")
+    assert (mixed.source, mixed.market_total, mixed.posting_count) == ("api_count", 211, 50)
 
 
 def test_allowed_titles_add_the_most_common_posting_title() -> None:
@@ -251,126 +254,56 @@ def test_allowed_titles_add_the_most_common_posting_title() -> None:
     assert allowed_titles(["data analyst"], postings) == expected
 
 
-# ---------------------------------------------------------------------------
-# The node: success, retry with the error text, template fallback
-# ---------------------------------------------------------------------------
-def invented_then_valid(messages: list[BaseMessage]) -> dict[str, Any]:
-    reply = draft_from_prompt(messages)
-    reply["summary"] = "Median pay is ₹18 LPA. Demand is high."
-    return reply
-
-
-def test_write_brief_assembles_evidence_and_confidence_from_the_facts(
-    install_models: InstallModels,
-) -> None:
-    install_models([draft_from_prompt])
-    state = fixture_state()
-    update = write_brief(state)
-    brief = update["brief"]
-    assert update["models_used"] == ["anthropic:quality-model"]
-    facts = build_facts(state["metrics"])
-    for insight, key in zip(brief.insights, list(facts)[:3], strict=True):
-        assert insight.evidence_ids == facts[key].evidence_ids
-        assert insight.confidence == facts[key].confidence.level
-    assert brief.recommendations.salary_band is None, "pay is a data gap"
-    assert "pay not stated in 86% of postings (43 of 50)" in brief.run_notes.data_gaps
-    assert brief.run_notes.warnings == ["An earlier warning."]
-    assert brief.run_notes.models_used == ["anthropic:fast-model", "anthropic:quality-model"]
-
-
-def test_an_invented_figure_is_sent_back_and_corrected(install_models: InstallModels) -> None:
-    primary, _ = install_models([invented_then_valid, draft_from_prompt])
-    update = write_brief(fixture_state())
-    retry_prompt = str(primary.prompts[1][-1].content)
-    assert "summary uses figures that are not in the metrics: '₹18 LPA'" in retry_prompt
-    assert "₹18" not in update["brief"].summary
-    assert "warnings" not in update
-
-
-def test_both_models_failing_gives_a_template_brief_and_a_warning(
-    install_models: InstallModels,
-) -> None:
-    install_models([ConnectionError("down")], [ConnectionError("down")])
-    update = write_brief(fixture_state())
-    brief = update["brief"]
-    assert update["warnings"][0].startswith(
-        "Brief built from templates because the brief writer failed (No valid BriefDraft"
-    )
-    assert brief.run_notes.warnings[-1] == update["warnings"][0]
-    assert [i.statement for i in brief.insights] == [
-        "211 ads listed on Adzuna; 50 analysed.",
-        "Posted in the last 14 days: 33 of 50 dated postings (66%).",
-        "The top 5 employers hold 11 of 50 postings (22%).",
-        "Senior level: 16 of 21 postings that state a level (76%).",
-        "7 of 50 postings (14%) state a salary.",
-    ]
-    assert brief.summary == (
-        "50 relevant Data Analyst postings in Bangalore were analysed (211 ads listed on "
-        f"Adzuna). The hiring outlook is {brief.hiring_outlook.label} "
-        f"({score_text(brief.hiring_outlook.score or 0)} of 1)."
-    )
-    assert brief.hiring_outlook.reason.startswith("The strongest signal is freshness (66%)")
-
-
-def test_template_brief_passes_its_own_grounding() -> None:
-    """The fallback quotes the fact sheet and outlook verbatim, so it cannot invent a figure."""
-    state = fixture_state()
-    metrics = state["metrics"]
-    rules = rules_for(state)
-    context = BriefContext(
-        role="Data Analyst",
-        location="Bangalore",
-        generated_at=datetime(2026, 12, 1, tzinfo=UTC),
-        metrics=metrics,
-        rules=rules,
-        run_notes=run_notes(state, [], []),
-    )
-    brief = template_brief(context)
-    allowed = allowed_values([*(f.text for f in rules.facts.values()), *outlook_lines(metrics)])
-    texts = [brief.summary, brief.hiring_outlook.reason, *(i.statement for i in brief.insights)]
-    assert [figure for text in texts for figure in ungrounded_figures(text, allowed)] == []
-
-
 @pytest.mark.parametrize(("score", "shown"), [(0.595, "0.59"), (0.6, "0.60"), (0.3999, "0.39")])
 def test_score_is_truncated_so_it_never_crosses_a_cutoff(score: float, shown: str) -> None:
     assert score_text(score) == shown
 
 
-def test_suggested_title_keeps_the_drafts_title_case(install_models: InstallModels) -> None:
-    def title_case(messages: list[BaseMessage]) -> dict[str, Any]:
-        return draft_from_prompt(messages) | {"suggested_title": "Data  Analyst"}
-
-    install_models([title_case])
-    brief = write_brief(fixture_state())["brief"]
-    assert brief.recommendations.suggested_title == "Data Analyst"
-
-
-def test_prompt_names_the_only_tool_and_gives_both_examples() -> None:
-    """gpt-oss-120b (the fallback) once called a made-up 'write_brief' tool on a real run."""
-    from scout.prompts.write_brief import SYSTEM_PROMPT
-
-    assert "one call to the BriefDraft tool, the only tool available" in SYSTEM_PROMPT
-    assert "Example of an EXCELLENT insight" in SYSTEM_PROMPT
-    assert "Example of a BAD insight" in SYSTEM_PROMPT
-
-
-def test_prompt_contains_only_the_fact_sheet_figures() -> None:
-    """The model's sole source of numbers: every fact line, nothing from raw postings."""
-    from scout.prompts.write_brief import build_write_brief_messages
-
+def test_skill_facts_are_phrased_over_postings_that_list_skills() -> None:
     state = fixture_state()
-    facts = build_facts(state["metrics"])
-    messages = build_write_brief_messages(
-        state["request"], [], facts, outlook_lines(state["metrics"]), [], [], ["data analyst"]
-    )
-    prompt = str(messages[-1].content)
-    assert all(f"- {key}: {fact.text} [" in prompt for key, fact in facts.items())
-    assert "8000000042" not in prompt, "no posting ids or raw postings reach the model"
+    for i, pid in enumerate(list(state["extractions"])[:20]):
+        state["extractions"][pid] = PostingExtraction(
+            posting_id=pid, is_relevant=True, skills=["SQL" if i < 16 else "Excel"]
+        )
+    for pid in list(state["extractions"])[20:]:
+        state["extractions"][pid] = PostingExtraction(posting_id=pid, is_relevant=True)
+    facts = build_facts(build_metrics(state)[0])
+    assert facts["skills.top[0]"].text == "SQL: in 16 of 20 postings that list skills (80%)"
+    assert facts["skills.listing_count"].text == "20 of 50 postings list skills"
 
 
-def test_a_brief_from_the_fallback_model_says_so(install_models: InstallModels) -> None:
-    install_models([ConnectionError("504")], [draft_from_prompt])
-    update = write_brief(fixture_state())
-    note = "The brief was worded by the fallback model (openai:fallback-model): the primary failed."
-    assert update["warnings"] == [note]
-    assert update["brief"].run_notes.warnings[-1] == note
+def test_thin_pay_and_skill_facts_are_marked_directional_and_others_are_not() -> None:
+    facts = rules_for(fixture_state()).facts
+    directional = {key for key, fact in facts.items() if fact.directional}
+    assert {"salary.median", "salary.range", "skills.top[0]"} <= directional
+    assert not {"demand.market_total", "salary.disclosure"} & directional
+    assert facts["salary.median"].confidence.reason.count("directional") == 1
+
+
+SUMMARY = "211 ads are listed on Adzuna and 50 were analysed. {finding}. Show the salary."
+
+
+def test_a_directional_figure_in_the_summary_must_carry_its_caveat() -> None:
+    """A real draft wrote 'Median pay is around ₹14.5 LPA' with no hint it rests on 7 ads."""
+    rules = rules_for(fixture_state())
+    bare = SUMMARY.format(finding="Median pay is ₹14.5 LPA")
+    problems = draft_problems(draft(*GOOD, summary=bare), rules)
+    assert problems == [
+        "summary quotes ['₹14.5 LPA'], which come from too few postings; say so in the same "
+        "sentence, e.g. 'directional: based on 7 of 50 postings'."
+    ]
+    caveated = SUMMARY.format(finding="Median pay is ₹14.5 LPA, directional: 7 of 50 postings")
+    assert draft_problems(draft(*GOOD, summary=caveated), rules) == []
+
+
+def test_firm_figures_in_the_summary_need_no_caveat() -> None:
+    """50 is also a firm figure (postings analysed), so quoting it is never flagged."""
+    firm = SUMMARY.format(finding="Only 7 of 50 postings (14%) state a salary")
+    assert draft_problems(draft(*GOOD, summary=firm), rules_for(fixture_state())) == []
+
+
+def test_outlook_lines_say_which_way_each_signal_pushes() -> None:
+    lines = outlook_lines(fixture_state()["metrics"])
+    assert any(line.startswith("- employer_spread (22%; makes hiring harder)") for line in lines)
+    assert any(line.startswith("- market_size (211 ads; neutral)") for line in lines)
+    assert any(line.startswith("- pay_spread (not scored)") for line in lines)

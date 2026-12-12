@@ -18,8 +18,10 @@ Demand is broad: 211 ads are listed on Adzuna and 5 were analysed. The middle ha
 ## Recommendations
 
 - **Title to advertise:** Data Analyst
-- **Salary band (annual):** median ₹14.5 LPA (₹14,50,000); middle half ₹11 LPA (₹11,00,000) to ₹15.5 LPA (₹15,50,000); from 3 stated salaries (60% of postings state pay)
-- **Lead skills:** SQL, Power BI
+- **Salary band (annual):** median ₹14.5 LPA (₹14,50,000); middle half ₹11 LPA (₹11,00,000) to ₹15.5 LPA (₹15,50,000); from 3 stated salaries (60% of postings state pay). _Low confidence: 3 salaries; directional: based on 3 of 5 postings_
+- **Lead skills:** SQL, Power BI. _Low confidence: 4 postings list skills, top skill in 3 of 4_
+- **Job ad tips:**
+  - Show the salary range: 40% of competing postings (2 of 5) don't. _(2 postings)_
 
 ## Insights
 
@@ -44,7 +46,7 @@ Demand is broad: 211 ads are listed on Adzuna and 5 were analysed. The middle ha
 
 ## Run notes
 
-**Postings:** 6 fetched, 5 after removing duplicates, 5 with a matching title, 5 analysed as this role; 0 broadening step(s).
+**Postings:** 6 fetched, 5 after removing duplicates, 5 with a matching title, 5 analysed as this role; 0 broadening step(s). Extractions read from cache: 5.
 
 **Data gaps (too few postings to report):**
 - work mode not stated in 96% of postings (48 of 50)

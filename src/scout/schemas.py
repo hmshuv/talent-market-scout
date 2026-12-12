@@ -383,11 +383,32 @@ class SalaryBand(BaseModel):
     disclosure_rate: float = Field(
         ge=0, le=1, description="Share of analysed postings disclosing pay."
     )
+    confidence: Confidence = "Low"
+    confidence_reason: str = Field("", description="e.g. 'directional: based on 7 of 50 postings'.")
 
     @model_validator(mode="after")
     def ordered(self) -> SalaryBand:
         if not (self.p25 <= self.median <= self.p75):
             raise ValueError("Expected p25 <= median <= p75.")
+        return self
+
+
+class AdTip(BaseModel):
+    """Advice for the client's job ad, triggered by a fixed rule in code and citing its figure.
+
+    Why: Joveo optimises job ads, so the brief ends in actions. The rule (scout.brief.ad_tips)
+    decides that a tip applies and which postings back it; the model may only reword it.
+    """
+
+    key: str = Field(description="The rule that produced it, e.g. 'tip.show_salary'.")
+    text: str
+    posting_count: int = Field(ge=0)
+    evidence_ids: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def count_matches_evidence(self) -> AdTip:
+        if self.posting_count != len(set(self.evidence_ids)):
+            raise ValueError("posting_count must equal the number of distinct evidence_ids.")
         return self
 
 
@@ -399,6 +420,9 @@ class Recommendations(BaseModel):
     lead_skills: list[str] = Field(
         default_factory=list, max_length=8, description="Empty when postings list too few skills."
     )
+    lead_skills_confidence: Confidence | None = None
+    lead_skills_reason: str = ""
+    ad_tips: list[AdTip] = Field(default_factory=list)
 
 
 OUTLOOK_CAVEAT = (
@@ -431,6 +455,9 @@ class RunNotes(BaseModel):
     postings_after_dedupe: int = 0
     postings_relevant_by_title: int = 0
     postings_analysed: int = Field(0, description="Postings the model judged to be this role.")
+    extraction_cache_hits: int = Field(
+        0, ge=0, description="Postings whose extraction came from the cache (no LLM call)."
+    )
     market_total: int | None = Field(None, description="Adzuna's own count for the main title.")
     data_gaps: list[str] = Field(
         default_factory=list, description="Metrics left out because too few postings had data."
@@ -468,15 +495,23 @@ class MarketBrief(BaseModel):
 # LLM-facing drafts (prose only; code fills the rest)
 # ---------------------------------------------------------------------------
 class InsightDraft(BaseModel):
-    """LLM writes the sentence and names which computed metric it rests on."""
+    """LLM writes the sentence and names which computed metrics it rests on."""
 
     dimension: Dimension
     statement: str
-    metric_key: str = Field(
-        description=(
-            "Key from the provided metrics dict this insight is based on, e.g. 'salary.median'."
-        )
+    metric_keys: list[str] = Field(
+        min_length=1,
+        max_length=4,
+        description="Keys from METRICS this sentence uses, all from one group, e.g. "
+        "['salary.median', 'salary.range'].",
     )
+
+
+class AdTipDraft(BaseModel):
+    """The model's wording of one tip from AD TIPS; it cannot add tips."""
+
+    tip_key: str
+    text: str
 
 
 class BriefDraft(BaseModel):
@@ -489,6 +524,9 @@ class BriefDraft(BaseModel):
         default_factory=list, max_length=8, description="From the computed top skills only."
     )
     outlook_reason: str = Field(description="One line explaining the given outlook label.")
+    ad_tips: list[AdTipDraft] = Field(
+        default_factory=list, description="Every tip from AD TIPS, reworded; no new ones."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -602,12 +640,19 @@ class OutlookMetrics(BaseModel):
 
 
 class Coverage(BaseModel):
-    """How many analysed postings carry data for a metric; below 30% it is a data gap."""
+    """How many analysed postings carry data for a metric.
+
+    Show, but demote: a metric at or above its floor is reported; under 30% coverage it is
+    capped at Low confidence and carries a 'directional' caveat; below the floor it is a
+    data gap in the run notes.
+    """
 
     with_data: int = Field(ge=0)
     base: int = Field(ge=0)
     share: float = Field(ge=0, le=1)
-    eligible: bool = Field(description="True if the metric may produce an insight.")
+    eligible: bool = Field(description="True if the metric may be reported (floor met).")
+    demoted: bool = Field(False, description="Reported, but capped at Low: under 30% coverage.")
+    caveat: str | None = Field(None, description="e.g. 'directional: based on 7 of 50 postings'.")
     gap_note: str | None = Field(None, description="Run-notes line when not eligible.")
 
 

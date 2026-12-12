@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from scout.schemas import (
     MAX_CLARIFY_QUESTIONS,
     MAX_TITLE_VARIANTS,
+    AdTip,
     BatchExtraction,
     BriefDraft,
     ClarityAssessment,
@@ -94,7 +95,7 @@ def make_brief(**overrides: Any) -> MarketBrief:
 
 
 def make_draft(**overrides: Any) -> BriefDraft:
-    insight = InsightDraft(dimension="demand", statement="x", metric_key="demand.count")
+    insight = InsightDraft(dimension="demand", statement="x", metric_keys=["demand.count"])
     data: dict[str, Any] = {
         "summary": "Demand is strong.",
         "insights": [insight] * 3,
@@ -440,7 +441,7 @@ def test_brief_draft_valid() -> None:
 
 @pytest.mark.parametrize("n", [2, 9])
 def test_brief_draft_insights_must_be_3_to_8(n: int) -> None:
-    insight = InsightDraft(dimension="skills", statement="x", metric_key="skills.top")
+    insight = InsightDraft(dimension="skills", statement="x", metric_keys=["skills.top"])
     with pytest.raises(ValidationError, match="insights"):
         make_draft(insights=[insight] * n)
 
@@ -487,7 +488,7 @@ def test_every_outlook_carries_the_supply_caveat() -> None:
 
 def test_insight_draft_dimension_must_be_known() -> None:
     with pytest.raises(ValidationError, match="dimension"):
-        InsightDraft(dimension="culture", statement="x", metric_key="k")
+        InsightDraft(dimension="culture", statement="x", metric_keys=["k"])
 
 
 # ---------------------------------------------------------------------------
@@ -606,3 +607,14 @@ def test_without_context_nothing_is_verified_or_dropped() -> None:
 def test_items_without_salary_produce_no_warnings() -> None:
     item, warnings = verify(extraction())
     assert (item.salary_quote, warnings) == (None, [])
+
+
+def test_ad_tip_count_must_match_its_evidence() -> None:
+    with pytest.raises(ValidationError, match="posting_count"):
+        AdTip(key="tip.show_salary", text="x", posting_count=3, evidence_ids=["a", "b"])
+
+
+@pytest.mark.parametrize("keys", [[], ["a", "b", "c", "d", "e"]])
+def test_insight_draft_cites_one_to_four_metric_keys(keys: list[str]) -> None:
+    with pytest.raises(ValidationError, match="metric_keys"):
+        InsightDraft(dimension="demand", statement="x", metric_keys=keys)

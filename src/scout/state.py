@@ -93,6 +93,10 @@ class ScoutState(TypedDict, total=False):
     irrelevant_ids: list[str]
     """Analysed postings the LLM judged to be a different role. Written by merge, for notes."""
 
+    extraction_cache_hits: Annotated[int, operator.add]
+    """Postings whose extraction was read from the cache instead of an LLM call. Summed across
+    analyse_batch branches; shown in run notes so a reader knows a rerun cost nothing."""
+
     dropped_skills: Annotated[list[DroppedSkill], operator.add]
     """Extracted skills their posting's text does not name. Written by analyse_batch (from
     verify_extraction); merge turns them into ONE run-level warning, not one per posting."""

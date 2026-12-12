@@ -61,6 +61,11 @@ def _outlook(outlook: HiringOutlook) -> list[str]:
     ]
 
 
+def _confidence(level: str, reason: str) -> str:
+    """'Low confidence: directional: based on 7 of 50 postings' (the caveat, in italics)."""
+    return f"_{level} confidence: {reason}_" if reason else f"_{level} confidence_"
+
+
 def _pay_line(recommendations: Recommendations, notes: RunNotes) -> str:
     band = recommendations.salary_band
     if band is None:
@@ -69,20 +74,31 @@ def _pay_line(recommendations: Recommendations, notes: RunNotes) -> str:
     low, mid, high = (format_money(v, band.currency) for v in (band.p25, band.median, band.p75))
     return (
         f"median {mid}; middle half {low} to {high}; from {band.sample_size} stated "
-        f"salaries ({percent(band.disclosure_rate)} of postings state pay)"
+        f"salaries ({percent(band.disclosure_rate)} of postings state pay). "
+        f"{_confidence(band.confidence, band.confidence_reason)}"
     )
+
+
+def _skills_line(recs: Recommendations) -> str:
+    if not recs.lead_skills:
+        return "Not reported: too few postings list skills. See run notes."
+    skills = ", ".join(recs.lead_skills)
+    if recs.lead_skills_confidence is None:
+        return skills
+    return f"{skills}. {_confidence(recs.lead_skills_confidence, recs.lead_skills_reason)}"
 
 
 def _recommendations(brief: MarketBrief) -> list[str]:
     recs = brief.recommendations
-    skills = ", ".join(recs.lead_skills) or "Not reported: too few postings list skills."
+    tips = [f"  - {tip.text} _({tip.posting_count} postings)_" for tip in recs.ad_tips]
     return [
         "",
         "## Recommendations",
         "",
         f"- **Title to advertise:** {recs.suggested_title}",
         f"- **Salary band (annual):** {_pay_line(recs, brief.run_notes)}",
-        f"- **Lead skills:** {skills}",
+        f"- **Lead skills:** {_skills_line(recs)}",
+        *(["- **Job ad tips:**", *tips] if tips else []),
     ]
 
 
@@ -142,7 +158,8 @@ def _run_notes(notes: RunNotes) -> list[str]:
         f"{notes.postings_fetched} fetched, {notes.postings_after_dedupe} after removing "
         f"duplicates, {notes.postings_relevant_by_title} with a matching title, "
         f"{notes.postings_analysed} analysed as this role; "
-        f"{notes.broaden_attempts} broadening step(s)."
+        f"{notes.broaden_attempts} broadening step(s). "
+        f"Extractions read from cache: {notes.extraction_cache_hits}."
     )
     questions = [f"{qa.question} — {qa.answer}" for qa in notes.questions_asked]
     return [

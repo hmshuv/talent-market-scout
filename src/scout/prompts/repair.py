@@ -7,8 +7,8 @@ Rules: answer the original request again in full, fix what the errors name, repl
 through the schema, no commentary.
 Output: the same structured output the original call asked for.
 
-Why a plain user turn: the failed reply is a tool call, and re-sending a tool call without a
-tool result is rejected by some providers, so the error is described in words instead.
+Why a plain user turn: the failed reply may be a tool call, and re-sending a tool call
+without a tool result is rejected by some providers, so the error is described in words instead.
 """
 
 from __future__ import annotations

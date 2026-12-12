@@ -47,6 +47,12 @@ LLM_SDK_MAX_RETRIES = 2
 """Transport retries inside the provider SDK (429, 5xx, dropped connections, with backoff).
 structured_call adds the validation retry and the fallback model on top of these."""
 
+QUALITY_PRIMARY_TIMEOUT_S = 50.0
+"""write_brief's primary call, with no SDK retries: a hung or 504ing Flash hands over to the
+fallback within about a minute instead of 3 x 120s. google-genai sends this as the server
+deadline, so Flash answers 504 at ~51s (two replay runs, 12 Dec 2026); the fallback then wrote
+a valid brief in 8s, one repair retry included."""
+
 _KEY_FIELD_PROVIDER: dict[str, Provider] = {
     "anthropic_api_key": "anthropic",
     "openai_api_key": "openai",
@@ -343,11 +349,12 @@ def get_llm(purpose: Purpose, role: Role = "primary") -> BaseChatModel:
         raise ConfigError(
             ["No fallback model configured: set FALLBACK_PROVIDER and FALLBACK_MODEL"]
         )
+    quick = purpose == "quality" and role == "primary"  # the fallback is its retry
     kwargs: dict[str, Any] = {
         "model": spec.model,
         "api_key": settings.api_key_for(spec.provider),
-        "timeout": LLM_TIMEOUT_S,
-        "max_retries": LLM_SDK_MAX_RETRIES,
+        "timeout": QUALITY_PRIMARY_TIMEOUT_S if quick else LLM_TIMEOUT_S,
+        "max_retries": 0 if quick else LLM_SDK_MAX_RETRIES,
     }
     kwargs |= _low_reasoning_kwargs(spec)
     return _chat_model_class(spec.provider)(**kwargs)

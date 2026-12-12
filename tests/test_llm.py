@@ -5,19 +5,25 @@ LLMs are ScriptedChatModel fakes (see tests/fakes.py); nothing touches the netwo
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from collections.abc import Sequence
 from typing import Any
 
+import httpx
 import pytest
+import respx
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
-from pydantic import BaseModel
+from langchain_groq import ChatGroq
+from pydantic import BaseModel, SecretStr
 
 from scout.config import ConfigError
 from scout.llm import (
     CallPacer,
+    InvalidOutputError,
     StructuredCallError,
+    _invoke_structured,
     batched_structured_call,
     estimate_tokens,
     split_to_fit,
@@ -107,6 +113,27 @@ def test_two_invalid_replies_fall_back_with_the_original_prompt(
     assert (result.is_clear, model) == (True, FALLBACK)
     assert len(primary.prompts) == 2
     assert fallback.prompts == [PROMPT]
+
+
+def test_invalid_fallback_reply_is_repaired_once_with_its_error(
+    install_models: InstallModels,
+) -> None:
+    """A real run lost the fallback's good brief to one broken rule; one retry fixes it."""
+    bad = INVALID_REPLIES["validator rejects"]
+    _, fallback = install_models([RuntimeError("Error code: 429")], [bad, VALID])
+    result, model = structured_call(ClarityAssessment, PROMPT, purpose="quality")
+    assert (result.is_clear, model) == (True, FALLBACK)
+    assert fallback.prompts[0] == PROMPT
+    assert "at least one question" in str(fallback.prompts[1][-1].content)
+
+
+def test_four_invalid_replies_raise_with_every_failure(install_models: InstallModels) -> None:
+    bad = INVALID_REPLIES["wrong type"]
+    install_models([bad, bad], [bad, bad])
+    with pytest.raises(StructuredCallError) as info:
+        structured_call(ClarityAssessment, PROMPT, purpose="quality")
+    labels = [f.split(":")[0] for f in info.value.failures]
+    assert labels == ["anthropic", "anthropic", "openai", "openai"]
 
 
 @pytest.mark.parametrize(
@@ -380,3 +407,47 @@ def test_purpose_selects_the_primary_model(
     )
     _, model = structured_call(ClarityAssessment, PROMPT, purpose="fast")
     assert (asked, model) == ([("fast", "primary")], FAST)
+
+
+# ---------------------------------------------------------------------------
+# Groq: JSON-schema output instead of a tool call
+# ---------------------------------------------------------------------------
+
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+
+def _groq_reply(content: str) -> dict[str, Any]:
+    message = {"role": "assistant", "content": content}
+    return {
+        "id": "chatcmpl-1",
+        "object": "chat.completion",
+        "created": 0,
+        "model": "openai/gpt-oss-120b",
+        "choices": [{"index": 0, "message": message, "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+    }
+
+
+@respx.mock
+def test_groq_is_asked_for_a_json_schema_not_a_tool_call() -> None:
+    """gpt-oss-120b invented a 'write_brief' tool on real runs; with no tools bound it can't."""
+    route = respx.post(GROQ_URL).mock(
+        return_value=httpx.Response(200, json=_groq_reply(json.dumps(VALID)))
+    )
+    llm = ChatGroq(model="openai/gpt-oss-120b", api_key=SecretStr("test"), max_retries=0)
+    result = _invoke_structured(llm, ClarityAssessment, PROMPT, check=None)
+    body = json.loads(route.calls.last.request.content)
+    assert result.is_clear is True
+    assert "tools" not in body
+    assert body["response_format"]["type"] == "json_schema"
+    assert body["response_format"]["json_schema"]["name"] == "ClarityAssessment"
+
+
+@respx.mock
+def test_groq_json_that_breaks_the_schema_is_invalid_output() -> None:
+    respx.post(GROQ_URL).mock(
+        return_value=httpx.Response(200, json=_groq_reply('{"is_clear": "maybe"}'))
+    )
+    llm = ChatGroq(model="openai/gpt-oss-120b", api_key=SecretStr("test"), max_retries=0)
+    with pytest.raises(InvalidOutputError):
+        _invoke_structured(llm, ClarityAssessment, PROMPT, check=None)

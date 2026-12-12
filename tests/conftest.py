@@ -11,7 +11,7 @@ import pytest
 
 from scout import config, llm
 from scout.nodes import fetch
-from scout.tools import adzuna
+from scout.tools import adzuna, extraction_cache
 from tests.fakes import FakeSearch, InstallModels, InstallSearch, Reply, ScriptedChatModel
 
 # Tracing variables are scrubbed too: a developer's global LANGSMITH_TRACING=true must not
@@ -57,6 +57,7 @@ def isolated_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator
             config.get_llm,
             llm.get_pacer,
             adzuna.get_adzuna_client,
+            extraction_cache.get_extraction_cache,
         )
         for cached in caches:
             cached.cache_clear()

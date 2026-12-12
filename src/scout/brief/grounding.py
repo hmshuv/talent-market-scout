@@ -70,7 +70,8 @@ def allowed_values(texts: Iterable[str]) -> set[Figure]:
     return values
 
 
-def _matches(figure: Figure, allowed: set[Figure]) -> bool:
+def matches(figure: Figure, allowed: set[Figure]) -> bool:
+    """True if an allowed figure of the same kind is within tolerance."""
     kind, value = figure
     return any(
         kind == other_kind
@@ -81,4 +82,4 @@ def _matches(figure: Figure, allowed: set[Figure]) -> bool:
 
 def ungrounded_figures(text: str, allowed: set[Figure]) -> list[str]:
     """Figures in the text that match no allowed figure, as written."""
-    return [shown for shown, figure in figure_values(text) if not _matches(figure, allowed)]
+    return [shown for shown, figure in figure_values(text) if not matches(figure, allowed)]

@@ -118,26 +118,32 @@ def extract_all(**fields: Any) -> Callable[[list[BaseMessage]], dict[str, Any]]:
     return reply
 
 
-METRIC_LINE = re.compile(r"^- (\S+): (.+?) \[confidence", re.MULTILINE)
+METRIC_LINE = re.compile(r"^- (\S+) \[(\w+)\]: (.+?) \[confidence", re.MULTILINE)
+TIP_LINE = re.compile(r"^- (tip\.\w+): (.+)$", re.MULTILINE)
 ALLOWED_TITLE = re.compile(r"ALLOWED TITLES\n- (.+)")
 
 
 def draft_from_prompt(messages: list[BaseMessage]) -> dict[str, Any]:
-    """A valid BriefDraft for whatever fact sheet the write_brief prompt contains: the first
-    three facts, each worded as its own display text, so every figure is grounded."""
+    """A valid BriefDraft for whatever the write_brief prompt contains: the first fact of the
+    first three metric groups, worded as its display text, and every ad tip as given, so
+    every figure is grounded and no group is repeated."""
     text = next(str(m.content) for m in messages if "METRICS (metric_key" in str(m.content))
-    facts = METRIC_LINE.findall(text)[:3]
-    title = ALLOWED_TITLE.search(text)
+    first_per_group: dict[str, tuple[str, str]] = {}
+    for key, group, shown in METRIC_LINE.findall(text):
+        first_per_group.setdefault(group, (key, shown))
     insights = [
-        {"dimension": "demand", "statement": f"{shown[:1].upper()}{shown[1:]}.", "metric_key": key}
-        for key, shown in facts
-    ]
+        {"dimension": "demand", "statement": f"{shown[:1].upper()}{shown[1:]}.",
+         "metric_keys": [key]}
+        for key, shown in list(first_per_group.values())[:3]
+    ]  # fmt: skip
+    title = ALLOWED_TITLE.search(text)
     return {
         "summary": f"{insights[0]['statement']} Details follow.",
         "insights": insights,
         "suggested_title": title[1] if title else "",
         "lead_skills": [],
         "outlook_reason": insights[0]["statement"],
+        "ad_tips": [{"tip_key": key, "text": tip} for key, tip in TIP_LINE.findall(text)],
     }
 
 

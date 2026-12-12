@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from scout.analysis.coverage import coverage, metric_coverage
+from scout.analysis.coverage import cap, coverage, metric_coverage
 from scout.analysis.demand import demand_metrics, dominant_seniority
 from scout.analysis.salary import pay_metrics, pay_sample, remove_outliers
 from scout.analysis.scoring import (
@@ -24,7 +24,7 @@ from scout.analysis.scoring import (
     skills_confidence,
 )
 from scout.analysis.skill_stats import cluster_keys, skill_metrics
-from scout.schemas import PayMetrics, Posting, PostingExtraction
+from scout.schemas import MetricConfidence, PayMetrics, Posting, PostingExtraction
 from scout.tools.adzuna import parse_postings
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
@@ -350,13 +350,40 @@ def test_dominant_seniority_threshold(counts: dict[str, int], expected: str | No
     assert (top.label if top else None) == expected
 
 
-def test_coverage_below_30_percent_is_a_data_gap_with_a_run_note() -> None:
+def test_below_the_floor_is_a_data_gap_with_a_run_note() -> None:
     gap = coverage("work_mode", 2, 50)
-    assert not gap.eligible
-    assert gap.gap_note == "work mode not stated in 96% of postings (48 of 50)"
-    enough = coverage("pay", 15, 50)  # exactly 30%
-    assert (enough.eligible, enough.gap_note) == (True, None)
+    assert (gap.eligible, gap.caveat) == (False, None)
+    assert gap.gap_note == "work mode not stated in 96% of postings (48 of 50); too few to report"
+    assert not coverage("pay", 4, 10).eligible, "40% coverage, but only 4 salaries"
     assert coverage("skills", 0, 0).gap_note is None  # nothing analysed: no gap to report
+
+
+def test_under_30_percent_is_shown_but_demoted_with_its_caveat() -> None:
+    """Bangalore's pay: 7 salaries of 50 postings is reported, but only as directional."""
+    shown = coverage("pay", 7, 50)
+    assert (shown.eligible, shown.demoted, shown.gap_note) == (True, True, None)
+    assert shown.caveat == "directional: based on 7 of 50 postings"
+    full = coverage("pay", 15, 50)  # exactly 30%
+    assert (full.eligible, full.demoted, full.caveat) == (True, False, None)
+
+
+def test_demoted_coverage_caps_confidence_at_low() -> None:
+    high = MetricConfidence(level="High", reason="40 salaries")
+    capped = cap(high, coverage("pay", 40, 200))
+    assert (capped.level, capped.reason) == (
+        "Low", "40 salaries; directional: based on 40 of 200 postings",
+    )  # fmt: skip
+    assert cap(high, coverage("pay", 40, 100)) == high
+
+
+def test_skills_need_a_skill_named_in_three_postings() -> None:
+    """Six postings list skills, but no skill appears in more than two: nothing common."""
+    extractions = {f"p{i}": ex(f"p{i}", skills=[f"tool{i // 2}"]) for i in range(6)}
+    postings = {pid: posting(pid) for pid in extractions}
+    demand = demand_metrics(postings, extractions)
+    pay, _ = pay_metrics(postings, extractions, "INR")
+    skills = metric_coverage(demand, pay, skill_metrics(extractions))["skills"]
+    assert (skills.with_data, skills.eligible) == (6, False)
 
 
 def test_metric_coverage_counts_stated_values_only() -> None:
@@ -373,3 +400,9 @@ def test_metric_coverage_counts_stated_values_only() -> None:
         "pay": 0, "skills": 5, "seniority": 2, "work_mode": 0, "posting_age": 10, "employer": 9,
     }  # fmt: skip
     assert [key for key, c in result.items() if not c.eligible] == ["pay", "seniority", "work_mode"]
+
+
+def test_capping_twice_does_not_repeat_the_caveat() -> None:
+    thin = coverage("pay", 7, 50)
+    once = cap(MetricConfidence(level="Medium", reason="7 salaries"), thin)
+    assert cap(once, thin) == once

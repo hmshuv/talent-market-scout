@@ -117,8 +117,22 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 - Batch size for analysis: 50 postings per LLM call; fan out with Send when > 50.
 - Skills: shares and confidence are over postings that list any skill ("in 4 of 12 postings that
   list skills"); the level is capped by the top skill's own count (4 → Low).
-- Coverage: a metric yields an insight only if >= 30% of analysed postings have data for it; else
-  it is a run-notes data gap ("work mode not stated in 96% of postings (48 of 50)").
+- Coverage, show but demote (analysis/coverage.py): a metric is reported once it clears a floor:
+  pay >= 5 stated salaries; skills >= 5 skill-listing postings AND a top skill in >= 3; any other
+  metric >= 5 postings with data. Below the floor it is a run-notes data gap ("work mode not
+  stated in 96% of postings (48 of 50)"). Reported with under 30% coverage, it is capped at Low,
+  marked directional and carries its caveat ("directional: based on 7 of 50 postings"), in the
+  insights and the summary alike. Why: a thin band beats no band if it says how thin it is.
+- Skills the brief may name: top 8, each in >= 2 postings (one mention is noise, not a signal).
+- Metric groups: each fact belongs to one question (volume, freshness, employers, seniority,
+  work_mode, pay_disclosure, pay_level, skills). At most one insight per group, and one insight
+  may not mix groups; two figures on one question go in one combined insight.
+- Ad tips (brief/ad_tips.py), fired by code, each citing its figure and postings: show salary if
+  disclosure < 40%; state work mode if > 70% don't; put the level in the title if one level is
+  >= 60% of postings stating a level; post soon and refresh weekly if > 50% are under 14 days
+  old. The model may reword tips, never add, merge or drop them.
+- Summary: 3 sentences (size and pace; the key pay or skills finding with its caveat; what to
+  do). No internal score in it: the label is client-facing, the score is not.
 - Seniority context: a level held by >= 60% of the postings that state a level is exposed as a metric.
 - API totals: Adzuna's count is an Insight with source="api_count", market_total and the query
   cited; posting_count/evidence_ids are the analysed sample ("211 ads listed on Adzuna; 50 analysed").
@@ -159,6 +173,14 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
 - Intake: Flash took 22-74s per turn and Flash-Lite 1.2-10s, with identical decisions on 4 tricky
   inputs (clear request, ambiguous "Cambridge", remote/senior qualifiers, unsupported country).
 - write_brief is one client-facing call per run, so Flash's slower, better prose is worth it there.
+  Its primary call has a 50s deadline and no SDK retries (QUALITY_PRIMARY_TIMEOUT_S), so a hung
+  or 504ing Flash reaches the fallback within a minute. Every model, fallback included, gets one
+  repair retry with the validator's problems when its draft breaks a rule.
+- Groq is asked for JSON-schema output, not a tool call: gpt-oss-120b invented a 'write_brief'
+  tool on real runs, which Groq rejects with a 400.
+- Extractions are cached in `.cache/extractions.sqlite`, keyed by (posting id, prompt version,
+  model); the version hashes the prompt, schema, role and location. A rerun on the same postings
+  makes 0 extraction calls and gives identical figures; run notes count the cache hits.
 
 ## Coding conventions
 - Nodes are plain functions `def node(state: ScoutState) -> dict` returning only changed keys.

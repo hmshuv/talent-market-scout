@@ -22,6 +22,7 @@ from scout import config
 from scout.config import (
     LLM_SDK_MAX_RETRIES,
     LLM_TIMEOUT_S,
+    QUALITY_PRIMARY_TIMEOUT_S,
     ConfigError,
     get_adzuna_settings,
     get_llm,
@@ -283,7 +284,8 @@ def test_get_llm_builds_the_configured_provider(
     valid_env: dict[str, str], provider: str, key_var: str, cls: type[Any], key_attr: str
 ) -> None:
     os.environ |= {"LLM_PROVIDER": provider, "QUALITY_MODEL": "m-1", key_var: "secret-1"}
-    llm = get_llm("quality")
+    os.environ["FAST_MODEL"] = "m-1"
+    llm = get_llm("fast")
     assert type(llm) is cls
     assert getattr(llm, "model", None) == "m-1" or getattr(llm, "model_name", None) == "m-1"
     assert getattr(llm, key_attr).get_secret_value() == "secret-1"
@@ -304,7 +306,11 @@ def test_get_llm_sets_request_timeout(
 ) -> None:
     provider, key_var = next((p, k) for p, k, c, _ in PROVIDER_CASES if c is cls)
     os.environ |= {"LLM_PROVIDER": provider, key_var: "secret"}
-    assert getattr(get_llm("quality"), timeout_attr) == LLM_TIMEOUT_S
+    assert getattr(get_llm("fast"), timeout_attr) == LLM_TIMEOUT_S
+    get_llm.cache_clear()
+    quality = get_llm("quality")
+    assert getattr(quality, timeout_attr) == QUALITY_PRIMARY_TIMEOUT_S
+    assert quality.max_retries == 0, "the fallback model is the retry"  # type: ignore[attr-defined]
 
 
 def test_get_llm_builds_fallback(valid_env: dict[str, str]) -> None:

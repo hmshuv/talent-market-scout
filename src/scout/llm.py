@@ -150,6 +150,11 @@ class _Attempts:
     last_error: Exception | None = None
 
 
+JSON_SCHEMA_LLM_TYPES = frozenset({"groq-chat"})
+"""Providers asked for JSON-schema output instead of a tool call. Groq's gpt-oss-120b invents
+tool names (it called 'write_brief' while only 'BriefDraft' was bound, and Groq rejects that
+with a 400); a response_format schema has no tool name to get wrong."""
+
 Check = Callable[[Any], list[str]]
 """Rules a schema cannot express (they need run data, e.g. 'every figure is on the fact
 sheet'): returns the problems found, empty if the output is acceptable."""
@@ -160,14 +165,17 @@ def _invoke_structured(
 ) -> SchemaT:
     """One structured-output call. Raises InvalidOutputError if the reply does not validate
     against the schema or breaks a rule of ``check``."""
-    runnable = llm.with_structured_output(schema, include_raw=True)
+    if llm._llm_type in JSON_SCHEMA_LLM_TYPES:
+        runnable = llm.with_structured_output(schema, method="json_schema", include_raw=True)
+    else:
+        runnable = llm.with_structured_output(schema, include_raw=True)
     output = cast(dict[str, Any], runnable.invoke(messages))
     parsing_error = output["parsing_error"]
     if parsing_error is not None:
         raise InvalidOutputError(str(parsing_error)) from parsing_error
     parsed = output["parsed"]
     if not isinstance(parsed, schema):
-        raise InvalidOutputError(f"The reply did not call the {schema.__name__} tool.")
+        raise InvalidOutputError(f"The reply was not a {schema.__name__}.")
     problems = check(parsed) if check is not None else []
     if problems:
         raise InvalidOutputError("\n".join(f"- {problem}" for problem in problems))
@@ -204,23 +212,24 @@ def _attempt(
         return None
 
 
-def _primary_with_repair(
+def _with_repair(
     purpose: Purpose,
+    role: Role,
+    label: str,
     schema: type[SchemaT],
     messages: list[BaseMessage],
     attempts: _Attempts,
     check: Check | None = None,
 ) -> SchemaT | None:
-    """Primary once; if it replied with invalid output, once more with the error appended.
+    """One model once; if it replied with invalid output, once more with the error appended.
 
     Only invalid output earns the retry: feeding the error back lets the model correct itself,
     while an API failure was already retried by the SDK and repeating it would not help.
     """
-    label = get_settings().primary_for(purpose).label
-    result = _attempt(purpose, "primary", label, schema, messages, attempts, check)
+    result = _attempt(purpose, role, label, schema, messages, attempts, check)
     if result is None and isinstance(attempts.last_error, InvalidOutputError):
         repair = build_repair_message(schema.__name__, str(attempts.last_error))
-        result = _attempt(purpose, "primary", label, schema, [*messages, repair], attempts, check)
+        result = _attempt(purpose, role, label, schema, [*messages, repair], attempts, check)
     return result
 
 
@@ -236,22 +245,21 @@ def structured_call(
 ) -> tuple[SchemaT, str]:
     """Return a validated ``model_cls`` instance and the label of the model that produced it.
 
-    Attempts: the primary; the primary again with the validation error (invalid output only);
-    the fallback with the original messages, if configured. ``check`` adds run-specific rules
-    that count as invalid output, so a broken rule earns the same retry with its error text.
-    Raises StructuredCallError only when every attempt has failed.
+    Attempts: the primary, then the fallback (if configured) with the original messages; each
+    gets one repair retry with the validation error when its reply is invalid output. ``check``
+    adds run-specific rules that count as invalid output, so a broken rule earns the same retry
+    with its error text. Raises StructuredCallError only when every attempt has failed.
     """
     settings = get_settings()
     prompt = list(messages)
     attempts = _Attempts()
-    result = _primary_with_repair(purpose, model_cls, prompt, attempts, check)
-    if result is not None:
-        return result, settings.primary_for(purpose).label
-    fallback = settings.fallback
-    if fallback is not None:
-        result = _attempt(purpose, "fallback", fallback.label, model_cls, prompt, attempts, check)
+    models: list[tuple[Role, str]] = [("primary", settings.primary_for(purpose).label)]
+    if settings.fallback is not None:
+        models.append(("fallback", settings.fallback.label))
+    for role, label in models:
+        result = _with_repair(purpose, role, label, model_cls, prompt, attempts, check)
         if result is not None:
-            return result, fallback.label
+            return result, label
     raise StructuredCallError(model_cls.__name__, attempts.failures) from attempts.last_error
 
 
@@ -281,9 +289,10 @@ def batched_structured_call(
     """
     settings = get_settings()
     attempts = _Attempts()
-    whole = _primary_with_repair(purpose, schema, build_messages(items), attempts)
+    primary = settings.primary_for(purpose).label
+    whole = _with_repair(purpose, "primary", primary, schema, build_messages(items), attempts)
     if whole is not None:
-        return BatchOutcome([whole], [settings.primary_for(purpose).label], attempts.failures, 0)
+        return BatchOutcome([whole], [primary], attempts.failures, 0)
     fallback = settings.fallback
     if fallback is None:
         return BatchOutcome([], [], attempts.failures, len(items))

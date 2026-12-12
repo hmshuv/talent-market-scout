@@ -352,8 +352,8 @@ def test_api_down_runs_to_the_end_with_warnings(
     assert result["warnings"].count("Adzuna request failed after 3 tries: 503.") == 3
     assert result["warnings"][-2].startswith("Only 0 relevant postings after 2 of 2")
     assert result["warnings"][-1] == (
-        "Brief built from templates because only 1 figure(s) had enough data for a written "
-        "brief; figures are unaffected."
+        "Brief built from templates because only 1 kind(s) of figure had enough data for a "
+        "written brief; figures are unaffected."
     )
     brief = result["brief"]
     assert (brief.hiring_outlook.label, brief.insights[0].statement) == (
@@ -416,12 +416,13 @@ def test_every_step_streams_progress_events(
         ("approve_plan", "Plan approved as proposed"),
         ("fetch", "Searching Adzuna"),
         ("fetch", "50 postings so far, 50 with a matching title"),
-        ("analyse_batch", "Analysing batch 1/1 (50 postings)"),
+        ("analyse_batch", "Analysing batch 1/1 (50 postings, 0 cached)"),
         ("analyse_batch", "Finished batch 1/1"),
         ("merge", "50 relevant postings of 50 fetched"),
         ("compute_metrics", "Computing demand, pay and skills figures"),
         ("compute_metrics", "Outlook"),
         ("write_brief", "Writing the brief around the computed figures"),
+        ("write_brief", "Brief written by anthropic"),
         ("render", "Saved the brief"),
     ]
 
@@ -449,7 +450,7 @@ def test_replay_run_on_the_recorded_fixture_makes_no_http_calls(
     ]  # fmt: skip
     assert MarketBrief.model_validate_json((folder / "brief.json").read_text()) == brief
     assert (folder / "brief.md").read_text() == result["brief_markdown"]
-    total = brief.insights[1]
+    total = brief.insights[0]
     assert (total.source, total.market_total, total.posting_count) == ("api_count", 211, 50)
     assert "211 ads listed on Adzuna; 50 analysed." in result["brief_markdown"]
     cited = {pid for insight in brief.insights for pid in insight.evidence_ids}

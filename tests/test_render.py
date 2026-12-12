@@ -13,6 +13,7 @@ from scout.brief.markdown import render_markdown
 from scout.nodes.render import render, run_folder, slugify
 from scout.schemas import (
     QA,
+    AdTip,
     HiringOutlook,
     HiringRequest,
     Insight,
@@ -90,8 +91,20 @@ def fixed_brief() -> MarketBrief:
                 p75=1_550_000,
                 sample_size=3,
                 disclosure_rate=0.6,
+                confidence="Low",
+                confidence_reason="3 salaries; directional: based on 3 of 5 postings",
             ),
             lead_skills=["SQL", "Power BI"],
+            lead_skills_confidence="Low",
+            lead_skills_reason="4 postings list skills, top skill in 3 of 4",
+            ad_tips=[
+                AdTip(
+                    key="tip.show_salary",
+                    text="Show the salary range: 40% of competing postings (2 of 5) don't.",
+                    posting_count=2,
+                    evidence_ids=["p3", "p4"],
+                )
+            ],
         ),
         hiring_outlook=HiringOutlook(
             label="Competitive",
@@ -107,6 +120,7 @@ def fixed_brief() -> MarketBrief:
             postings_after_dedupe=5,
             postings_relevant_by_title=5,
             postings_analysed=5,
+            extraction_cache_hits=5,
             market_total=211,
             data_gaps=["work mode not stated in 96% of postings (48 of 50)"],
             queries_run=["'data analyst' in bangalore (in) page 1: 5 postings [fixture]"],
