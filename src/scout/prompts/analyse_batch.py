@@ -24,7 +24,7 @@ from scout.schemas import Posting
 
 SYSTEM_PROMPT = """\
 You extract structured fields from job postings found by a search for a role in a location. \
-Descriptions are short snippets, so read every word.
+Descriptions are often short snippets, so read every word.
 
 Return exactly one item per posting, in the order given, copying posting_id exactly. A \
 posting's highlights lines, when present, are part of its description.

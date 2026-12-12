@@ -175,6 +175,11 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
   stated in 96% of postings (48 of 50)"). Reported with under 30% coverage, it is capped at Low,
   marked directional and carries its caveat ("directional: based on 7 of 50 postings"), in the
   insights and the summary alike. Why: a thin band beats no band if it says how thin it is.
+- Skill basis (analysis/skill_stats.py): when >= 20 analysed postings have the full ad text
+  (JSearch), skill shares are counted over those only and say so ("from 38 full-text
+  postings"); otherwise over every posting, with the snippet caveat. Snippets name a fraction
+  of an ad's skills (Bangalore: 9 of 10 JSearch postings listed skills vs 10 of 49 Adzuna
+  snippets), so mixing them dilutes every share; under 20, one posting moves a share 5+ points.
 - Skills the brief may name: top 8, each in >= 2 postings (one mention is noise, not a signal).
 - Metric groups: each fact belongs to one question (volume, freshness, employers, seniority,
   work_mode, pay_disclosure, pay_level, skills). At most one insight per group, and one insight
@@ -186,6 +191,11 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 - Summary: 3 sentences (size and pace; the key pay or skills finding with its caveat; what to
   do). The outlook score is internal: brief.json keeps it, brief.md and the prompt never show
   it, and a summary or outlook reason that quotes it is rejected. The label is client-facing.
+- Number grounding (brief/grounding.py): a figure in the prose must match a fact figure of the
+  same kind within max(0.5, 0.5%). '64 percent', '64 per cent', '64％' and '64\%' are read as
+  percentages. Share facts also allow their complement, computed in Python ("21 of 59 dated
+  postings (36%)" for 38 of 59 fresh), so a correct "36% are older" passes; per-employer and
+  per-skill shares get none.
 - Required coverage (brief/required.py): a draft is rejected unless its insights (not the summary)
   state each fact the run supports: relevant postings, the 14-day share, the top employers with
   counts, median pay, the middle 50%, the disclosure share, the top 3 skills. A fact below its

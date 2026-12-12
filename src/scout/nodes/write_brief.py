@@ -20,7 +20,13 @@ from pydantic import ValidationError
 
 from scout.brief.ad_tips import ad_tips
 from scout.brief.assemble import BriefContext, assemble, template_brief
-from scout.brief.facts import FactSheet, build_facts, outlook_lines, ranked_skills
+from scout.brief.facts import (
+    FactSheet,
+    build_facts,
+    outlook_lines,
+    quotable_texts,
+    ranked_skills,
+)
 from scout.brief.grounding import allowed_values
 from scout.brief.money import score_text
 from scout.brief.required import required_facts
@@ -52,7 +58,7 @@ def _rules(state: ScoutState, facts: FactSheet, outlook: list[str], role: str) -
     metrics, request = state["metrics"], state["request"]
     tips = {tip.key: tip for tip in ad_tips(metrics, role, request.seniority)}
     sources = [
-        *(f"{fact.text} {fact.confidence.reason}" for fact in facts.values()),
+        *quotable_texts(facts),
         *(tip.text for tip in tips.values()),
         *outlook,
         *metrics.data_gaps,

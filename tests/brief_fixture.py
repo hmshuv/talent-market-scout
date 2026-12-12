@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from scout.brief.ad_tips import ad_tips
-from scout.brief.facts import build_facts, outlook_lines, ranked_skills
+from scout.brief.facts import build_facts, outlook_lines, quotable_texts, ranked_skills
 from scout.brief.grounding import allowed_values
 from scout.brief.required import required_facts
 from scout.brief.validate import DraftRules
@@ -77,7 +77,7 @@ def rules_for(state: ScoutState) -> DraftRules:
     facts = build_facts(metrics)
     tips = {tip.key: tip for tip in ad_tips(metrics, "Data Analyst")}
     texts = [
-        *(f"{f.text} {f.confidence.reason}" for f in facts.values()),
+        *quotable_texts(facts),
         *(tip.text for tip in tips.values()),
         *outlook_lines(metrics),
     ]

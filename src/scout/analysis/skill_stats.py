@@ -14,12 +14,41 @@ from collections.abc import Mapping
 
 from scout.analysis.demand import counted
 from scout.analysis.skills import SKILL_ALIASES, canonical_skill, similar_names, skill_key
-from scout.schemas import Counted, PostingExtraction, SkillMetrics
+from scout.schemas import Counted, Posting, PostingExtraction, SkillBasis, SkillMetrics
 
 TRUNCATION_ASSUMPTION = (
     "Adzuna returns only a snippet of each description, so skill shares undercount how often "
     "a skill is really asked for; they are comparable with each other, not absolute."
 )
+MIN_FULL_TEXT_POSTINGS = 20
+"""Full-text postings needed to count skills over them alone. A snippet names a fraction of
+the ad's skills (9 of 10 JSearch postings listed skills vs 10 of 49 Adzuna snippets on the
+Bangalore run), so mixing the two dilutes every share; below 20, one posting moves a share
+by 5+ points, and all postings with the snippet caveat are the steadier choice."""
+
+
+def skill_basis(
+    extractions: Mapping[str, PostingExtraction], postings: Mapping[str, Posting]
+) -> tuple[dict[str, PostingExtraction], SkillBasis]:
+    """The relevant postings skill shares are counted over, and which basis that is."""
+    full = {
+        pid: ex for pid, ex in extractions.items() if pid in postings and postings[pid].full_text
+    }
+    if len(full) >= MIN_FULL_TEXT_POSTINGS:
+        return full, "full_text"
+    return dict(extractions), "all"
+
+
+def skills_assumption(skills: SkillMetrics, snippets: int) -> list[str]:
+    """The caveat that matches the basis; none when no posting is a snippet."""
+    if skills.basis == "full_text":
+        return [
+            f"Skill shares are counted over the {skills.analysed_count} postings with the full "
+            "ad text (JSearch); Adzuna's snippets name too few skills to count alongside them."
+        ]
+    return [TRUNCATION_ASSUMPTION] if snippets else []
+
+
 TOP_SKILLS = 15
 """Enough to show the core stack and the start of the long tail; more reads as a keyword dump."""
 
@@ -71,8 +100,10 @@ def _label(keys: list[str], spellings: Mapping[str, Counter[str]]) -> str:
     return merged.most_common(1)[0][0]
 
 
-def skill_metrics(extractions: Mapping[str, PostingExtraction]) -> SkillMetrics:
-    """Top skills over the relevant postings (the keys of extractions)."""
+def skill_metrics(
+    extractions: Mapping[str, PostingExtraction], basis: SkillBasis = "all"
+) -> SkillMetrics:
+    """Top skills over the postings in extractions (see skill_basis for which those are)."""
     ids, spellings = _postings_by_key(extractions)
     members: dict[str, list[str]] = defaultdict(list)
     for key, rep in cluster_keys({key: len(pids) for key, pids in ids.items()}).items():
@@ -91,6 +122,7 @@ def skill_metrics(extractions: Mapping[str, PostingExtraction]) -> SkillMetrics:
     ranked.sort(key=lambda item: (-item.count, item.label.casefold()))
     top = ranked[:TOP_SKILLS]
     return SkillMetrics(
+        basis=basis,
         analysed_count=len(order),
         with_skills_count=len(listing),
         with_skills_ids=listing,

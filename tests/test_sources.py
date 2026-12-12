@@ -162,6 +162,7 @@ def test_one_page_maps_every_field_and_sends_the_key_in_a_header(
     )  # fmt: skip
     assert posting.created == datetime.fromtimestamp(int(DEC_12) - 3600, tz=UTC)
     assert (posting.source, posting.contract_time) == ("jsearch", "full_time")
+    assert posting.full_text, "JSearch returns the whole ad, so its skills can be counted alone"
     assert posting.url == "https://jobs.example.com/1"
     recorded = next((tmp_path / "fixtures").glob("*.json")).read_text()
     assert KEY not in recorded, "the key is scrubbed before anything is written"

@@ -23,10 +23,17 @@ from scout.analysis.scoring import (
     pay_confidence,
     skills_confidence,
 )
-from scout.analysis.skill_stats import cluster_keys, skill_metrics
+from scout.analysis.skill_stats import TRUNCATION_ASSUMPTION, cluster_keys, skill_metrics
 from scout.brief.facts import build_facts
 from scout.nodes.compute_metrics import build_metrics
-from scout.schemas import MetricConfidence, PayMetrics, Posting, PostingExtraction
+from scout.schemas import (
+    HiringRequest,
+    MetricConfidence,
+    PayMetrics,
+    Posting,
+    PostingExtraction,
+    SearchPlan,
+)
 from scout.sources.adzuna import parse_postings
 from tests.brief_fixture import fixture_state
 
@@ -429,3 +436,53 @@ def test_with_no_repeat_employer_there_are_no_top_employers_and_a_gap_says_so() 
     facts = build_facts(build_metrics(state)[0])
     assert not any(key.startswith("demand.top_employers") for key in facts)
     assert "demand.unique_employers" in facts
+
+
+# ---------------------------------------------------------------------------
+# Skill basis: full-text postings when there are enough
+# ---------------------------------------------------------------------------
+def mixed_state(full_text: int, snippets: int) -> dict[str, Any]:
+    """Full-text ads ask for SQL and dbt; snippets mostly name nothing, one names Excel."""
+    postings, extractions = {}, {}
+    for i in range(full_text):
+        pid = f"jsearch-{i:010x}"
+        postings[pid] = Posting(id=pid, title="Data Analyst", source="jsearch", full_text=True)
+        extractions[pid] = ex(pid, skills=["SQL", "dbt"] if i % 2 else ["SQL"])
+    for i in range(snippets):
+        pid = str(9_000_000_000 + i)
+        postings[pid] = Posting(id=pid, title="Data Analyst")
+        extractions[pid] = ex(pid, skills=["Excel"] if i == 0 else [])
+    plan = SearchPlan(title_variants=["data analyst"], location="Pune", country_code="in",
+                      rationale="r")  # fmt: skip
+    return {"postings": postings, "extractions": extractions, "plan": plan,
+            "request": HiringRequest(raw_text="Data Analyst, Pune")}  # fmt: skip
+
+
+def test_skill_shares_use_only_full_text_postings_when_there_are_20() -> None:
+    metrics = build_metrics(mixed_state(full_text=20, snippets=30))[0]
+    skills = metrics.skills
+    assert (skills.basis, skills.analysed_count, skills.with_skills_count) == ("full_text", 20, 20)
+    assert [(s.label, s.count, s.share) for s in skills.top_skills] == [
+        ("SQL", 20, 1.0), ("dbt", 10, 0.5),
+    ]  # fmt: skip
+    assert "Excel" not in {s.label for s in skills.top_skills}, "snippets are left out"
+    assert metrics.confidence["skills"].reason.endswith("; from 20 full-text postings")
+    assert metrics.assumptions[-1].startswith("Skill shares are counted over the 20 postings")
+    facts = build_facts(metrics)
+    assert facts["skills.listing_count"].text == "20 of 20 full-text postings list skills"
+    assert metrics.coverage["skills"].base == 20
+
+
+def test_under_20_full_text_postings_every_posting_counts_with_the_snippet_caveat() -> None:
+    metrics = build_metrics(mixed_state(full_text=19, snippets=30))[0]
+    skills = metrics.skills
+    assert (skills.basis, skills.analysed_count, skills.with_skills_count) == ("all", 49, 20)
+    assert "full-text" not in metrics.confidence["skills"].reason
+    assert metrics.assumptions[-1] == TRUNCATION_ASSUMPTION
+    assert build_facts(metrics)["skills.listing_count"].text == "20 of 49 postings list skills"
+
+
+def test_without_snippets_there_is_no_snippet_caveat() -> None:
+    metrics = build_metrics(mixed_state(full_text=10, snippets=0))[0]
+    assert metrics.skills.basis == "all"
+    assert TRUNCATION_ASSUMPTION not in metrics.assumptions

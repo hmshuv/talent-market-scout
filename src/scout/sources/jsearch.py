@@ -169,6 +169,7 @@ def parse_job(raw: dict[str, Any], matched_query: str) -> Posting:
         or None,
         description=_text(raw.get("job_description")),
         highlights=_highlights(raw),
+        full_text=True,
         created=_created(raw),
         contract_time=CONTRACT_TIMES.get(contract),
         url=raw.get("job_apply_link") or raw.get("job_google_link"),

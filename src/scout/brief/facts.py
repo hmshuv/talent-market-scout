@@ -53,6 +53,12 @@ class Fact(BaseModel):
     directional: bool = Field(
         default=False, description="Under 30% coverage: quotable only with its caveat."
     )
+    complement: str | None = Field(
+        default=None,
+        description="The same share counted the other way, e.g. '21 of 59 dated postings "
+        "(36%)' for '38 of 59 posted in the last 14 days (64%)': a correct 'not' sentence "
+        "('36% are older') is then grounded. Allowed as figures, not shown as a fact.",
+    )
 
 
 FactSheet = dict[str, Fact]
@@ -84,6 +90,15 @@ def _sample_confidence(n: int, what: str) -> MetricConfidence:
 
 def _share_text(item: Counted, base: int, of: str) -> str:
     return f"{item.label}: {item.count} of {base} {of} ({percent(item.share)})"
+
+
+def complement(count: int, base: int, of: str) -> str | None:
+    """'21 of 59 dated postings (36%)': the postings a share leaves out, computed here so
+    the model never subtracts. None when nothing is left out (or there is no base)."""
+    rest = base - count
+    if base <= 0 or rest <= 0:
+        return None
+    return f"{rest} of {base} {of} ({percent(rest / base)})"
 
 
 def _volume(sheet: _Sheet, demand: DemandMetrics, confidence: MetricConfidence) -> None:
@@ -126,6 +141,7 @@ def _freshness(sheet: _Sheet, demand: DemandMetrics) -> None:
             text=_share_text(label, n, "dated postings"),
             evidence_ids=window.evidence_ids,
             confidence=_sample_confidence(n, "dated postings"),
+            complement=complement(window.count, n, "dated postings"),
         )
         sheet.add(fact, "posting_age")
 
@@ -137,14 +153,16 @@ def _employers(sheet: _Sheet, demand: DemandMetrics, confidence: MetricConfidenc
         "demand.unique_employers": (
             f"{demand.unique_employers} distinct employers across {n} postings",
             demand.evidence_ids,
+            None,
         ),
         "demand.top5_employer_share": (
             f"the top {len(demand.top_employers)} employers hold {len(top_ids)} of {n} "
             f"postings ({percent(demand.top5_employer_share)})",
             top_ids,
+            complement(len(top_ids), n, "postings"),
         ),
     }
-    for key, (text, ids) in texts.items():
+    for key, (text, ids, rest) in texts.items():
         fact = Fact(
             key=key,
             group="employers",
@@ -152,6 +170,7 @@ def _employers(sheet: _Sheet, demand: DemandMetrics, confidence: MetricConfidenc
             text=text,
             evidence_ids=ids,
             confidence=confidence,
+            complement=rest,
         )
         sheet.add(fact, "employer")
     if not sheet.reported("top_employers"):
@@ -181,6 +200,7 @@ def _seniority(sheet: _Sheet, demand: DemandMetrics, stated: int) -> None:
         text=_share_text(label, stated, "postings that state a level"),
         evidence_ids=top.evidence_ids,
         confidence=_sample_confidence(stated, "postings that state a level"),
+        complement=complement(top.count, stated, "postings that state a level"),
     )
     sheet.add(fact, "seniority")
 
@@ -197,6 +217,7 @@ def _work_mode(sheet: _Sheet, demand: DemandMetrics) -> None:
             text=_share_text(shared, base, "postings that state a mode"),
             evidence_ids=item.evidence_ids,
             confidence=_sample_confidence(base, "postings that state a mode"),
+            complement=complement(item.count, base, "postings that state a mode"),
         )
         sheet.add(fact, "work_mode")
 
@@ -211,6 +232,7 @@ def _disclosure(sheet: _Sheet, pay: PayMetrics, relevant: int) -> None:
         "state a salary",
         evidence_ids=pay.disclosed_ids,
         confidence=_sample_confidence(relevant, "postings checked for pay"),
+        complement=complement(pay.disclosed_count, relevant, "postings"),
     )
     sheet.add(fact)
 
@@ -244,16 +266,21 @@ def ranked_skills(skills: SkillMetrics) -> list[Counted]:
     return [item for item in top if item.count >= MIN_SKILL_MENTIONS]
 
 
+def _basis_noun(skills: SkillMetrics) -> str:
+    return "full-text postings" if skills.basis == "full_text" else "postings"
+
+
 def _skills(sheet: _Sheet, skills: SkillMetrics) -> None:
     """Shares are over postings that list skills: 'SQL: in 4 of 12 postings that list skills'."""
     n = skills.with_skills_count
     listing = Fact(
         key="skills.listing_count",
-        text=f"{n} of {skills.analysed_count} postings list skills",
+        text=f"{n} of {skills.analysed_count} {_basis_noun(skills)} list skills",
         evidence_ids=skills.with_skills_ids,
         confidence=_sample_confidence(n, "postings list skills"),
         group="skills",
         dimension="skills",
+        complement=complement(n, skills.analysed_count, _basis_noun(skills)),
     )
     sheet.add(listing, "skills")
     for i, item in enumerate(ranked_skills(skills)):
@@ -267,6 +294,13 @@ def _skills(sheet: _Sheet, skills: SkillMetrics) -> None:
             dimension="skills",
         )
         sheet.add(fact, "skills")
+
+
+def quotable_texts(facts: FactSheet) -> list[str]:
+    """Every text whose figures a draft may quote: each fact with its confidence reason, and
+    each share's complement."""
+    texts = [f"{fact.text} {fact.confidence.reason}" for fact in facts.values()]
+    return texts + [fact.complement for fact in facts.values() if fact.complement]
 
 
 def build_facts(metrics: MarketMetrics) -> FactSheet:

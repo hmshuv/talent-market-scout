@@ -1,5 +1,5 @@
 """The brief layer: money formatting, number grounding, the fact sheet, ad tips and the
-draft checks. Built on the real recorded Bangalore postings (tests/brief_fixture.py)."""
+draft checks. Built on the synthetic Bangalore postings (tests/brief_fixture.py)."""
 
 from __future__ import annotations
 
@@ -87,6 +87,22 @@ def test_grounding_accepts_rupee_lakh_percent_and_k_variants(text: str) -> None:
 )
 def test_grounding_rejects_invented_figures(text: str, invented: list[str]) -> None:
     assert ungrounded_figures(text, allowed_values(FACT_TEXTS)) == invented
+
+
+@pytest.mark.parametrize(
+    "text", ["66 percent", "66 per cent", "66 Percent", "66\uff05", "66\\%", "66 %"]
+)
+def test_every_spelling_of_a_percentage_is_read_as_one(text: str) -> None:
+    """A correct '64 percent' was rejected as a bare, invented 64 in a real Flash-Lite draft."""
+    assert ungrounded_figures(f"{text} of postings are fresh.", allowed_values(FACT_TEXTS)) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "invented"), [("40 percent", "40 percent"), ("13 percentile", "13")]
+)
+def test_a_percentage_word_still_needs_a_percentage_fact(text: str, invented: str) -> None:
+    """'40 stated salaries' does not ground '40 percent'; 'percentile' is not a percent."""
+    assert ungrounded_figures(f"{text} ask for SQL.", allowed_values(FACT_TEXTS)) == [invented]
 
 
 # ---------------------------------------------------------------------------
@@ -302,6 +318,39 @@ def test_thin_pay_and_skill_facts_are_marked_directional_and_others_are_not() ->
 
 
 SUMMARY = "211 ads are listed on Adzuna and 50 were analysed. {finding}. Show the salary."
+
+
+def test_share_facts_carry_their_complement_computed_in_python() -> None:
+    facts = build_facts(fixture_state()["metrics"])
+    assert facts["demand.posted_last_14_days"].complement == "17 of 50 dated postings (34%)"
+    assert facts["salary.disclosure"].complement == "43 of 50 postings (86%)"
+    assert facts["demand.dominant_seniority"].complement == (
+        "5 of 21 postings that state a level (24%)"
+    )
+    assert facts["demand.posted_last_30_days"].complement is None, "nothing is left out"
+    assert facts["demand.top_employers[0]"].complement is None, "not a meaningful 'not'"
+    assert facts["skills.top[0]"].complement is None
+
+
+@pytest.mark.parametrize(
+    "finding",
+    [
+        "34% of postings are older than 14 days (17 of 50)",
+        "86% of postings (43 of 50) do not state a salary",
+        "outside the top 5 employers sit 39 of 50 postings (78%)",
+    ],
+)
+def test_a_correct_complement_is_grounded(finding: str) -> None:
+    summary = SUMMARY.format(finding=finding)
+    assert draft_problems(draft(*GOOD, summary=summary), rules_for(fixture_state())) == []
+
+
+def test_a_wrong_complement_is_still_rejected() -> None:
+    summary = SUMMARY.format(finding="35% of postings are older than 14 days (18 of 50)")
+    problems = draft_problems(draft(*GOOD, summary=summary), rules_for(fixture_state()))
+    assert problems == [
+        "summary uses figures that are not in the metrics: '35%', '18'. Use only metric values."
+    ]
 
 
 def test_a_directional_figure_in_the_summary_must_carry_its_caveat() -> None:

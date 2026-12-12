@@ -17,7 +17,7 @@ NUMBER = re.compile(
     (?<![\w.])                                  # not the tail of a word, code or decimal
     (?P<symbol>[₹$£])?\s?
     (?P<digits>\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)
-    (?:\s?(?P<unit>%|LPA|lakhs?|L|k|K|crores?|Cr|M|million|bn)(?![A-Za-z]))?
+    (?:\s?(?P<unit>%|\uff05|\\%|(?i:per\s?cent)|LPA|lakhs?|L|k|K|crores?|Cr|M|million|bn)(?![A-Za-z]))?
     """,
     re.VERBOSE,
 )
@@ -35,6 +35,10 @@ SCALE = {
     "k": 1e3, "m": 1e6, "million": 1e6, "bn": 1e9,
 }  # fmt: skip
 """Unit multipliers (case-insensitive). '%' keeps the raw value: 66% is compared as 66."""
+PERCENT_UNITS = frozenset({"%", "\uff05", "\\%", "percent"})
+"""Spellings of a percentage (full-width, LaTeX-escaped, 'percent', 'per cent' once spaces
+are removed), all compared as '%'. Read as bare numbers, a correct '64 percent' for the fact
+'(64%)' was rejected as invented. A percentage still only matches a percentage."""
 RELATIVE_TOLERANCE = 0.005
 ABSOLUTE_TOLERANCE = 0.5
 """A figure matches within max(0.5, 0.5% of the value): enough for '9.4 days' written as
@@ -42,8 +46,10 @@ ABSOLUTE_TOLERANCE = 0.5
 
 
 def _parse(match: re.Match[str]) -> tuple[float, str]:
-    """The figure's bare digits and its unit, lower-cased ('' if none)."""
-    return float(match["digits"].replace(",", "")), (match["unit"] or "").casefold()
+    """The figure's bare digits and its unit, lower-cased and without spaces ('' if none);
+    every spelling of a percentage becomes '%'."""
+    unit = "".join((match["unit"] or "").casefold().split())
+    return float(match["digits"].replace(",", "")), "%" if unit in PERCENT_UNITS else unit
 
 
 def figure_values(text: str) -> list[tuple[str, Figure]]:

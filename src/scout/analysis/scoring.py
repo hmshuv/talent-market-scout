@@ -102,6 +102,8 @@ def skills_confidence(skills: SkillMetrics) -> MetricConfidence:
     reason = f"{n} postings list skills, top skill in {top_count} of {n}"
     if level == "High" and top is not None and top.share < MIN_TOP_SKILL_SHARE:
         level, reason = "Medium", f"{reason} (no dominant skill)"
+    if skills.basis == "full_text":
+        reason = f"{reason}; from {skills.analysed_count} full-text postings"
     return MetricConfidence(level=level, reason=reason)
 
 

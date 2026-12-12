@@ -174,6 +174,11 @@ class Posting(BaseModel):
         default_factory=list,
         description="JSearch's qualifications and responsibilities bullets; read like text.",
     )
+    full_text: bool = Field(
+        default=False,
+        description="True when description is the whole ad (JSearch); False for a snippet "
+        "(Adzuna), which names fewer skills than the ad does.",
+    )
     created: datetime | None = None
     salary_min: float | None = None
     salary_max: float | None = None
@@ -648,8 +653,16 @@ class PayMetrics(BaseModel):
     outlier_method: OutlierMethod | None = None
 
 
+SkillBasis = Literal["full_text", "all"]
+"""Which relevant postings skill shares are counted over (analysis/skill_stats.skill_basis)."""
+
+
 class SkillMetrics(BaseModel):
-    analysed_count: int = Field(ge=0, description="Relevant postings.")
+    basis: SkillBasis = Field(
+        default="all",
+        description="full_text: only postings with the whole ad; all: every relevant posting.",
+    )
+    analysed_count: int = Field(ge=0, description="Relevant postings in the basis.")
     with_skills_count: int = Field(
         ge=0, description="Postings listing at least one skill: the base of every share."
     )

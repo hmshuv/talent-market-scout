@@ -18,7 +18,7 @@ from scout.analysis.scoring import (
     pay_confidence,
     skills_confidence,
 )
-from scout.analysis.skill_stats import TRUNCATION_ASSUMPTION, skill_metrics
+from scout.analysis.skill_stats import skill_basis, skill_metrics, skills_assumption
 from scout.nodes.intake import CURRENCY_BY_COUNTRY
 from scout.progress import report
 from scout.schemas import DemandMetrics, MarketMetrics, MetricConfidence
@@ -53,7 +53,8 @@ def build_metrics(state: ScoutState) -> tuple[MarketMetrics, list[str]]:
         postings, extractions, state.get("market_size"), state.get("market_query")
     )
     pay, warnings = pay_metrics(postings, extractions, run_currency(state))
-    skills = skill_metrics(extractions)
+    skills = skill_metrics(*skill_basis(extractions, postings))
+    snippets = sum(1 for pid in extractions if pid in postings and not postings[pid].full_text)
     coverage = metric_coverage(demand, pay, skills)
     metrics = MarketMetrics(
         demand=demand,
@@ -66,7 +67,7 @@ def build_metrics(state: ScoutState) -> tuple[MarketMetrics, list[str]]:
         },
         outlook=hiring_outlook(demand, pay, skills),
         coverage=coverage,
-        assumptions=[*PAY_ASSUMPTIONS, AGE_ASSUMPTION, TRUNCATION_ASSUMPTION],
+        assumptions=[*PAY_ASSUMPTIONS, AGE_ASSUMPTION, *skills_assumption(skills, snippets)],
     )
     return metrics, warnings
 

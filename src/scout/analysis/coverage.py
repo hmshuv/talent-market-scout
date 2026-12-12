@@ -91,7 +91,9 @@ def metric_coverage(
     skills_floor = top_skill >= MIN_TOP_SKILL_POSTINGS
     return {
         "pay": coverage("pay", pay.sample_size, base),
-        "skills": coverage("skills", skills.with_skills_count, base, skills_floor),
+        "skills": coverage(
+            "skills", skills.with_skills_count, skills.analysed_count, skills_floor
+        ),  # over the skill basis: full-text postings when there are enough
         "seniority": coverage("seniority", _stated(demand.seniority_mix, base), base),
         "work_mode": coverage("work_mode", _stated(demand.work_mode_mix, base), base),
         "posting_age": coverage("posting_age", demand.dated_count, base),

@@ -108,7 +108,7 @@ def test_compute_metrics_on_nothing_still_produces_metrics() -> None:
     assert metrics.demand.relevant_count == 0
     assert metrics.confidence["compensation"].level == "Low"
     assert metrics.outlook.label is None
-    assert len(metrics.assumptions) == 6
+    assert len(metrics.assumptions) == 5, "no snippet postings, so no snippet caveat"
 
 
 # ---------------------------------------------------------------------------
