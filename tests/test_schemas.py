@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from scout.schemas import (
     MAX_CLARIFY_QUESTIONS,
     MAX_TITLE_VARIANTS,
+    BatchExtraction,
     BriefDraft,
     ClarityAssessment,
     HiringOutlook,
@@ -22,11 +23,13 @@ from scout.schemas import (
     InsightDraft,
     MarketBrief,
     Posting,
+    PostingExtraction,
     Recommendations,
     RunNotes,
     SalaryBand,
     SearchPlan,
     count_sentences,
+    verify_stated_salaries,
 )
 
 # ---------------------------------------------------------------------------
@@ -448,3 +451,117 @@ def test_brief_draft_lead_skills_must_be_3_to_8(n: int) -> None:
 def test_insight_draft_dimension_must_be_known() -> None:
     with pytest.raises(ValidationError, match="dimension"):
         InsightDraft(dimension="culture", statement="x", metric_key="k")
+
+
+# ---------------------------------------------------------------------------
+# PostingExtraction.stated_salary_is_quoted (via verify_stated_salaries)
+# ---------------------------------------------------------------------------
+DESCRIPTION = (
+    "We are hiring a Data Analyst in Bangalore. Skills: SQL, Power BI.\n"
+    "Compensation:   ₹8-12 LPA  plus benefits. Apply now."
+)
+
+
+def extraction(**salary: Any) -> BatchExtraction:
+    item = {"posting_id": "p1", "is_relevant": True, "skills": ["SQL"], **salary}
+    return BatchExtraction(items=[PostingExtraction(**item)])
+
+
+def verify(batch: BatchExtraction, description: str = DESCRIPTION) -> tuple[Any, list[str]]:
+    verified, warnings = verify_stated_salaries(batch, {"p1": description})
+    return verified.items[0], warnings
+
+
+@pytest.mark.parametrize(
+    ("description", "quote", "expected"),
+    [
+        ("Pay: ₹8-12 LPA.", "₹8-12 LPA", (800_000, 1_200_000, "INR", "annual")),
+        (
+            "CTC 8 to 12 lakhs per annum.",
+            "8 to 12 lakhs per annum",
+            (800_000, 1_200_000, None, "annual"),
+        ),
+        (
+            "Stipend INR 50,000/month for interns.",
+            "INR 50,000/month",
+            (50_000, 50_000, "INR", "monthly"),
+        ),
+        ("Fixed pay Rs. 6L with bonus.", "Rs. 6L", (600_000, 600_000, "INR", "annual")),
+    ],
+    ids=["rupee-LPA", "lakhs-per-annum", "INR-per-month", "Rs-6L"],
+)
+def test_verified_indian_salary_is_kept_with_python_figures(
+    description: str, quote: str, expected: tuple[Any, ...]
+) -> None:
+    item, warnings = verify(extraction(salary_quote=quote), description)
+    figures = (item.stated_salary_min, item.stated_salary_max)
+    assert (*figures, item.stated_salary_currency, item.stated_salary_period) == expected
+    assert item.salary_quote == quote
+    assert warnings == []
+
+
+def test_whitespace_differences_do_not_fail_a_real_quote() -> None:
+    """The description has 'Compensation:   ₹8-12 LPA' with several spaces."""
+    item, warnings = verify(extraction(salary_quote="Compensation: ₹8-12 LPA"))
+    assert item.stated_salary_max == 1_200_000
+    assert warnings == []
+
+
+def test_fabricated_quote_is_dropped_with_a_warning_and_the_item_kept() -> None:
+    batch = extraction(
+        stated_salary_min=1_500_000,
+        stated_salary_max=2_000_000,
+        stated_salary_currency="INR",
+        stated_salary_period="annual",
+        salary_quote="₹15-20 LPA",
+    )
+    item, warnings = verify(batch)
+    assert (item.stated_salary_min, item.stated_salary_max, item.salary_quote) == (None, None, None)
+    assert (item.stated_salary_currency, item.stated_salary_period) == (None, None)
+    assert (item.is_relevant, item.skills) == (True, ["SQL"])
+    assert warnings == [
+        "Dropped stated salary for posting p1: the quote '₹15-20 LPA' is not in the posting text."
+    ]
+
+
+def test_llm_figures_are_replaced_by_figures_read_from_the_quote() -> None:
+    """Design rule 1: a real quote with wrong numbers keeps the quote's numbers, not the LLM's."""
+    item, _ = verify(
+        extraction(stated_salary_min=8, stated_salary_max=12, salary_quote="₹8-12 LPA")
+    )
+    assert (item.stated_salary_min, item.stated_salary_max) == (800_000, 1_200_000)
+
+
+def test_figures_without_a_quote_are_dropped() -> None:
+    item, warnings = verify(extraction(stated_salary_min=800_000, stated_salary_max=1_200_000))
+    assert item.stated_salary_min is None
+    assert "no quote of the posting text was given" in warnings[0]
+
+
+def test_quote_without_amount_is_dropped() -> None:
+    item, warnings = verify(extraction(salary_quote="plus benefits"))
+    assert item.salary_quote is None
+    assert "no pay amount could be read" in warnings[0]
+
+
+def test_quote_without_period_is_dropped_unless_in_lakh() -> None:
+    item, warnings = verify(extraction(salary_quote="₹50,000"), "Pay ₹50,000 fixed.")
+    assert item.salary_quote is None
+    assert "states no pay period" in warnings[0]
+
+
+def test_unknown_posting_id_cannot_verify_its_quote() -> None:
+    verified, warnings = verify_stated_salaries(extraction(salary_quote="₹8-12 LPA"), {})
+    assert verified.items[0].salary_quote is None
+    assert len(warnings) == 1
+
+
+def test_without_context_nothing_is_verified_or_dropped() -> None:
+    """The LLM output parser has no descriptions; verification happens in verify_stated_salaries."""
+    item = extraction(salary_quote="₹15-20 LPA", stated_salary_min=1.0).items[0]
+    assert (item.salary_quote, item.stated_salary_min) == ("₹15-20 LPA", 1.0)
+
+
+def test_items_without_salary_produce_no_warnings() -> None:
+    item, warnings = verify(extraction())
+    assert (item.salary_quote, warnings) == (None, [])

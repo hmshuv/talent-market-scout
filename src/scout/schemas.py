@@ -15,7 +15,9 @@ import re
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
+
+from scout.analysis.salary_text import PayPeriod, normalise_whitespace, parse_salary_text
 
 # ---------------------------------------------------------------------------
 # Shared literals and limits
@@ -25,7 +27,6 @@ OutlookLabel = Literal["Favourable", "Competitive", "Hard to fill"]
 Dimension = Literal["demand", "compensation", "skills"]
 WorkMode = Literal["remote", "hybrid", "onsite", "any"]
 Seniority = Literal["intern", "junior", "mid", "senior", "lead", "any"]
-PayPeriod = Literal["annual", "monthly", "hourly"]
 
 MAX_CLARIFY_QUESTIONS = 3
 """More than 3 questions per round reads as an interrogation; users answer fewer well."""
@@ -162,12 +163,95 @@ class PostingExtraction(BaseModel):
     )
     seniority: Seniority = "any"
     work_mode: WorkMode = "any"
+    stated_salary_min: float | None = Field(
+        None, ge=0, description="Lowest pay stated in the text. Null if no pay is stated."
+    )
+    stated_salary_max: float | None = Field(
+        None, ge=0, description="Highest pay stated in the text (same as min if one figure)."
+    )
+    stated_salary_currency: str | None = Field(None, description="ISO code: INR, USD or GBP.")
+    stated_salary_period: PayPeriod | None = Field(None, description="Period the pay is per.")
+    salary_quote: str | None = Field(
+        None,
+        description="The salary text copied exactly, character for character, from the "
+        "description, e.g. '₹8-12 LPA'. Null if the description states no pay.",
+    )
+
+    @property
+    def has_stated_salary(self) -> bool:
+        fields = (self.stated_salary_min, self.stated_salary_max, self.salary_quote)
+        return any(value is not None for value in fields)
+
+    @model_validator(mode="after")
+    def stated_salary_is_quoted(self, info: ValidationInfo) -> PostingExtraction:
+        """A stated salary counts only if its quote is really in the posting text.
+
+        Runs when the caller passes descriptions as validation context (the LLM output parser
+        cannot; see verify_stated_salaries). A failing salary is dropped with a warning and the
+        rest of the extraction stands. Amounts, period and currency are re-read from the quote
+        in Python, so the LLM's own figures are never used (design rule 1).
+        """
+        context = info.context or {}
+        descriptions = context.get(DESCRIPTIONS_CONTEXT)
+        if descriptions is None or not self.has_stated_salary:
+            return self
+        reason = self._adopt_quoted_salary(descriptions.get(self.posting_id, ""))
+        if reason is not None:
+            self._clear_stated_salary()
+            warning = f"Dropped stated salary for posting {self.posting_id}: {reason}."
+            context.setdefault(WARNINGS_CONTEXT, []).append(warning)
+        return self
+
+    def _adopt_quoted_salary(self, description: str) -> str | None:
+        """Verify the quote and replace the figures with ones parsed from it; or say why not."""
+        quote = (self.salary_quote or "").strip()
+        if not quote:
+            return "no quote of the posting text was given"
+        if normalise_whitespace(quote) not in normalise_whitespace(description):
+            return f"the quote {quote!r} is not in the posting text"
+        parsed = parse_salary_text(quote)
+        if parsed is None:
+            return f"no pay amount could be read from {quote!r}"
+        # Lakh and crore figures without a stated period are annual CTC by Indian convention.
+        period = parsed.period or self.stated_salary_period
+        if period is None and parsed.indian_unit:
+            period = "annual"
+        if period is None:
+            return f"the quote {quote!r} states no pay period"
+        self.stated_salary_min, self.stated_salary_max = parsed.low, parsed.high
+        self.stated_salary_currency = parsed.currency or self.stated_salary_currency
+        self.stated_salary_period = period
+        return None
+
+    def _clear_stated_salary(self) -> None:
+        self.stated_salary_min = self.stated_salary_max = None
+        self.stated_salary_currency = self.stated_salary_period = self.salary_quote = None
+
+
+DESCRIPTIONS_CONTEXT = "descriptions"
+"""Validation-context key: posting id -> description, used to verify salary quotes."""
+WARNINGS_CONTEXT = "warnings"
+"""Validation-context key: list that collects one warning per dropped salary."""
 
 
 class BatchExtraction(BaseModel):
     """LLM output for one batch of postings (structured output target)."""
 
     items: list[PostingExtraction]
+
+
+def verify_stated_salaries(
+    batch: BatchExtraction, descriptions: dict[str, str]
+) -> tuple[BatchExtraction, list[str]]:
+    """Re-validate an LLM extraction against the posting texts it was made from.
+
+    Returns the extraction with unverifiable stated salaries dropped, plus one warning each.
+    Every BatchExtraction stored in graph state must have passed through here.
+    """
+    warnings: list[str] = []
+    context = {DESCRIPTIONS_CONTEXT: descriptions, WARNINGS_CONTEXT: warnings}
+    verified = BatchExtraction.model_validate(batch.model_dump(), context=context)
+    return verified, warnings
 
 
 # ---------------------------------------------------------------------------
