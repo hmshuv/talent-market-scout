@@ -11,13 +11,14 @@ assigns confidence, then assembles the final MarketBrief.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 # ---------------------------------------------------------------------------
-# Shared literals
+# Shared literals and limits
 # ---------------------------------------------------------------------------
 Confidence = Literal["High", "Medium", "Low"]
 OutlookLabel = Literal["Favourable", "Competitive", "Hard to fill"]
@@ -25,6 +26,23 @@ Dimension = Literal["demand", "compensation", "skills"]
 WorkMode = Literal["remote", "hybrid", "onsite", "any"]
 Seniority = Literal["intern", "junior", "mid", "senior", "lead", "any"]
 PayPeriod = Literal["annual", "monthly", "hourly"]
+
+MAX_CLARIFY_QUESTIONS = 3
+"""More than 3 questions per round reads as an interrogation; users answer fewer well."""
+
+# A sentence ends at '.', '!' or '?' followed by whitespace or the end of the text, so
+# figures such as "8.5 LPA" or "₹12.5L" never end a sentence.
+_SENTENCE_END = re.compile(r"[.!?]+(?=\s|$)")
+# Abbreviations that sit mid-sentence and are followed by a space ("e.g. SQL",
+# "approx. 40 postings"). Their dots are removed before counting so they are not
+# mistaken for sentence ends. "etc." is deliberately absent: it usually ends a sentence.
+_ABBREVIATION = re.compile(r"\b(?:e\.g|i\.e|approx|vs|incl|avg|est)\.(?=\s)", re.IGNORECASE)
+
+
+def count_sentences(text: str) -> int:
+    """Count sentences in prose that may contain decimals, currency figures and abbreviations."""
+    masked = _ABBREVIATION.sub(lambda m: m.group(0).replace(".", ""), text)
+    return sum(1 for part in _SENTENCE_END.split(masked) if part.strip())
 
 
 # ---------------------------------------------------------------------------
@@ -54,17 +72,27 @@ class ClarityAssessment(BaseModel):
     )
     questions: list[str] = Field(
         default_factory=list,
-        max_length=3,
         description="1-3 targeted questions, each answerable in a few words. Empty if is_clear.",
     )
     parsed: HiringRequest = Field(description="Best parse of the request so far.")
 
     @model_validator(mode="after")
     def questions_iff_unclear(self) -> ClarityAssessment:
-        if not self.is_clear and not self.questions:
-            raise ValueError("Unclear request must come with at least one question.")
+        """Questions exist exactly when the request is unclear.
+
+        Harmless over-generation is repaired rather than rejected: stray questions on a clear
+        request are dropped, blank questions are removed and extra questions are trimmed to
+        the first MAX_CLARIFY_QUESTIONS. Repairing is free; failing validation costs an LLM
+        retry for output whose intent was already usable. Only an unclear request with no
+        usable question fails, because there is nothing to ask the user.
+        """
         if self.is_clear:
             self.questions = []
+            return self
+        questions = [q.strip() for q in self.questions if q.strip()]
+        if not questions:
+            raise ValueError("Unclear request must come with at least one question.")
+        self.questions = questions[:MAX_CLARIFY_QUESTIONS]
         return self
 
 
@@ -143,8 +171,18 @@ class Insight(BaseModel):
 
     @model_validator(mode="after")
     def count_matches_evidence(self) -> Insight:
-        if self.evidence_ids and self.posting_count != len(self.evidence_ids):
-            raise ValueError("posting_count must equal len(evidence_ids).")
+        """Every counted posting is a distinct, citable posting id.
+
+        Only a zero count may have empty evidence. Duplicate ids are rejected because they
+        would let a count overstate how many distinct postings back the claim.
+        """
+        if self.posting_count != len(self.evidence_ids):
+            raise ValueError(
+                f"posting_count must equal len(evidence_ids): got {self.posting_count} "
+                f"and {len(self.evidence_ids)} ids. Only a zero count may have empty evidence."
+            )
+        if len(set(self.evidence_ids)) != len(self.evidence_ids):
+            raise ValueError("evidence_ids must not contain duplicates.")
         return self
 
 
@@ -213,9 +251,10 @@ class MarketBrief(BaseModel):
     @field_validator("summary")
     @classmethod
     def two_or_three_sentences(cls, v: str) -> str:
-        n = sum(v.count(p) for p in ".!?")
-        if n < 1 or n > 4:
-            raise ValueError("Summary should be 2-3 sentences.")
+        """A client skims the summary: 2-3 sentences is enough to orient, short enough to read."""
+        n = count_sentences(v)
+        if not 2 <= n <= 3:
+            raise ValueError(f"Summary should be 2-3 sentences, got {n}.")
         return v.strip()
 
 

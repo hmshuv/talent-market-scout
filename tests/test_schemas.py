@@ -1,8 +1,6 @@
 """Tests for every validator and field constraint in scout.schemas.
 
-Each test names the rule it protects. Two ``xfail(strict=True)`` tests pin known gaps in the
-current validators: they document the intended behaviour and turn red as soon as the gap is
-fixed, forcing whoever fixes it to promote them to normal tests.
+Each test names the rule it protects.
 """
 
 from __future__ import annotations
@@ -14,6 +12,7 @@ import pytest
 from pydantic import ValidationError
 
 from scout.schemas import (
+    MAX_CLARIFY_QUESTIONS,
     BriefDraft,
     ClarityAssessment,
     HiringOutlook,
@@ -26,6 +25,7 @@ from scout.schemas import (
     RunNotes,
     SalaryBand,
     SearchPlan,
+    count_sentences,
 )
 
 # ---------------------------------------------------------------------------
@@ -141,17 +141,34 @@ def test_clear_request_drops_stray_questions() -> None:
     assert result.questions == []
 
 
-def test_more_than_three_questions_is_rejected() -> None:
-    with pytest.raises(ValidationError, match="at most 3"):
-        make_clarity(is_clear=False, questions=["a?", "b?", "c?", "d?"])
+def test_unclear_request_with_only_blank_questions_is_rejected() -> None:
+    """Blank strings are not questions; with none left there is nothing to ask."""
+    with pytest.raises(ValidationError, match="at least one question"):
+        make_clarity(is_clear=False, questions=["", "   "])
 
 
-def test_four_questions_rejected_even_when_clear() -> None:
-    """Tricky case: the max_length check runs before the after-validator clears questions,
-    so an LLM that says 'clear' but still lists 4 questions fails validation. The intake node
-    must treat that as a retryable structured-output error."""
-    with pytest.raises(ValidationError, match="at most 3"):
-        make_clarity(is_clear=True, questions=["a?", "b?", "c?", "d?"])
+def test_blank_questions_are_dropped_and_text_stripped() -> None:
+    result = make_clarity(is_clear=False, questions=["  Which city? ", "", "Which level?"])
+    assert result.questions == ["Which city?", "Which level?"]
+
+
+def test_extra_questions_are_trimmed_to_the_first_three() -> None:
+    """Over-generation is repaired, not rejected: a retry would cost an LLM call."""
+    result = make_clarity(is_clear=False, questions=["a?", "b?", "c?", "d?", "e?"])
+    assert result.questions == ["a?", "b?", "c?"]
+    assert len(result.questions) == MAX_CLARIFY_QUESTIONS
+
+
+def test_clear_request_with_many_questions_is_repaired_not_rejected() -> None:
+    """Tricky case: the LLM says 'clear' but still lists 4 questions. The verdict wins."""
+    result = make_clarity(is_clear=True, questions=["a?", "b?", "c?", "d?"])
+    assert result.questions == []
+
+
+def test_questions_have_no_length_limit_in_llm_schema() -> None:
+    """The limit is enforced by repair, so the schema sent to the LLM must not reject 4+."""
+    schema = ClarityAssessment.model_json_schema()
+    assert "maxItems" not in schema["properties"]["questions"]
 
 
 # ---------------------------------------------------------------------------
@@ -230,13 +247,25 @@ def test_insight_confidence_must_be_a_known_label(confidence: str) -> None:
         make_insight(confidence=confidence)
 
 
-@pytest.mark.xfail(
-    reason="Known gap: the validator only runs when evidence_ids is non-empty, "
-    "so a count with no evidence is accepted (breaks 'every number is traceable').",
-)
-def test_insight_count_without_evidence_should_be_rejected() -> None:
-    with pytest.raises(ValidationError):
+def test_insight_count_without_evidence_is_rejected() -> None:
+    """Every number is traceable: a non-zero count needs the posting ids behind it."""
+    with pytest.raises(ValidationError, match="Only a zero count may have empty evidence"):
         make_insight(posting_count=42, evidence_ids=[])
+
+
+def test_insight_zero_count_with_no_evidence_is_valid() -> None:
+    assert make_insight(posting_count=0, evidence_ids=[]).evidence_ids == []
+
+
+def test_insight_zero_count_with_evidence_is_rejected() -> None:
+    with pytest.raises(ValidationError, match="posting_count must equal"):
+        make_insight(posting_count=0, evidence_ids=["a1"])
+
+
+def test_insight_duplicate_evidence_ids_are_rejected() -> None:
+    """Duplicates would let a count overstate how many distinct postings back a claim."""
+    with pytest.raises(ValidationError, match="duplicates"):
+        make_insight(posting_count=2, evidence_ids=["a1", "a1"])
 
 
 # ---------------------------------------------------------------------------
@@ -309,14 +338,57 @@ def test_brief_summary_is_stripped() -> None:
     assert brief.summary == "Demand is strong. Pay is flat."
 
 
-def test_brief_summary_without_sentence_end_is_rejected() -> None:
-    with pytest.raises(ValidationError, match="2-3 sentences"):
-        make_brief(summary="Demand is strong")
+@pytest.mark.parametrize(
+    "summary",
+    [
+        "Demand is strong. Pay is flat.",
+        "Demand is strong! Is pay rising? Not yet.",
+        # decimals
+        "Median pay is 8.5 LPA. The middle half earns 6.2 to 11.4 LPA. Demand is high.",
+        # currency with a decimal
+        "Median pay is ₹12.5L a year. Few postings disclose pay.",
+        # abbreviations mid-sentence
+        "Employers ask for BI tools, e.g. Power BI and Tableau. Demand is steady.",
+        "We found approx. 40 postings. Most are in Whitefield, i.e. the east of the city.",
+        # no space after the final full stop, trailing whitespace
+        "Demand is strong. Pay is flat.\n",
+    ],
+)
+def test_brief_summary_accepts_two_or_three_sentences(summary: str) -> None:
+    assert make_brief(summary=summary).summary == summary.strip()
 
 
-def test_brief_summary_with_five_sentences_is_rejected() -> None:
-    with pytest.raises(ValidationError, match="2-3 sentences"):
-        make_brief(summary="One. Two. Three. Four. Five.")
+@pytest.mark.parametrize(
+    ("summary", "sentences"),
+    [
+        ("Demand is strong", 1),
+        ("Demand is strong.", 1),
+        ("Median pay is ₹12.5L, e.g. for 3 years of experience.", 1),
+        ("One. Two. Three. Four.", 4),
+        ("Pay is 8.5 LPA. Demand is high. Remote is rare. Hiring is fast.", 4),
+    ],
+)
+def test_brief_summary_outside_two_to_three_sentences_is_rejected(
+    summary: str, sentences: int
+) -> None:
+    with pytest.raises(ValidationError, match=f"2-3 sentences, got {sentences}"):
+        make_brief(summary=summary)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("", 0),
+        ("   ", 0),
+        ("No punctuation at all", 1),
+        ("Wait... really? Yes!", 3),
+        ("Version 2.0 shipped. It works.", 2),
+        ("Skills: SQL, Excel, etc. Demand is high.", 2),
+        ("E.G. upper-case abbreviations count too. Fine.", 2),
+    ],
+)
+def test_count_sentences(text: str, expected: int) -> None:
+    assert count_sentences(text) == expected
 
 
 def test_brief_requires_at_least_one_insight() -> None:
@@ -328,23 +400,6 @@ def test_brief_round_trips_through_json() -> None:
     """The brief is written to disk as JSON and checkpointed; it must survive a round trip."""
     brief = make_brief()
     assert MarketBrief.model_validate_json(brief.model_dump_json()) == brief
-
-
-@pytest.mark.xfail(
-    reason="Known gap: the validator counts '.', '!' and '?' characters, so decimal figures "
-    "('8.5') count as sentence ends and a valid 3-sentence summary with figures is rejected.",
-)
-def test_brief_summary_with_decimal_figures_should_be_accepted() -> None:
-    summary = "Median pay is 8.5 LPA. The middle half earns 6.2 to 11.4 LPA. Demand is high."
-    assert make_brief(summary=summary).summary == summary
-
-
-@pytest.mark.xfail(
-    reason="Known gap: the field asks for 2-3 sentences but the validator accepts 1 to 4.",
-)
-def test_brief_summary_with_one_sentence_should_be_rejected() -> None:
-    with pytest.raises(ValidationError):
-        make_brief(summary="Demand is strong.")
 
 
 # ---------------------------------------------------------------------------
