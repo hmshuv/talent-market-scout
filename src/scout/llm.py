@@ -20,10 +20,11 @@ from functools import lru_cache
 from typing import Any, Generic, TypeVar, cast
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.tools import BaseTool
 from pydantic import BaseModel
 
-from scout.config import Purpose, Role, get_llm, get_settings
+from scout.config import ModelSpec, Purpose, Role, get_llm, get_settings
 from scout.prompts.repair import build_repair_message
 
 logger = logging.getLogger(__name__)
@@ -280,3 +281,31 @@ def batched_structured_call(
         else:
             results.append(result)
     return BatchOutcome(results, [fallback.label] * len(results), attempts.failures, failed_items)
+
+
+def tool_turn(
+    messages: Sequence[BaseMessage], tools: Sequence[BaseTool], *, purpose: Purpose
+) -> tuple[AIMessage, str]:
+    """One model turn with tools bound: the primary, then the fallback if the primary fails.
+
+    Returns the reply (its tool_calls may be empty; the caller decides what that means) and
+    the label of the model that answered. Raises StructuredCallError only if every model failed.
+    """
+    settings = get_settings()
+    candidates: list[tuple[Role, ModelSpec]] = [("primary", settings.primary_for(purpose))]
+    if settings.fallback is not None:
+        candidates.append(("fallback", settings.fallback))
+    failures: list[str] = []
+    for role, spec in candidates:
+        try:
+            with get_pacer().slot(spec.label):
+                reply = get_llm(purpose, role).bind_tools(list(tools)).invoke(list(messages))
+        # As in _attempt: provider SDKs raise unrelated types for timeouts, limits and outages.
+        except Exception as exc:
+            failures.append(f"{spec.label}: {_summarise(exc)}")
+            logger.warning("%s tool turn failed: %s", spec.label, _summarise(exc))
+            continue
+        if isinstance(reply, AIMessage):
+            return reply, spec.label
+        failures.append(f"{spec.label}: reply was {type(reply).__name__}, not AIMessage")
+    raise StructuredCallError("tool call", failures)

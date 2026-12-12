@@ -61,6 +61,11 @@ class ScoutState(TypedDict, total=False):
     raw_fetched_count: int
     """Total postings returned before dedupe (to report dedupe effect)."""
 
+    relevant_count: int
+    """Postings whose title passes the relevance prefilter (analysis/relevance.py), counted
+    over all postings so far. Written by fetch; read by route_after_fetch (the 30-posting
+    threshold) and run notes, which pair it with len(postings): '112 fetched, 97 relevant'."""
+
     queries_run: Annotated[list[str], operator.add]
     """Human-readable log of every API query executed."""
 

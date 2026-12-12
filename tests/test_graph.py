@@ -8,17 +8,17 @@ progress events, and a replay run on the real recorded Adzuna fixture.
 from __future__ import annotations
 
 import shutil
-import sqlite3
 from pathlib import Path
 from typing import Any
 
 import respx
+from langchain_core.messages import AIMessage
 
 from scout.graph import build_graph, memory_checkpointer, route_after_fetch
 from scout.nodes.clarify import NO_ANSWER
-from scout.schemas import HiringRequest, SearchPlan
+from scout.schemas import HiringRequest, Posting, SearchPlan
 from scout.tools.adzuna import FIXTURES_DIR, SearchResult
-from tests.fakes import InstallModels, InstallSearch
+from tests.fakes import InstallModels, InstallSearch, extract_all, make_postings
 
 RAW = "data analyst bangalore"
 FAST = "anthropic:fast-model"
@@ -36,6 +36,19 @@ def assessment(clear: bool, questions: list[str] | None = None, **parsed: Any) -
 
 
 CLEAR = assessment(True, role="Data Analyst", location="Bangalore", country_code="in")
+VARIANTS = ["data analyst", "business intelligence analyst"]
+EXTRACTION = [extract_all(skills=["SQL"])] * 6
+"""Appended to every script: one extraction reply per batch, for whatever reaches analysis."""
+
+
+def search(days: int = 30, location: str = "Bangalore", **extra: Any) -> dict[str, Any]:
+    """The search_jobs arguments a well-behaved model chooses for the approved plan."""
+    return {
+        "title_variants": VARIANTS, "location": location, "country": "in",
+        "max_days_old": days, "target_postings": 100, **extra,
+    }  # fmt: skip
+
+
 VAGUE = assessment(False, ["Which city?"], role="Data Analyst")
 PLAN = {
     "title_variants": ["data analyst", "business intelligence analyst"],
@@ -73,29 +86,34 @@ def new_graph() -> Any:
 def test_clear_request_plans_pauses_for_approval_then_fetches(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    install_models([CLEAR, PLAN])
-    search = fake_search(50)
+    install_models([CLEAR, PLAN, search(), *EXTRACTION])
+    searcher = fake_search(50)
     graph = new_graph()
     paused = start(graph)
     assert pause_kind(paused) == "approve_plan"
     proposed = paused["__interrupt__"][0].value["plan"]
     assert proposed["location"] == "Bangalore"
     assert proposed["title_variants"] == ["data analyst", "business intelligence analyst"]
-    assert search.plans == [], "nothing is fetched before approval"
+    assert searcher.searches == [], "nothing is fetched before approval"
 
     result = resume(graph, paused, "approve")
     assert "__interrupt__" not in result
     assert len(result["postings"]) == 50
-    assert result["raw_fetched_count"] == 50
+    assert (result["raw_fetched_count"], result["relevant_count"]) == (50, 50)
     assert result.get("broaden_attempts", 0) == 0
-    assert result["models_used"] == [FAST, FAST]
+    assert result["models_used"] == [FAST] * 3, "intake, plan, search"
     assert result["warnings"] == []
+    assert result["queries_run"] == [
+        "Model call 1: search_jobs(title_variants=['data analyst', 'business intelligence "
+        "analyst'], location='Bangalore', country='in', max_days_old=30, target_postings=100)",
+        "fake query",
+    ]
 
 
 def test_clarify_then_resume_reaches_plan(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    primary, _ = install_models([VAGUE, CLEAR, PLAN])
+    primary, _ = install_models([VAGUE, CLEAR, PLAN, search(), *EXTRACTION])
     fake_search(40)
     graph = new_graph()
     paused = start(graph)
@@ -113,8 +131,8 @@ def test_clarify_then_resume_reaches_plan(
 def test_vague_answers_end_with_a_stop_notice_after_two_rounds(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    install_models([VAGUE, VAGUE, VAGUE])
-    search = fake_search()
+    install_models([VAGUE, VAGUE, VAGUE, *EXTRACTION])
+    searcher = fake_search()
     graph = new_graph()
     paused = resume(graph, start(graph), ["not sure"])
     result = resume(graph, paused, [""])
@@ -125,13 +143,13 @@ def test_vague_answers_end_with_a_stop_notice_after_two_rounds(
     assert notice.understood == ["Role: Data Analyst", "Answers given: 2"]
     assert notice.missing == ["A city in India, the US or the UK."]
     assert notice.example_requests == ["Data Analyst, Bangalore", "Data Analyst, London"]
-    assert search.plans == []
+    assert searcher.searches == []
 
 
 def test_llm_down_at_intake_ends_with_a_stop_notice(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    install_models([ConnectionError("down")], [ConnectionError("down")])
+    install_models([ConnectionError("down"), *EXTRACTION], [ConnectionError("down")])
     fake_search()
     result = start(new_graph())
     assert result["stop_notice"].reason == "not_understood"
@@ -148,12 +166,16 @@ def test_llm_down_at_intake_ends_with_a_stop_notice(
 def test_plan_llm_down_falls_back_to_the_requested_title(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    install_models([CLEAR, ConnectionError("down")], [ConnectionError("down")])
+    one_variant = search(title_variants=["data analyst"])
+    install_models(
+        [CLEAR, ConnectionError("down"), one_variant, *EXTRACTION], [ConnectionError("down")]
+    )
     fake_search(50)
     graph = new_graph()
     paused = start(graph)
     assert paused["__interrupt__"][0].value["plan"]["title_variants"] == ["data analyst"]
     result = resume(graph, paused, None)
+    assert result["warnings"] == [result["warnings"][0]]
     assert result["warnings"][0].startswith("Planning model failed")
     assert len(result["postings"]) == 50
 
@@ -161,11 +183,12 @@ def test_plan_llm_down_falls_back_to_the_requested_title(
 def test_plan_edits_are_applied_logged_and_searched(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    install_models([CLEAR, PLAN])
-    search = fake_search(50)
+    install_models([CLEAR, PLAN, search(60, title_variants=["data analyst"])])
+    searcher = fake_search(50)
     graph = new_graph()
     result = resume(graph, start(graph), {"max_days_old": "60", "title_variants": ["data analyst"]})
-    assert (search.plans[0].max_days_old, search.plans[0].title_variants) == (60, ["data analyst"])
+    searched = searcher.searches[0]
+    assert (searched.max_days_old, searched.title_variants) == (60, ["data analyst"])
     assert result["plan_edits"] == [
         "max_days_old: 30 -> 60",
         "title_variants: ['data analyst', 'business intelligence analyst'] -> ['data analyst']",
@@ -175,11 +198,11 @@ def test_plan_edits_are_applied_logged_and_searched(
 def test_invalid_plan_edits_are_ignored_with_warnings(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    install_models([CLEAR, PLAN])
-    search = fake_search(50)
+    install_models([CLEAR, PLAN, search(), *EXTRACTION])
+    searcher = fake_search(50)
     graph = new_graph()
     result = resume(graph, start(graph), {"max_days_old": 999, "colour": "red"})
-    assert search.plans[0].max_days_old == 30
+    assert searcher.searches[0].max_days_old == 30
     assert result.get("plan_edits", []) == []
     assert result["warnings"][0] == "Ignored unknown plan field(s): colour."
     assert result["warnings"][1].startswith("Ignored plan edits (max_days_old: Input should be")
@@ -188,52 +211,140 @@ def test_invalid_plan_edits_are_ignored_with_warnings(
 # ---------------------------------------------------------------------------
 # Fetch and the broaden loop
 # ---------------------------------------------------------------------------
-def approved_run(install_models: InstallModels) -> dict[str, Any]:
-    install_models([CLEAR, PLAN])
+def approved_run(install_models: InstallModels, *fetch_turns: Any) -> dict[str, Any]:
+    """Clear request, plan approved as proposed; one scripted model turn per fetch."""
+    install_models([CLEAR, PLAN, *fetch_turns, *EXTRACTION])
     graph = new_graph()
     return resume(graph, start(graph), "approve")
+
+
+def two_calls(*calls: dict[str, Any]) -> AIMessage:
+    """A model turn with several search_jobs calls."""
+    tool_calls = [
+        {"name": "search_jobs", "args": args, "id": f"c{number}"}
+        for number, args in enumerate(calls)
+    ]
+    return AIMessage(content="", tool_calls=tool_calls)
+
+
+def test_model_may_split_variants_across_calls(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    searcher = fake_search(30, 10)
+    turn = two_calls(
+        search(title_variants=["data analyst"]),
+        search(title_variants=["business intelligence analyst"], target_postings=50),
+    )
+    result = approved_run(install_models, turn)
+    assert [args.title_variants for args in searcher.searches] == [
+        ["data analyst"],
+        ["business intelligence analyst"],
+    ]
+    assert searcher.searches[1].target_postings == 50
+    assert len(result["postings"]) == 40
+    assert result["queries_run"][2].startswith(
+        "Model call 2: search_jobs(title_variants=['business"
+    )
+
+
+def test_invalid_and_off_plan_calls_become_warnings(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    searcher = fake_search(40)
+    turn = two_calls(
+        {"title_variants": "data analyst"},  # missing fields, wrong type
+        search(location="Mumbai"),  # outside the approved plan
+        search(title_variants=["data scientist"]),
+        {**search(), "max_days_old": 365},
+        search(),
+        search(),  # repeats: nothing left to search
+    )
+    turn.tool_calls.append({"name": "delete_everything", "args": {}, "id": "x"})
+    result = approved_run(install_models, turn)
+    assert len(searcher.searches) == 1
+    assert result["warnings"][0].startswith(
+        "Ignored a search_jobs call with invalid arguments (title_variants: Input should be"
+    )
+    assert "location='Mumbai'" in result["warnings"][1]
+    assert result["warnings"][1].endswith("it searches outside the approved plan.")
+    assert result["warnings"][2].endswith("it searches outside the approved plan.")
+    assert result["warnings"][3].endswith("country or recency differs from the plan.")
+    assert result["warnings"][4] == "Ignored a call to unknown tool 'delete_everything'."
+    assert len(result["warnings"]) == 5
+
+
+def test_no_tool_call_falls_back_to_the_plan(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    searcher = fake_search(40)
+    result = approved_run(install_models, "I would search for data analysts.")
+    assert searcher.searches[0].title_variants == VARIANTS
+    assert result["queries_run"][0].startswith("Direct search (plan): search_jobs(")
+    assert result["warnings"] == [
+        "The model made no usable search_jobs call, so the plan was run directly."
+    ]
+
+
+def test_search_model_down_falls_back_to_the_plan(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    install_models([CLEAR, PLAN, ConnectionError("down"), *EXTRACTION], [ConnectionError("down")])
+    searcher = fake_search(40)
+    graph = new_graph()
+    result = resume(graph, start(graph), "approve")
+    assert len(searcher.searches) == 1
+    assert result["warnings"][0].startswith("Search model failed, so the plan was run directly")
+    assert len(result["warnings"]) == 1
+
+
+def test_model_skipping_a_variant_is_reported(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    fake_search(40)
+    result = approved_run(install_models, search(title_variants=["data analyst"]))
+    assert result["warnings"] == ["The model chose not to search: business intelligence analyst."]
 
 
 def test_broaden_is_capped_at_two_and_reported(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    search = fake_search(5, 5, 5)
-    result = approved_run(install_models)
-    searched = [(plan.max_days_old, plan.location) for plan in search.plans]
+    searcher = fake_search(5, 5, 5)
+    result = approved_run(install_models, search(), search(90), search(90, "India"))
+    searched = [(args.max_days_old, args.location) for args in searcher.searches]
     assert searched == [(30, "Bangalore"), (90, "Bangalore"), (90, "India")]
     assert result["broaden_attempts"] == 2
     assert len(result["postings"]) == 15
     assert result["warnings"] == [
-        "Only 5 postings (target 30): widened to postings from the last 90 days (was 30).",
-        "Only 10 postings (target 30): widened the search from Bangalore to all of India, "
-        "so demand and pay figures describe India, not Bangalore alone.",
-        "Only 15 postings after 2 of 2 broadening step(s) (target 30); figures from this "
-        "sample carry lower confidence.",
+        "Only 5 relevant postings (target 30): widened to postings from the last 90 days (was 30).",
+        "Only 10 relevant postings (target 30): widened the search from Bangalore to all of "
+        "India, so demand and pay figures describe India, not Bangalore alone.",
+        "Only 15 relevant postings after 2 of 2 broadening step(s) (target 30); figures from "
+        "this sample carry lower confidence.",
     ]
 
 
-def test_broadening_stops_once_there_are_enough_postings(
+def test_the_threshold_counts_relevant_titles_not_all_postings(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    search = fake_search(10, 25)
-    result = approved_run(install_models)
-    assert len(search.plans) == 2
+    """40 postings, but only 20 are analyst roles: the search broadens."""
+    engineers = [Posting(id=f"e{i}", title="Data Engineer") for i in range(20)]
+    mixed = SearchResult(postings=[*make_postings(20, "a"), *engineers], raw_count=40)
+    fake_search(mixed, 15)
+    result = approved_run(install_models, search(), search(90))
+    assert (len(result["postings"]), result["relevant_count"]) == (55, 35)
     assert result["broaden_attempts"] == 1
-    assert len(result["postings"]) == 35
-    assert not any("lower confidence" in warning for warning in result["warnings"])
 
 
 def test_api_down_runs_to_the_end_with_warnings(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
     down = SearchResult(postings=[], warnings=["Adzuna request failed after 3 tries: 503."])
-    search = fake_search(down, down, sqlite3.OperationalError("disk I/O error"))
-    result = approved_run(install_models)
-    assert len(search.plans) == 3
+    searcher = fake_search(down, down, down)
+    result = approved_run(install_models, search(), search(90), search(90, "India"))
+    assert len(searcher.searches) == 3
     assert result.get("postings", {}) == {}
-    assert result["warnings"].count("Adzuna request failed after 3 tries: 503.") == 2
-    assert "Job search failed: disk I/O error" in result["warnings"]
-    assert result["warnings"][-1].startswith("Only 0 postings after 2 of 2")
+    assert result["warnings"].count("Adzuna request failed after 3 tries: 503.") == 3
+    assert result["warnings"][-1].startswith("Only 0 relevant postings after 2 of 2")
 
 
 def test_route_after_fetch_reads_only_state() -> None:
@@ -241,9 +352,10 @@ def test_route_after_fetch_reads_only_state() -> None:
         title_variants=["data analyst"], location="India", country_code="in",
         max_days_old=180, rationale="r",
     )  # fmt: skip
-    assert route_after_fetch({"plan": plan, "postings": {}}) == "analyse", "nothing left to widen"
+    assert route_after_fetch({"plan": plan, "relevant_count": 0}) == "analyse", "nothing to widen"
     plan_30 = plan.model_copy(update={"max_days_old": 30})
-    assert route_after_fetch({"plan": plan_30, "postings": {}}) == "broaden"
+    assert route_after_fetch({"plan": plan_30, "relevant_count": 29}) == "broaden"
+    assert route_after_fetch({"plan": plan_30, "relevant_count": 30}) == "analyse"
     assert route_after_fetch({"plan": plan_30, "broaden_attempts": 2}) == "analyse"
 
 
@@ -253,7 +365,7 @@ def test_route_after_fetch_reads_only_state() -> None:
 def test_every_step_streams_progress_events(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    install_models([CLEAR, PLAN])
+    install_models([CLEAR, PLAN, search(), *EXTRACTION])
     fake_search(50)
     graph = new_graph()
     events = list(
@@ -272,7 +384,7 @@ def test_every_step_streams_progress_events(
         ("plan", "Proposed"),
         ("approve_plan", "Plan approved as proposed"),
         ("fetch", "Searching Adzuna"),
-        ("fetch", "Found 50 postings, 50 new (50 in total)"),
+        ("fetch", "50 postings so far, 50 with a matching title"),
     ]
 
 
@@ -283,10 +395,10 @@ def test_replay_run_on_the_recorded_fixture_makes_no_http_calls(
     FIXTURES_DIR.mkdir(parents=True)
     shutil.copy(REPO_FIXTURE, FIXTURES_DIR / REPO_FIXTURE.name)
     with respx.mock(assert_all_mocked=True):  # any HTTP request would fail the test
-        result = approved_run(install_models)
-    assert len(result["postings"]) == 50
-    assert (
-        result["queries_run"][0] == "'data analyst' in bangalore (in) page 1: 50 postings [fixture]"
+        result = approved_run(install_models, search())
+    assert (len(result["postings"]), result["relevant_count"]) == (50, 50)
+    assert result["queries_run"][1] == (
+        "'data analyst' in bangalore (in) page 1: 50 postings [fixture]"
     )
     assert result["warnings"][0].startswith(
         "No replay fixture for 'business intelligence analyst' in bangalore"

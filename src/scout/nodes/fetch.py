@@ -1,27 +1,66 @@
-"""fetch node: run the SearchPlan against Adzuna and merge deduped postings into state.
+"""fetch node: the fast model calls the search_jobs tool to carry out the approved plan.
 
-Why: the single point where external data enters the graph, so failures become warnings here.
-The Adzuna client already turns HTTP errors, budget limits and missing replay fixtures into
-warnings; this node also catches setup failures (bad config, unreadable cache) so a broken
-environment ends in run notes, not a stack trace.
+Why: the single point where external data enters the graph. The model is bound to the tool
+and decides how to use it (how to group the title variants into calls, how many postings to
+ask for given the remaining API budget). Code keeps every guarantee the model cannot:
+  - each tool call is validated: bad arguments, other tools and searches outside the
+    approved plan (other titles, places or recency) become warnings, not searches;
+  - the guarded Adzuna client enforces the lifetime budget and per-run cap before every
+    request, and postings are deduped by id;
+  - if the model fails or makes no usable call, the approved plan is run directly.
+One model turn per fetch, not a loop: widening a thin search is the graph's broaden step.
 """
 
 from __future__ import annotations
 
 import logging
 import sqlite3
+from dataclasses import dataclass, field
 from typing import Any
 
+from langchain_core.messages import ToolCall
 from langchain_core.runnables import RunnableConfig
+from pydantic import BaseModel, ValidationError
 
+from scout.analysis.relevance import relevant_ids
 from scout.config import ConfigError
+from scout.llm import StructuredCallError, tool_turn
 from scout.nodes.broaden import ENOUGH_POSTINGS, MAX_BROADENS, should_broaden
 from scout.nodes.plan import describe_plan
 from scout.progress import report
+from scout.prompts.fetch import build_fetch_messages
+from scout.schemas import Posting, SearchPlan
 from scout.state import ScoutState
-from scout.tools.adzuna import PROCESS_RUN_ID, AdzunaError, SearchResult, search_jobs
+from scout.tools.adzuna import (
+    PROCESS_RUN_ID,
+    AdzunaError,
+    SearchResult,
+    get_adzuna_client,
+    search_jobs,
+)
 
 logger = logging.getLogger(__name__)
+
+
+class SearchArgs(BaseModel):
+    """The arguments the model may choose; run_id is injected by code, never by the model."""
+
+    title_variants: list[str]
+    location: str
+    country: str
+    max_days_old: int = 30
+    target_postings: int = 100
+
+
+@dataclass
+class _Collected:
+    """Postings and notes gathered across this fetch's searches."""
+
+    postings: dict[str, Posting] = field(default_factory=dict)
+    raw_count: int = 0
+    queries: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    searched: set[str] = field(default_factory=set)
 
 
 def _run_id(config: RunnableConfig) -> str:
@@ -29,46 +68,130 @@ def _run_id(config: RunnableConfig) -> str:
     return str(config.get("configurable", {}).get("thread_id") or PROCESS_RUN_ID)
 
 
-def _search(state: ScoutState, config: RunnableConfig) -> SearchResult:
-    plan = state["plan"]
-    args = {
-        "title_variants": plan.title_variants,
-        "location": plan.location,
-        "country": plan.country_code,
-        "max_days_old": plan.max_days_old,
-        "target_postings": plan.target_postings,
-        "run_id": _run_id(config),
-    }
-    result: SearchResult = search_jobs.invoke(args)
+def _norm(text: str) -> str:
+    return " ".join(text.casefold().split())
+
+
+def _run_search(args: SearchArgs, run_id: str) -> SearchResult:
+    """Execute one search through the guarded client; setup failures become a warning."""
+    try:
+        result: SearchResult = search_jobs.invoke({**args.model_dump(), "run_id": run_id})
+    except (ConfigError, AdzunaError, sqlite3.Error, OSError) as exc:
+        logger.warning("Search failed: %s", exc)
+        return SearchResult(postings=[], warnings=[f"Job search failed: {exc}"])
     return result
 
 
-def _thin_sample_warning(total: int, state: ScoutState) -> list[str]:
+def _describe_call(args: SearchArgs) -> str:
+    return (
+        f"search_jobs(title_variants={args.title_variants}, location={args.location!r}, "
+        f"country={args.country!r}, max_days_old={args.max_days_old}, "
+        f"target_postings={args.target_postings})"
+    )
+
+
+def _check_call(call: ToolCall, plan: SearchPlan) -> SearchArgs | str:
+    """The call's arguments if it stays inside the approved plan; otherwise why not."""
+    if call["name"] != search_jobs.name:
+        return f"Ignored a call to unknown tool {call['name']!r}."
+    try:
+        args = SearchArgs.model_validate(call["args"])
+    except ValidationError as exc:
+        problem = exc.errors()[0]
+        where = ".".join(str(part) for part in problem["loc"])
+        return f"Ignored a search_jobs call with invalid arguments ({where}: {problem['msg']})."
+    approved = {_norm(variant) for variant in plan.title_variants}
+    outside = [variant for variant in args.title_variants if _norm(variant) not in approved]
+    if outside or _norm(args.location) != _norm(plan.location):
+        return f"Ignored {_describe_call(args)}: it searches outside the approved plan."
+    if args.country != plan.country_code or args.max_days_old != plan.max_days_old:
+        return f"Ignored {_describe_call(args)}: country or recency differs from the plan."
+    return args
+
+
+def _execute(args: SearchArgs, label: str, run_id: str, collected: _Collected) -> None:
+    """Run one search for the variants not yet searched in this fetch, and collect it."""
+    fresh = [v for v in args.title_variants if _norm(v) not in collected.searched]
+    if not fresh:
+        return
+    args = args.model_copy(update={"title_variants": fresh})
+    collected.searched.update(_norm(variant) for variant in fresh)
+    result = _run_search(args, run_id)
+    collected.queries += [f"{label}: {_describe_call(args)}", *result.queries_run]
+    collected.warnings += result.warnings
+    collected.raw_count += result.raw_count
+    for posting in result.postings:
+        collected.postings.setdefault(posting.id, posting)
+
+
+def _model_calls(plan: SearchPlan, run_id: str) -> tuple[list[ToolCall], list[str], list[str]]:
+    """Ask the model for search_jobs calls. Returns (calls, models used, warnings)."""
+    try:
+        calls_left = get_adzuna_client().live_calls_left(run_id)
+    except (ConfigError, sqlite3.Error, OSError) as exc:
+        return [], [], [f"Could not read the API budget, so the plan was run directly: {exc}"]
+    try:
+        reply, model = tool_turn(
+            build_fetch_messages(plan, calls_left), [search_jobs], purpose="fast"
+        )
+    except StructuredCallError as exc:
+        return [], [], [f"Search model failed, so the plan was run directly: {exc}"]
+    return list(reply.tool_calls), [model], []
+
+
+def _search_plan(plan: SearchPlan, run_id: str) -> tuple[_Collected, list[str]]:
+    """Run the model's valid calls, or the plan itself if there are none."""
+    collected = _Collected()
+    calls, models, warnings = _model_calls(plan, run_id)
+    collected.warnings += warnings
+    checked = [_check_call(call, plan) for call in calls]
+    collected.warnings += [outcome for outcome in checked if isinstance(outcome, str)]
+    valid = [outcome for outcome in checked if isinstance(outcome, SearchArgs)]
+    for number, args in enumerate(valid, start=1):
+        _execute(args, f"Model call {number}", run_id, collected)
+    if not valid:
+        if calls or not warnings:
+            collected.warnings.append(
+                "The model made no usable search_jobs call, so the plan was run directly."
+            )
+        plan_args = SearchArgs(
+            title_variants=plan.title_variants, location=plan.location,
+            country=plan.country_code, max_days_old=plan.max_days_old,
+            target_postings=plan.target_postings,
+        )  # fmt: skip
+        _execute(plan_args, "Direct search (plan)", run_id, collected)
+    skipped = [v for v in plan.title_variants if _norm(v) not in collected.searched]
+    if skipped:
+        collected.warnings.append(f"The model chose not to search: {', '.join(skipped)}.")
+    return collected, models
+
+
+def _thin_sample_warning(relevant: int, state: ScoutState) -> list[str]:
     """Warn once, when the sample is final: no broadening step will follow this fetch."""
     attempts = state.get("broaden_attempts", 0)
-    if total >= ENOUGH_POSTINGS or should_broaden(total, attempts, state["plan"]):
+    if relevant >= ENOUGH_POSTINGS or should_broaden(relevant, attempts, state["plan"]):
         return []
     return [
-        f"Only {total} postings after {attempts} of {MAX_BROADENS} broadening step(s) "
-        f"(target {ENOUGH_POSTINGS}); figures from this sample carry lower confidence."
+        f"Only {relevant} relevant postings after {attempts} of {MAX_BROADENS} broadening "
+        f"step(s) (target {ENOUGH_POSTINGS}); figures from this sample carry lower confidence."
     ]
 
 
 def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
-    """Search Adzuna for the current plan and add the postings not seen before."""
-    report("fetch", f"Searching Adzuna: {describe_plan(state['plan'])}")
+    """Search Adzuna for the approved plan and add the postings not seen before."""
+    plan = state["plan"]
+    report("fetch", f"Searching Adzuna: {describe_plan(plan)}")
+    collected, models = _search_plan(plan, _run_id(config))
     known = state.get("postings", {})
-    try:
-        result = _search(state, config)
-    except (ConfigError, AdzunaError, sqlite3.Error, OSError) as exc:
-        logger.warning("Search failed: %s", exc)
-        result = SearchResult(postings=[], warnings=[f"Job search failed: {exc}"])
-    new = {posting.id: posting for posting in result.postings if posting.id not in known}
-    total = len(known) + len(new)
-    report("fetch", f"Found {len(result.postings)} postings, {len(new)} new ({total} in total)")
+    new = {pid: posting for pid, posting in collected.postings.items() if pid not in known}
+    everything = [*known.values(), *new.values()]
+    relevant = len(relevant_ids(everything, plan.title_variants))
+    report("fetch", f"{len(everything)} postings so far, {relevant} with a matching title")
     return {
         "postings": new,
-        "raw_fetched_count": state.get("raw_fetched_count", 0) + result.raw_count,
-        "queries_run": result.queries_run,
-        "warnings": [*result.warnings, *_thin_sample_warning(total, state)],
+        "raw_fetched_count": state.get("raw_fetched_count", 0) + collected.raw_count,
+        "relevant_count": relevant,
+        "queries_run": collected.queries,
+        "models_used": models,
+        "warnings": [*collected.warnings, *_thin_sample_warning(relevant, state)],
     }

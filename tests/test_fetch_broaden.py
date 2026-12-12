@@ -5,15 +5,16 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from langchain_core.messages import ToolCall
 
 from scout.config import ConfigError
 from scout.nodes import fetch as fetch_module
 from scout.nodes.broaden import broaden, next_broadening, should_broaden
-from scout.nodes.fetch import fetch
+from scout.nodes.fetch import SearchArgs, _check_call, _run_search, fetch
 from scout.schemas import SearchPlan
 from scout.state import ScoutState
 from scout.tools.adzuna import SearchResult
-from tests.fakes import make_postings
+from tests.fakes import InstallModels, InstallSearch, make_postings
 
 
 def plan(**overrides: Any) -> SearchPlan:
@@ -55,18 +56,46 @@ def test_should_broaden_boundaries(postings: int, attempts: int, expected: bool)
 
 
 def test_broaden_records_the_step_and_counts_the_attempt() -> None:
-    state: ScoutState = {"plan": plan(), "postings": {p.id: p for p in make_postings(7, "a")}}
-    update = broaden(state)
+    update = broaden({"plan": plan(), "relevant_count": 7})
     assert update["plan"].max_days_old == 90
     assert update["broaden_attempts"] == 1
     assert update["warnings"] == [
-        "Only 7 postings (target 30): widened to postings from the last 90 days (was 30)."
+        "Only 7 relevant postings (target 30): widened to postings from the last 90 days (was 30)."
     ]
 
 
 # ---------------------------------------------------------------------------
-# fetch
+# fetch: call checks, execution and accounting
 # ---------------------------------------------------------------------------
+def call(**args: Any) -> ToolCall:
+    approved = {
+        "title_variants": ["data analyst"], "location": "bangalore ", "country": "in",
+        "max_days_old": 30,
+    }  # fmt: skip
+    return ToolCall(name="search_jobs", args={**approved, **args}, id="c1")
+
+
+def test_a_call_matching_the_plan_is_accepted_case_insensitively() -> None:
+    checked = _check_call(call(title_variants=["Data  Analyst"]), plan())
+    assert isinstance(checked, SearchArgs)
+    assert checked.target_postings == 100, "the model may leave target_postings to the default"
+
+
+@pytest.mark.parametrize(
+    ("args", "reason"),
+    [
+        ({"max_days_old": "soon"}, "invalid arguments (max_days_old:"),
+        ({"location": "Pune"}, "outside the approved plan"),
+        ({"title_variants": ["data analyst", "data scientist"]}, "outside the approved plan"),
+        ({"country": "gb"}, "country or recency differs"),
+    ],
+)
+def test_calls_outside_the_plan_are_refused(args: dict[str, Any], reason: str) -> None:
+    checked = _check_call(call(**args), plan())
+    assert isinstance(checked, str)
+    assert reason in checked
+
+
 class RecordingTool:
     def __init__(self, result: SearchResult | Exception) -> None:
         self.result = result
@@ -79,13 +108,29 @@ class RecordingTool:
         return self.result
 
 
-def test_fetch_passes_the_plan_and_thread_id_and_adds_only_new_postings(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    old = make_postings(2, "old")
-    result = SearchResult(postings=[old[0], *make_postings(3, "new")], raw_count=6)
-    tool = RecordingTool(result)
+def test_run_search_injects_the_run_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    tool = RecordingTool(SearchResult(postings=[]))
     monkeypatch.setattr(fetch_module, "search_jobs", tool)
+    args = SearchArgs(title_variants=["data analyst"], location="Pune", country="in")
+    _run_search(args, "thread-9")
+    assert tool.calls == [{**args.model_dump(), "run_id": "thread-9"}]
+
+
+def test_run_search_turns_a_config_error_into_a_warning(monkeypatch: pytest.MonkeyPatch) -> None:
+    error = ConfigError(["ADZUNA_APP_ID is required when ADZUNA_MODE=live."])
+    monkeypatch.setattr(fetch_module, "search_jobs", RecordingTool(error))
+    args = SearchArgs(title_variants=["data analyst"], location="Pune", country="in")
+    result = _run_search(args, "r")
+    assert result.postings == []
+    assert result.warnings[0].startswith("Job search failed: Configuration problem.")
+
+
+def test_fetch_uses_the_thread_id_and_adds_only_new_postings(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    install_models([call(location="Bangalore")["args"]])
+    old = make_postings(2, "old")
+    searcher = fake_search(SearchResult(postings=[old[0], *make_postings(3, "new")], raw_count=6))
     state: ScoutState = {
         "plan": plan(),
         "postings": {p.id: p for p in old},
@@ -93,20 +138,10 @@ def test_fetch_passes_the_plan_and_thread_id_and_adds_only_new_postings(
         "broaden_attempts": 2,
     }
     update = fetch(state, {"configurable": {"thread_id": "thread-9"}})
-    assert tool.calls[0]["run_id"] == "thread-9"
-    assert tool.calls[0]["title_variants"] == ["data analyst"]
+    assert searcher.run_ids == ["thread-9"]
     assert sorted(update["postings"]) == ["new-0", "new-1", "new-2"]
-    assert update["raw_fetched_count"] == 16
+    assert (update["raw_fetched_count"], update["relevant_count"]) == (16, 5)
     assert update["warnings"] == [
-        "Only 5 postings after 2 of 2 broadening step(s) (target 30); figures from this "
-        "sample carry lower confidence."
+        "Only 5 relevant postings after 2 of 2 broadening step(s) (target 30); figures from "
+        "this sample carry lower confidence."
     ]
-
-
-def test_fetch_turns_a_config_error_into_a_warning(monkeypatch: pytest.MonkeyPatch) -> None:
-    error = ConfigError(["ADZUNA_APP_ID is required when ADZUNA_MODE=live."])
-    monkeypatch.setattr(fetch_module, "search_jobs", RecordingTool(error))
-    update = fetch({"plan": plan()}, {})
-    assert update["postings"] == {}
-    assert update["warnings"][0].startswith("Job search failed: Configuration problem.")
-    assert len(update["warnings"]) == 1, "a broaden step follows, so no thin-sample warning yet"

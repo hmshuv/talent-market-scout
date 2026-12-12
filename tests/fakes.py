@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
@@ -13,12 +14,14 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from pydantic import Field
 
-from scout.schemas import Posting, SearchPlan
-from scout.state import ScoutState
+from scout.nodes.fetch import SearchArgs
+from scout.schemas import Posting
 from scout.tools.adzuna import SearchResult
 
-Reply = dict[str, Any] | str | Exception
-"""A scripted reply: tool-call args (dict), plain text with no tool call (str), or an error."""
+Reply = dict[str, Any] | str | Exception | AIMessage | Callable[[list[BaseMessage]], Any]
+"""A scripted reply: tool-call args (dict), plain text with no tool call (str), an error, a
+full AIMessage (e.g. several tool calls in one turn), or a function of the prompt returning
+one of those (e.g. an extraction for whichever postings the prompt contains)."""
 
 
 class ScriptedChatModel(BaseChatModel):
@@ -29,7 +32,7 @@ class ScriptedChatModel(BaseChatModel):
     Every prompt it receives is recorded for assertions.
     """
 
-    replies: list[Reply]
+    replies: list[Any]  # Reply; Any so pydantic does not coerce functions into messages
     prompts: list[list[BaseMessage]] = Field(default_factory=list)
     tool_name: str = ""
 
@@ -48,9 +51,13 @@ class ScriptedChatModel(BaseChatModel):
         if not self.replies:
             raise AssertionError("ScriptedChatModel called more times than scripted")
         reply = self.replies.pop(0)
+        if callable(reply):
+            reply = reply(list(messages))
         if isinstance(reply, Exception):
             raise reply
-        if isinstance(reply, str):
+        if isinstance(reply, AIMessage):
+            message = reply
+        elif isinstance(reply, str):
             message = AIMessage(content=reply)
         else:
             call = {"name": self.tool_name, "args": reply, "id": f"call_{len(self.prompts)}"}
@@ -63,32 +70,49 @@ InstallModels = Callable[..., tuple[ScriptedChatModel, ScriptedChatModel]]
 
 
 def make_postings(count: int, prefix: str) -> list[Posting]:
-    return [Posting(id=f"{prefix}-{i}", title="Data Analyst") for i in range(count)]
+    return [
+        Posting(id=f"{prefix}-{i}", title="Data Analyst", description="SQL reporting.")
+        for i in range(count)
+    ]
 
 
 @dataclass
 class FakeSearch:
     """Stands in for the Adzuna search in graph tests: one scripted outcome per fetch.
 
-    An int is that many new postings; a SearchResult is returned as is; an exception is
-    raised from the search. Records the plan each fetch searched with.
+    Replaces the fetch node's guarded search, after the model's tool call was validated. An
+    int is that many new postings; a SearchResult is returned as is. Records the arguments
+    of every search.
     """
 
-    outcomes: list[int | SearchResult | Exception]
-    plans: list[SearchPlan] = dataclass_field(default_factory=list)
+    outcomes: list[int | SearchResult]
+    searches: list[SearchArgs] = dataclass_field(default_factory=list)
+    run_ids: list[str] = dataclass_field(default_factory=list)
 
-    def __call__(self, state: ScoutState, config: Any) -> SearchResult:
-        self.plans.append(state["plan"])
+    def __call__(self, args: SearchArgs, run_id: str) -> SearchResult:
+        self.searches.append(args)
+        self.run_ids.append(run_id)
         if not self.outcomes:
             raise AssertionError("FakeSearch called more times than scripted")
         outcome = self.outcomes.pop(0)
-        if isinstance(outcome, Exception):
-            raise outcome
         if isinstance(outcome, SearchResult):
             return outcome
-        postings = make_postings(outcome, prefix=f"call{len(self.plans)}")
+        postings = make_postings(outcome, prefix=f"call{len(self.searches)}")
         return SearchResult(postings=postings, raw_count=outcome, queries_run=["fake query"])
 
 
 InstallSearch = Callable[..., FakeSearch]
 """Signature of the fake_search fixture: (*outcomes) -> the installed FakeSearch."""
+
+
+POSTING_ID = re.compile(r"### posting_id: (\S+)")
+
+
+def extract_all(**fields: Any) -> Callable[[list[BaseMessage]], dict[str, Any]]:
+    """An extraction reply covering every posting in the prompt, with the given fields."""
+
+    def reply(messages: list[BaseMessage]) -> dict[str, Any]:
+        ids = POSTING_ID.findall(str(messages[-1].content))
+        return {"items": [{"posting_id": pid, "is_relevant": True, **fields} for pid in ids]}
+
+    return reply

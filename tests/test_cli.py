@@ -10,7 +10,7 @@ import pytest
 from scout import cli
 from scout.graph import build_graph, memory_checkpointer
 from tests.fakes import InstallModels, InstallSearch
-from tests.test_graph import CLEAR, PLAN, VAGUE
+from tests.test_graph import CLEAR, EXTRACTION, PLAN, VAGUE, search
 
 
 def test_parse_plan_edits() -> None:
@@ -38,15 +38,15 @@ def scripted(answers: list[str]) -> tuple[Any, list[str]]:
 def test_full_run_prints_progress_asks_and_summarises(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    install_models([VAGUE, CLEAR, PLAN])
-    search = fake_search(50)
+    install_models([VAGUE, CLEAR, PLAN, search(60), *EXTRACTION])
+    searcher = fake_search(50)
     ask, said = scripted(["Bangalore", "nonsense", "max_days_old=60"])
     cli.run(build_graph(checkpointer=memory_checkpointer()), "data analyst", ask, said.append)
     output = "\n".join(said)
     assert "  · Reading the request" in output
     assert "A few questions first (round 1 of 2):" in output
     assert "Could not read that ('nonsense' is not field=value)" in output
-    assert search.plans[0].max_days_old == 60
+    assert searcher.searches[0].max_days_old == 60
     assert "Search complete: 50 unique postings (50 before dedupe) ready for analysis." in output
     assert "  Plan edit: max_days_old: 30 -> 60" in output
 
@@ -54,11 +54,11 @@ def test_full_run_prints_progress_asks_and_summarises(
 def test_pressing_enter_approves_the_plan(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
-    install_models([CLEAR, PLAN])
-    search = fake_search(50)
+    install_models([CLEAR, PLAN, search(), *EXTRACTION])
+    searcher = fake_search(50)
     ask, said = scripted([""])
     values = cli.run(build_graph(checkpointer=memory_checkpointer()), "x", ask, said.append)
-    assert search.plans[0].max_days_old == 30
+    assert searcher.searches[0].max_days_old == 30
     assert values.get("plan_edits", []) == []
 
 

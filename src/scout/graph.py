@@ -44,10 +44,10 @@ def route_after_intake(state: ScoutState) -> AfterIntake:
 
 
 def route_after_fetch(state: ScoutState) -> AfterFetch:
-    """Broaden while the sample is thin and a broadening step is left; otherwise analyse."""
-    postings = len(state.get("postings", {}))
+    """Broaden while too few relevant postings and a broadening step is left; else analyse."""
+    relevant = state.get("relevant_count", 0)
     attempts = state.get("broaden_attempts", 0)
-    return "broaden" if should_broaden(postings, attempts, state["plan"]) else "analyse"
+    return "broaden" if should_broaden(relevant, attempts, state["plan"]) else "analyse"
 
 
 def checkpoint_serializer() -> JsonPlusSerializer:

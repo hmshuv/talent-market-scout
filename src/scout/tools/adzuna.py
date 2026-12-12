@@ -299,6 +299,18 @@ class AdzunaClient:
             run_id, self.settings.adzuna_call_budget, self.settings.adzuna_max_calls_per_run
         )
 
+    def live_calls_left(self, run_id: str) -> int | None:
+        """Live calls this run may still make (the lower of budget and per-run cap).
+
+        None in replay mode, where no live call is ever made. Shown to the model that plans
+        the searches; the cap itself is still enforced before every request.
+        """
+        if self.settings.adzuna_mode == "replay":
+            return None
+        budget = self.cache.budget_status(self.settings.adzuna_call_budget).remaining
+        per_run = self.settings.adzuna_max_calls_per_run - self.cache.run_calls(run_id)
+        return max(0, min(budget, per_run))
+
     def _from_fixture(self, query: AdzunaQuery) -> PageResult:
         try:
             body = self.fixtures.load(query.key)

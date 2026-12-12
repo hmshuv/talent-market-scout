@@ -91,11 +91,11 @@ def install_models(monkeypatch: pytest.MonkeyPatch, valid_env: dict[str, str]) -
 
 @pytest.fixture
 def fake_search(monkeypatch: pytest.MonkeyPatch) -> InstallSearch:
-    """Replace the fetch node's Adzuna search with scripted outcomes (see FakeSearch)."""
+    """Replace the fetch node's guarded Adzuna search with scripted outcomes (see FakeSearch)."""
 
-    def install(*outcomes: int | adzuna.SearchResult | Exception) -> FakeSearch:
+    def install(*outcomes: int | adzuna.SearchResult) -> FakeSearch:
         search = FakeSearch(list(outcomes))
-        monkeypatch.setattr(fetch, "_search", search)
+        monkeypatch.setattr(fetch, "_run_search", search)
         return search
 
     return install

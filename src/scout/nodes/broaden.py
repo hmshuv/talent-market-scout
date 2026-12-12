@@ -5,8 +5,8 @@ ordered so the user's question changes as little as possible: first older postin
 same city, then the whole country. Capped at MAX_BROADENS to bound API use, and every step
 is written to the run notes because it changes what the numbers describe.
 
-Postings are counted after dedupe but before the LLM's relevance check, which runs later;
-measured relevance on the recorded fixture was 49-50 of 50, so the difference is small.
+Postings are counted after dedupe and the title prefilter (analysis/relevance.py), before
+the LLM's finer relevance check, which runs later in analyse_batch.
 """
 
 from __future__ import annotations
@@ -83,10 +83,10 @@ def broaden(state: ScoutState) -> dict[str, Any]:
     """Apply the next broadening strategy and record why."""
     plan = state["plan"]
     attempts = state.get("broaden_attempts", 0) + 1
-    count = len(state.get("postings", {}))
+    count = state.get("relevant_count", 0)
     step = next_broadening(plan)
     if step is None:  # route_after_fetch only routes here when a step exists
         return {"broaden_attempts": attempts}
-    message = f"Only {count} postings (target {ENOUGH_POSTINGS}): {step.note}."
+    message = f"Only {count} relevant postings (target {ENOUGH_POSTINGS}): {step.note}."
     report("broaden", f"Broadening {attempts}/{MAX_BROADENS}: {step.note}")
     return {"plan": step.plan, "broaden_attempts": attempts, "warnings": [message]}
