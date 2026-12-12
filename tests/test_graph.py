@@ -101,7 +101,7 @@ def test_clear_request_plans_pauses_for_approval_then_fetches(
     assert len(result["postings"]) == 50
     assert (result["raw_fetched_count"], result["relevant_count"]) == (50, 50)
     assert result.get("broaden_attempts", 0) == 0
-    assert result["models_used"] == [FAST] * 3, "intake, plan, search"
+    assert result["models_used"] == [FAST] * 4, "intake, plan, search, one extraction batch"
     assert result["warnings"] == []
     assert result["queries_run"] == [
         "Model call 1: search_jobs(title_variants=['data analyst', 'business intelligence "
@@ -352,11 +352,27 @@ def test_route_after_fetch_reads_only_state() -> None:
         title_variants=["data analyst"], location="India", country_code="in",
         max_days_old=180, rationale="r",
     )  # fmt: skip
-    assert route_after_fetch({"plan": plan, "relevant_count": 0}) == "analyse", "nothing to widen"
+    assert route_after_fetch({"plan": plan, "relevant_count": 0}, 50) == "merge", "nothing left"
     plan_30 = plan.model_copy(update={"max_days_old": 30})
-    assert route_after_fetch({"plan": plan_30, "relevant_count": 29}) == "broaden"
-    assert route_after_fetch({"plan": plan_30, "relevant_count": 30}) == "analyse"
-    assert route_after_fetch({"plan": plan_30, "broaden_attempts": 2}) == "analyse"
+    assert route_after_fetch({"plan": plan_30, "relevant_count": 29}, 50) == "broaden"
+    assert route_after_fetch({"plan": plan_30, "broaden_attempts": 2}, 50) == "merge"
+
+
+def test_fan_out_sends_one_branch_per_batch() -> None:
+    plan = SearchPlan(title_variants=["data analyst"], location="Pune", country_code="in",
+                      rationale="r")  # fmt: skip
+    postings = {p.id: p for p in make_postings(120, "p")}
+    state: Any = {"plan": plan, "relevant_count": 120, "postings": postings,
+                  "request": HiringRequest(raw_text=RAW, role="Data Analyst")}  # fmt: skip
+    sends = route_after_fetch(state, 50)
+    assert isinstance(sends, list)
+    assert [send.node for send in sends] == ["analyse_batch"] * 3
+    assert [len(send.arg["postings"]) for send in sends] == [50, 50, 20]
+    assert [(send.arg["batch_number"], send.arg["batch_count"]) for send in sends] == [
+        (1, 3), (2, 3), (3, 3),
+    ]  # fmt: skip
+    assert sends[2].arg["postings"][-1].id == "p-119"
+    assert (sends[0].arg["role"], sends[0].arg["location"]) == ("Data Analyst", "Pune")
 
 
 # ---------------------------------------------------------------------------
@@ -385,6 +401,11 @@ def test_every_step_streams_progress_events(
         ("approve_plan", "Plan approved as proposed"),
         ("fetch", "Searching Adzuna"),
         ("fetch", "50 postings so far, 50 with a matching title"),
+        ("analyse_batch", "Analysing batch 1/1 (50 postings)"),
+        ("analyse_batch", "Finished batch 1/1"),
+        ("merge", "50 relevant postings of 50 fetched"),
+        ("compute_metrics", "Computing demand, pay and skills figures"),
+        ("compute_metrics", "Outlook"),
     ]
 
 

@@ -61,6 +61,7 @@ class _Collected:
     queries: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     searched: set[str] = field(default_factory=set)
+    totals: dict[str, int] = field(default_factory=dict)
 
 
 def _run_id(config: RunnableConfig) -> str:
@@ -120,6 +121,7 @@ def _execute(args: SearchArgs, label: str, run_id: str, collected: _Collected) -
     collected.queries += [f"{label}: {_describe_call(args)}", *result.queries_run]
     collected.warnings += result.warnings
     collected.raw_count += result.raw_count
+    collected.totals.update({_norm(v): count for v, count in result.total_available.items()})
     for posting in result.postings:
         collected.postings.setdefault(posting.id, posting)
 
@@ -187,7 +189,9 @@ def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     everything = [*known.values(), *new.values()]
     relevant = len(relevant_ids(everything, plan.title_variants))
     report("fetch", f"{len(everything)} postings so far, {relevant} with a matching title")
+    market = collected.totals.get(_norm(plan.title_variants[0]))
     return {
+        **({"market_size": market} if market is not None else {}),
         "postings": new,
         "raw_fetched_count": state.get("raw_fetched_count", 0) + collected.raw_count,
         "relevant_count": relevant,

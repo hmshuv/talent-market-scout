@@ -4,13 +4,14 @@ Why: nodes stay plain functions; all routing (clarify loop, stop, broaden loop) 
 here so control flow can be read in one place. Route functions are pure and read only state,
 so each is unit-tested without running a graph.
 
-Built so far: intake -> clarify loop -> plan -> approve_plan -> fetch -> broaden loop.
-The "analyse" route ends the run until the analysis nodes (analyse_batch, merge,
-compute_metrics, write_brief, render) are added.
+Built so far: intake -> clarify loop -> plan -> approve_plan -> fetch -> broaden loop ->
+fan-out (one Send per batch) -> analyse_batch -> merge -> compute_metrics. The run ends after
+compute_metrics until write_brief and render are added.
 """
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any, Literal
 
 from langgraph.checkpoint.memory import InMemorySaver
@@ -18,21 +19,24 @@ from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.store.base import BaseStore
-from langgraph.types import Checkpointer
+from langgraph.types import Checkpointer, Send
 from pydantic import BaseModel
 
 from scout import schemas
+from scout.config import get_settings
+from scout.nodes.analyse_batch import BatchTask, analyse_batch
 from scout.nodes.approve_plan import approve_plan
 from scout.nodes.broaden import broaden, should_broaden
 from scout.nodes.clarify import clarify
+from scout.nodes.compute_metrics import compute_metrics
 from scout.nodes.fetch import fetch
 from scout.nodes.intake import intake, is_searchable
+from scout.nodes.merge import merge
 from scout.nodes.plan import plan
 from scout.nodes.stop import stop
 from scout.state import ScoutState
 
 AfterIntake = Literal["clarify", "plan", "stop"]
-AfterFetch = Literal["broaden", "analyse"]
 
 
 def route_after_intake(state: ScoutState) -> AfterIntake:
@@ -43,11 +47,38 @@ def route_after_intake(state: ScoutState) -> AfterIntake:
     return "plan" if request is not None and is_searchable(request) else "stop"
 
 
-def route_after_fetch(state: ScoutState) -> AfterFetch:
-    """Broaden while too few relevant postings and a broadening step is left; else analyse."""
+def fan_out(state: ScoutState, batch_size: int) -> list[Send]:
+    """One analyse_batch branch per batch of up to batch_size postings, in fetch order."""
+    postings = list(state.get("postings", {}).values())
+    if not postings:
+        return []
+    batches = [postings[i : i + batch_size] for i in range(0, len(postings), batch_size)]
+    role = state["request"].role or state["plan"].title_variants[0]
+    return [
+        Send(
+            "analyse_batch",
+            BatchTask(
+                postings=batch,
+                batch_number=number,
+                batch_count=len(batches),
+                role=role,
+                location=state["plan"].location,
+            ),
+        )
+        for number, batch in enumerate(batches, start=1)
+    ]
+
+
+def route_after_fetch(
+    state: ScoutState, batch_size: int
+) -> Literal["broaden", "merge"] | list[Send]:
+    """Broaden while too few relevant postings and a broadening step is left; otherwise send
+    the postings to analysis in batches, or straight to merge when there are none."""
     relevant = state.get("relevant_count", 0)
     attempts = state.get("broaden_attempts", 0)
-    return "broaden" if should_broaden(relevant, attempts, state["plan"]) else "analyse"
+    if should_broaden(relevant, attempts, state["plan"]):
+        return "broaden"
+    return fan_out(state, batch_size) or "merge"
 
 
 def checkpoint_serializer() -> JsonPlusSerializer:
@@ -72,9 +103,16 @@ def memory_checkpointer() -> InMemorySaver:
 
 
 def build_graph(
-    checkpointer: Checkpointer = None, store: BaseStore | None = None
+    checkpointer: Checkpointer = None,
+    store: BaseStore | None = None,
+    batch_size: int | None = None,
 ) -> CompiledStateGraph[Any, Any, Any, Any]:
-    """Compile the agent. A checkpointer is required for the clarify and approval pauses."""
+    """Compile the agent. A checkpointer is required for the clarify and approval pauses.
+
+    batch_size defaults to EXTRACT_BATCH_SIZE; it is bound into the route here so the route
+    stays a pure function of state.
+    """
+    size = batch_size or get_settings().extract_batch_size
     graph = StateGraph(ScoutState)
     graph.add_node("intake", intake)
     graph.add_node("clarify", clarify)
@@ -83,6 +121,9 @@ def build_graph(
     graph.add_node("approve_plan", approve_plan)
     graph.add_node("fetch", fetch)
     graph.add_node("broaden", broaden)
+    graph.add_node("analyse_batch", analyse_batch, input_schema=BatchTask)
+    graph.add_node("merge", merge)
+    graph.add_node("compute_metrics", compute_metrics)
 
     graph.add_edge(START, "intake")
     graph.add_conditional_edges("intake", route_after_intake)
@@ -90,6 +131,13 @@ def build_graph(
     graph.add_edge("stop", END)
     graph.add_edge("plan", "approve_plan")
     graph.add_edge("approve_plan", "fetch")
-    graph.add_conditional_edges("fetch", route_after_fetch, {"broaden": "broaden", "analyse": END})
+    graph.add_conditional_edges(
+        "fetch",
+        partial(route_after_fetch, batch_size=size),
+        ["broaden", "merge", "analyse_batch"],
+    )
     graph.add_edge("broaden", "fetch")
+    graph.add_edge("analyse_batch", "merge")
+    graph.add_edge("merge", "compute_metrics")
+    graph.add_edge("compute_metrics", END)
     return graph.compile(checkpointer=checkpointer, store=store)

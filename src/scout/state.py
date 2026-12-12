@@ -8,7 +8,7 @@ instead of overwritten — needed for parallel Send branches and for accumulatin
 from __future__ import annotations
 
 import operator
-from typing import Annotated, Any, TypedDict
+from typing import Annotated, TypedDict
 
 from scout.schemas import (
     QA,
@@ -16,7 +16,9 @@ from scout.schemas import (
     DroppedSkill,
     HiringRequest,
     MarketBrief,
+    MarketMetrics,
     Posting,
+    PostingExtraction,
     SearchPlan,
     StopNotice,
 )
@@ -66,6 +68,10 @@ class ScoutState(TypedDict, total=False):
     over all postings so far. Written by fetch; read by route_after_fetch (the 30-posting
     threshold) and run notes, which pair it with len(postings): '112 fetched, 97 relevant'."""
 
+    market_size: int
+    """Adzuna's own count of ads matching the main (first) title variant on its latest search.
+    Written by fetch; a market-wide demand signal for the outlook, cited with its query."""
+
     queries_run: Annotated[list[str], operator.add]
     """Human-readable log of every API query executed."""
 
@@ -76,13 +82,21 @@ class ScoutState(TypedDict, total=False):
     batch_results: Annotated[list[BatchExtraction], operator.add]
     """One entry per parallel analyse_batch branch (Send). Merged by reducer."""
 
+    extractions: dict[str, PostingExtraction]
+    """Posting id -> verified extraction, for analysed postings the LLM judged relevant.
+    Written by merge; the base of every metric."""
+
+    irrelevant_ids: list[str]
+    """Analysed postings the LLM judged to be a different role. Written by merge, for notes."""
+
     dropped_skills: Annotated[list[DroppedSkill], operator.add]
     """Extracted skills their posting's text does not name. Written by analyse_batch (from
     verify_extraction); merge turns them into ONE run-level warning, not one per posting."""
 
-    metrics: dict[str, Any]
+    metrics: MarketMetrics
     """Python-computed numbers (counts, salary percentiles, skill counts, outlook score)
-    with evidence id lists. The ONLY source of numbers for the brief."""
+    with evidence id lists. Written by compute_metrics. The ONLY source of numbers for the
+    brief."""
 
     # --- Output ------------------------------------------------------------
     brief: MarketBrief | None

@@ -76,12 +76,18 @@ def answer(payload: Mapping[str, Any], ask: Ask, say: Say) -> Any:
 def _summary(values: Mapping[str, Any]) -> list[str]:
     if "stop_notice" in values:
         return ["", format_stop_notice(values["stop_notice"])]
-    postings = len(values.get("postings", {}))
     lines = [
         "",
-        f"Search complete: {postings} unique postings "
-        f"({values.get('raw_fetched_count', 0)} before dedupe) ready for analysis.",
+        f"{len(values.get('postings', {}))} fetched ({values.get('raw_fetched_count', 0)} before "
+        f"dedupe), {values.get('relevant_count', 0)} relevant by title.",
     ]
+    if (metrics := values.get("metrics")) is not None:
+        score = metrics.outlook.score
+        outlook = f"{metrics.outlook.label} ({score:.2f})" if score is not None else "not scored"
+        lines.append(
+            f"Analysed: {metrics.demand.relevant_count} relevant postings, "
+            f"{metrics.pay.sample_size} usable salaries. Outlook: {outlook}."
+        )
     lines += [f"  Plan edit: {edit}" for edit in values.get("plan_edits", [])]
     lines += [f"  Query: {query}" for query in values.get("queries_run", [])]
     return lines

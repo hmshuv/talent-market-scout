@@ -449,3 +449,109 @@ class BriefDraft(BaseModel):
     lead_skills: list[str] = Field(min_length=3, max_length=8)
     outlook_reason: str = Field(description="One line explaining the given outlook label.")
     assumptions: list[str] = Field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
+# 4. Computed metrics (Python only; the brief's single source of numbers)
+# ---------------------------------------------------------------------------
+class Counted(BaseModel):
+    """A labelled count of postings with the ids behind it, e.g. an employer or a skill."""
+
+    label: str
+    count: int = Field(ge=0)
+    share: float = Field(ge=0, le=1, description="count / the metric's base, stated with it.")
+    evidence_ids: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def count_is_evidence(self) -> Counted:
+        """Same rule as Insight: a count is exactly the distinct postings that back it."""
+        if self.count != len(self.evidence_ids) or len(set(self.evidence_ids)) != self.count:
+            raise ValueError(f"{self.label}: count must equal the number of distinct ids.")
+        return self
+
+
+class DemandMetrics(BaseModel):
+    relevant_count: int = Field(ge=0, description="Postings the LLM judged to be this role.")
+    evidence_ids: list[str] = Field(default_factory=list)
+    as_of: datetime | None = Field(None, description="Newest posting date; ages count from it.")
+    dated_count: int = Field(0, ge=0, description="Postings with a creation date (age base).")
+    posted_within: list[Counted] = Field(
+        default_factory=list, description="Cumulative: last 7, 14 and 30 days, share of dated."
+    )
+    median_age_days: float | None = None
+    unique_employers: int = Field(0, ge=0)
+    unknown_employer_count: int = Field(0, ge=0)
+    top_employers: list[Counted] = Field(default_factory=list, description="Up to 5.")
+    top5_employer_share: float = Field(0, ge=0, le=1, description="Of relevant postings.")
+    seniority_mix: list[Counted] = Field(default_factory=list)
+    work_mode_mix: list[Counted] = Field(default_factory=list)
+    market_size: int | None = Field(
+        None, description="Adzuna's own count of matching ads for the main title (not sampled)."
+    )
+
+
+SalarySource = Literal["adzuna", "stated"]
+OutlierMethod = Literal["iqr", "sanity_bounds"]
+
+
+class PayMetrics(BaseModel):
+    currency: str | None
+    sample_size: int = Field(0, ge=0, description="Salaries used after exclusions.")
+    evidence_ids: list[str] = Field(default_factory=list)
+    p25: float | None = None
+    median: float | None = None
+    p75: float | None = None
+    iqr_to_median: float | None = Field(None, description="Spread: (p75 - p25) / median.")
+    disclosed_count: int = Field(0, ge=0, description="Relevant postings with real pay.")
+    disclosure_rate: float = Field(0, ge=0, le=1, description="disclosed / relevant postings.")
+    source_split: dict[SalarySource, int] = Field(default_factory=dict)
+    predicted_excluded_ids: list[str] = Field(
+        default_factory=list, description="Adzuna estimates, never used in pay figures."
+    )
+    currency_mismatch_ids: list[str] = Field(default_factory=list)
+    outlier_ids: list[str] = Field(default_factory=list)
+    outlier_method: OutlierMethod | None = None
+
+
+class SkillMetrics(BaseModel):
+    analysed_count: int = Field(ge=0, description="Relevant postings (share base).")
+    with_skills_count: int = Field(ge=0, description="Postings naming at least one skill.")
+    top_skills: list[Counted] = Field(default_factory=list, description="Up to 15, by share.")
+    merged_spellings: dict[str, list[str]] = Field(
+        default_factory=dict, description="Canonical skill -> other spellings counted with it."
+    )
+
+
+class MetricConfidence(BaseModel):
+    level: Confidence
+    reason: str
+
+
+class OutlookSignal(BaseModel):
+    """One input to the hiring-outlook score, with its raw value and its weight."""
+
+    name: str
+    value: float | None = Field(description="The measured quantity, e.g. a share or a count.")
+    difficulty: float | None = Field(
+        description="0 easy .. 1 hard, or None when there was no data for this signal."
+    )
+    weight: float = Field(ge=0, le=1)
+    explanation: str
+
+
+class OutlookMetrics(BaseModel):
+    score: float | None = Field(description="Weighted difficulty in [0, 1]; None if no signals.")
+    label: OutlookLabel | None
+    signals: list[OutlookSignal]
+    cutoffs: str
+
+
+class MarketMetrics(BaseModel):
+    """Everything compute_metrics produces; write_brief may only cite numbers from here."""
+
+    demand: DemandMetrics
+    pay: PayMetrics
+    skills: SkillMetrics
+    confidence: dict[Dimension, MetricConfidence]
+    outlook: OutlookMetrics
+    assumptions: list[str] = Field(default_factory=list)

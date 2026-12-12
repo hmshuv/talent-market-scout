@@ -116,6 +116,7 @@ def test_small_spelling_variants_are_found_by_fuzzy_match(skill: str, text: str)
         ("Java", "Tickets tracked in Jira."),
         ("ML", "Knowledge of HTML and CSS."),
         ("R", ""),
+        ("ISO 27001", "Certified to ISO 9001 standards."),
         ("   ", "anything"),
     ],
     ids=[
@@ -125,6 +126,7 @@ def test_small_spelling_variants_are_found_by_fuzzy_match(skill: str, text: str)
         "short-no-fuzzy",
         "inside-word",
         "empty",
+        "other-number",
         "blank",
     ],
 )

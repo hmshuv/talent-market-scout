@@ -47,7 +47,8 @@ def test_full_run_prints_progress_asks_and_summarises(
     assert "A few questions first (round 1 of 2):" in output
     assert "Could not read that ('nonsense' is not field=value)" in output
     assert searcher.searches[0].max_days_old == 60
-    assert "Search complete: 50 unique postings (50 before dedupe) ready for analysis." in output
+    assert "50 fetched (50 before dedupe), 50 relevant by title." in output
+    assert "Analysed: 50 relevant postings, 0 usable salaries. Outlook: " in output
     assert "  Plan edit: max_days_old: 30 -> 60" in output
 
 

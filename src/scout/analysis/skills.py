@@ -11,7 +11,7 @@ import re
 from collections.abc import Iterable
 from functools import lru_cache
 
-from rapidfuzz import fuzz, process
+from rapidfuzz import fuzz
 
 SKILL_ALIASES: dict[str, tuple[str, ...]] = {
     "PostgreSQL": ("postgres", "psql"),
@@ -32,7 +32,7 @@ SKILL_ALIASES: dict[str, tuple[str, ...]] = {
     "Machine Learning": ("ml",),
     "Natural Language Processing": ("nlp",),
     "Artificial Intelligence": ("ai",),
-    "Extract, Transform, Load": ("etl",),
+    "ETL": ("extract, transform, load", "extract transform load"),
 }
 """Canonical name -> other names used in postings. Kept small and hand-checked on purpose:
 an alias is a claim that two strings mean the same skill, so each one must be unambiguous."""
@@ -46,10 +46,11 @@ FUZZY_MIN_SCORE = 90
 rejecting different words ('Excel' vs 'Excellent' 71)."""
 
 _SEPARATOR = re.compile(r"[\s\-_]+")
+_DIGITS = re.compile(r"\d+")
 _TOKEN = re.compile(r"[a-z0-9][a-z0-9+#.]*[a-z0-9+#]|[a-z0-9]")
 
 
-def _key(name: str) -> str:
+def skill_key(name: str) -> str:
     """Comparison key: case- and separator-insensitive ('Power-BI' == 'power bi')."""
     return _SEPARATOR.sub(" ", name.strip().casefold())
 
@@ -60,14 +61,14 @@ def _alias_index() -> dict[str, str]:
     index: dict[str, str] = {}
     for canonical, aliases in SKILL_ALIASES.items():
         for name in (canonical, *aliases):
-            index[_key(name)] = canonical
-            index[_key(name).replace(" ", "")] = canonical
+            index[skill_key(name)] = canonical
+            index[skill_key(name).replace(" ", "")] = canonical
     return index
 
 
 def canonical_skill(name: str) -> str:
     """The canonical spelling of a skill: the alias map's name if known, else the input tidied."""
-    key = _key(name)
+    key = skill_key(name)
     index = _alias_index()
     return index.get(key) or index.get(key.replace(" ", "")) or " ".join(name.split())
 
@@ -76,7 +77,7 @@ def surface_forms(name: str) -> set[str]:
     """All keys a skill may appear under in posting text: itself plus its alias group."""
     canonical = canonical_skill(name)
     group = SKILL_ALIASES.get(canonical, ())
-    return {_key(form) for form in (name, canonical, *group)}
+    return {skill_key(form) for form in (name, canonical, *group)}
 
 
 def _exact_pattern(form: str) -> re.Pattern[str]:
@@ -88,18 +89,29 @@ def _exact_pattern(form: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![a-z0-9]){body}(?![a-z0-9+#])")
 
 
+def similar_names(a: str, b: str) -> bool:
+    """Two skill keys are spelling variants of one name.
+
+    Both must be at least FUZZY_MIN_LENGTH long, score FUZZY_MIN_SCORE on fuzz.ratio, and
+    contain the same numbers: 'Java 8' / 'Java 11' and 'ISO 9001' / 'ISO 27001' are
+    different skills however close the letters are.
+    """
+    if min(len(a.replace(" ", "")), len(b.replace(" ", ""))) < FUZZY_MIN_LENGTH:
+        return False
+    if _DIGITS.findall(a) != _DIGITS.findall(b):
+        return False
+    return fuzz.ratio(a, b) >= FUZZY_MIN_SCORE
+
+
 def _fuzzy_found(form: str, tokens: list[str]) -> bool:
-    """A window of as many words as the name, spelled within FUZZY_MIN_SCORE of it.
+    """A window of as many words as the name that is a spelling variant of it.
 
     Whole-word windows with fuzz.ratio, not fuzz.partial_ratio: partial_ratio scores the best
     substring, so 'Excel' would score 100 against 'excellent communication skills'.
     """
-    if len(form.replace(" ", "")) < FUZZY_MIN_LENGTH:
-        return False
     width = form.count(" ") + 1
-    windows = [" ".join(tokens[i : i + width]) for i in range(len(tokens) - width + 1)]
-    best = process.extractOne(form, windows, scorer=fuzz.ratio, score_cutoff=FUZZY_MIN_SCORE)
-    return best is not None
+    windows = (" ".join(tokens[i : i + width]) for i in range(len(tokens) - width + 1))
+    return any(similar_names(form, window) for window in windows)
 
 
 def skill_in_text(skill: str, text: str) -> bool:

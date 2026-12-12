@@ -1,12 +1,18 @@
 """merge node: combine parallel batch extractions and drop postings judged irrelevant.
 
-Why: a single joined view of postings + extractions is what the metrics are computed from."""
+Why: a single joined view of postings + extractions is what the metrics are computed from.
+Pure Python over state, so it cannot fail the run: lost and excluded postings are counted
+and reported in the run notes instead.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 
-from scout.schemas import DroppedSkill
+from scout.progress import report
+from scout.schemas import DroppedSkill, PostingExtraction
+from scout.state import ScoutState
 
 DROPPED_SKILL_EXAMPLES = 5
 """Enough examples for a reviewer to judge whether drops were hallucinations or matcher misses."""
@@ -32,3 +38,35 @@ def dropped_skills_warning(dropped: Sequence[DroppedSkill]) -> str | None:
         f"Dropped {len(dropped)} extracted skill(s) across {postings} posting(s) because the "
         f"posting text does not name them: {shown}{more}."
     )
+
+
+def _unanalysed_warning(unanalysed: Sequence[str], total: int) -> list[str]:
+    if not unanalysed:
+        return []
+    return [
+        f"{len(unanalysed)} of {total} postings could not be analysed and are left out of "
+        f"every figure (postings {', '.join(unanalysed)})."
+    ]
+
+
+def merge(state: ScoutState) -> dict[str, Any]:
+    """One verified extraction per posting; keep the ones the LLM judged relevant."""
+    postings = state.get("postings", {})
+    analysed: dict[str, PostingExtraction] = {}
+    for batch in state.get("batch_results", []):
+        for item in batch.items:
+            if item.posting_id in postings:
+                analysed.setdefault(item.posting_id, item)
+    relevant = {pid: item for pid, item in analysed.items() if item.is_relevant}
+    irrelevant = [pid for pid, item in analysed.items() if not item.is_relevant]
+    unanalysed = [pid for pid in postings if pid not in analysed]
+    warnings = _unanalysed_warning(unanalysed, len(postings))
+    if irrelevant:
+        warnings.append(
+            f"{len(irrelevant)} posting(s) judged to be a different role were excluded "
+            f"(postings {', '.join(irrelevant)})."
+        )
+    if (dropped := dropped_skills_warning(state.get("dropped_skills", []))) is not None:
+        warnings.append(dropped)
+    report("merge", f"{len(relevant)} relevant postings of {len(postings)} fetched")
+    return {"extractions": relevant, "irrelevant_ids": irrelevant, "warnings": warnings}
