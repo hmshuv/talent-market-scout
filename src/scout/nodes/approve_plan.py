@@ -23,7 +23,10 @@ from scout.progress import report
 from scout.schemas import SearchPlan
 from scout.state import ScoutState
 
-EDITABLE_FIELDS = ("title_variants", "location", "country_code", "max_days_old", "target_postings")
+EDITABLE_FIELDS = (
+    "title_variants", "location", "location_scope", "remote", "country_code",
+    "max_days_old", "target_postings",
+)  # fmt: skip
 """Rationale is excluded: it explains the proposal, and the edit log explains the changes."""
 
 APPROVALS = frozenset({"", "approve", "approved", "yes", "y", "ok"})

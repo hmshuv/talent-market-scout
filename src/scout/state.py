@@ -13,6 +13,7 @@ from typing import Annotated, TypedDict
 from scout.schemas import (
     QA,
     BatchExtraction,
+    ClarifyQuestion,
     DroppedSkill,
     HiringRequest,
     MarketBrief,
@@ -36,14 +37,19 @@ class ScoutState(TypedDict, total=False):
     request: HiringRequest
     """Parsed request. Written by intake (re-parsed after each clarification). Read by plan."""
 
-    pending_questions: list[str]
-    """Questions to show at the next interrupt. Written by intake; read by clarify."""
+    pending_questions: list[ClarifyQuestion]
+    """Questions to show at the next interrupt, each tagged role or location. Written by
+    intake; read by clarify, which records the topic with the answer."""
 
     clarifications: Annotated[list[QA], operator.add]
     """Every Q&A pair so far (append-only). Written by clarify; read by intake + run notes."""
 
     clarify_rounds: int
     """How many times we paused to ask. Caps the loop at 2 so a vague user can't loop forever."""
+
+    assumptions: Annotated[list[str], operator.add]
+    """Readings intake made to keep a request searchable ('anywhere' -> all of India). Shown
+    first among the brief's assumptions (deduplicated: intake re-runs after each answer)."""
 
     stop_notice: StopNotice
     """Why the run ended without searching, what was understood and what is missing.

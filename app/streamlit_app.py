@@ -30,7 +30,7 @@ from scout.graph import build_graph, memory_checkpointer
 from scout.model_quota import get_quota_ledger
 from scout.nodes.plan import describe_plan
 from scout.nodes.stop import COUNTRY_NAMES
-from scout.schemas import Insight, MarketMetrics, SearchPlan, StopNotice
+from scout.schemas import Insight, MarketMetrics, SearchPlan, SearchScope, StopNotice
 from scout.sources.budget import source_budgets
 from scout.ui import runner, view
 from scout.ui.modes import LIVE_MODE_OFF, current_mode, live_mode_allowed, set_mode
@@ -46,6 +46,8 @@ EXAMPLES = {
 # Session keys of one run; New run clears them. (No bare strings at module level in this
 # script: Streamlit's magic would write them on the page.)
 RUN_KEYS = ("run_config", "pause", "run_values", "events", "last_node", "saved_run", "failure")
+SCOPES: list[SearchScope] = ["city", "region", "country"]
+SCOPE_NAMES = {"city": "One city", "region": "A state or region", "country": "The whole country"}
 
 st.set_page_config(
     page_title="Talent Market Scout", page_icon=":material/travel_explore:", layout="wide"
@@ -200,18 +202,23 @@ def home() -> None:
             start_run(text)
 
 
+STEP_BADGES: dict[view.StepState, tuple[str | None, view.BadgeColour]] = {
+    "done": (":material/check:", "green"),
+    "current": (":material/arrow_forward:", "blue"),
+    "todo": (None, "gray"),
+    "skipped": (":material/block:", "gray"),
+}
+
+
 def stepper() -> None:
     state = st.session_state
     values = state.get("run_values", {})
-    current = view.current_step(values, state.get("pause"), state.get("last_node"))
+    states = view.step_states(values, state.get("pause"), state.get("last_node"))
     columns = st.columns(len(view.STEPS))
-    for i, (column, name) in enumerate(zip(columns, view.STEPS, strict=True)):
-        if i < current or (i == current and "brief" in values):
-            column.badge(name, icon=":material/check:", color="green")
-        elif i == current:
-            column.badge(name, icon=":material/arrow_forward:", color="blue")
-        else:
-            column.badge(name, color="gray")
+    for column, name, step in zip(columns, view.STEPS, states, strict=True):
+        icon, colour = STEP_BADGES[step]
+        label = f"{name} (skipped)" if step == "skipped" else name
+        column.badge(label, icon=icon, color=colour)
 
 
 def clarify_card(pause: runner.Pause) -> None:
@@ -237,16 +244,22 @@ def plan_card(pause: runner.Pause) -> None:
                 "Job titles, most specific first", ", ".join(plan.title_variants)
             )
             left, right = st.columns(2)
-            location = left.text_input("City", plan.location)
+            scope = left.selectbox(
+                "Search area", SCOPES, index=SCOPES.index(plan.location_scope),
+                format_func=SCOPE_NAMES.__getitem__,
+            )  # fmt: skip
             country = right.selectbox(
                 "Country", countries, index=countries.index(plan.country_code),
                 format_func=lambda c: COUNTRY_NAMES[c].removeprefix("the "),
             )  # fmt: skip
+            location = left.text_input("City or state (not used country-wide)", plan.location)
+            remote = right.checkbox("Remote jobs only", plan.remote)
             days = left.number_input("Posted within (days)", 1, 180, plan.max_days_old)
             target = right.number_input("Postings to aim for", 10, 500, plan.target_postings)
             if st.form_submit_button("Approve and search", type="primary"):
-                form = {"title_variants": titles, "location": location, "country_code": country,
-                        "max_days_old": int(days), "target_postings": int(target)}  # fmt: skip
+                form = {"title_variants": titles, "location": location, "location_scope": scope,
+                        "remote": remote, "country_code": country, "max_days_old": int(days),
+                        "target_postings": int(target)}  # fmt: skip
                 drive(runner.answer(pause, view.plan_changes(plan, form) or "approve"))
 
 
@@ -255,6 +268,9 @@ def stop_card(notice: StopNotice) -> None:
         st.warning(notice.message, icon=":material/info:")
         st.markdown("**What I understood**")
         st.markdown("\n".join(f"- {line}" for line in notice.understood) or "- Nothing yet.")
+        if notice.answers:
+            st.markdown("**Questions and your answers**")
+            st.markdown("\n".join(f"- {qa.question} → *{qa.answer}*" for qa in notice.answers))
         st.markdown("**What is still missing**")
         st.markdown("\n".join(f"- {line}" for line in notice.missing))
         st.markdown("**Try a request like**")
@@ -279,7 +295,8 @@ def outlook(record: RunRecord) -> None:
 
 
 def headline(record: RunRecord, metrics: MarketMetrics) -> None:
-    for column, tile in zip(st.columns(4), view.tiles(record.brief, metrics), strict=True):
+    shown = view.tiles(record.brief, metrics)
+    for column, tile in zip(st.columns(len(shown)), shown, strict=True):
         with column.container(border=True):
             st.metric(tile.label, tile.value)
             st.caption(tile.caption)

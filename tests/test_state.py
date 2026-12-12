@@ -46,6 +46,7 @@ def test_accumulating_fields_use_expected_reducers() -> None:
     }
     assert reducers == {
         "clarifications": operator.add,
+        "assumptions": operator.add,
         "plan_edits": operator.add,
         "postings": merge_postings,
         "queries_run": operator.add,

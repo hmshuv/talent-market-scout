@@ -194,7 +194,9 @@ def test_render_writes_json_markdown_and_transcript(tmp_path: Path) -> None:
     assert (folder / "brief.md").read_text(encoding="utf-8") == update["brief_markdown"]
     transcript = json.loads((folder / "transcript.json").read_text(encoding="utf-8"))
     assert transcript["request"] == "Data Analyst, Bangalore"
-    assert transcript["questions"] == [{"question": "Which city?", "answer": "Bangalore"}]
+    assert transcript["questions"] == [
+        {"question": "Which city?", "answer": "Bangalore", "about": None}
+    ]
     assert transcript["plan_edits"] == ["max_days_old: 30 -> 60"]
     assert transcript["approved_plan"]["title_variants"] == ["data analyst"]
     assert transcript["searches"] == brief.run_notes.searches

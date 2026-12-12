@@ -6,11 +6,12 @@ from typing import Any
 
 import pytest
 
+from scout.analysis.hiring_terms import PPO_PREFERENCE
 from scout.graph import route_after_intake
 from scout.nodes.clarify import NO_ANSWER, pair_answers
 from scout.nodes.intake import LOCATION_QUESTION, MAX_CLARIFY_ROUNDS, ROLE_QUESTION, intake
 from scout.prompts.intake import SYSTEM_PROMPT, build_intake_messages
-from scout.schemas import QA, HiringRequest
+from scout.schemas import QA, ClarifyQuestion, HiringRequest
 from scout.state import ScoutState
 from tests.fakes import InstallModels
 
@@ -18,21 +19,32 @@ RAW = "data analyst bangalore"
 FAST = "anthropic:fast-model"
 
 
-def reply(clear: bool, questions: list[str] | None = None, **parsed: Any) -> dict[str, Any]:
+def reply(
+    clear: bool, questions: list[str] | None = None, about: str = "location", **parsed: Any
+) -> dict[str, Any]:
+    """A scripted intake reply; every question is about `about`."""
     return {
         "is_clear": clear,
         "ambiguities": [] if clear else ["role is vague"],
-        "questions": questions or [],
+        "questions": [{"about": about, "text": q} for q in questions or []],
         "parsed": {"raw_text": "LLM rewrote this", **parsed},
     }
 
 
 CLEAR = reply(True, role="Data Analyst", location="Bangalore", country_code="in")
-VAGUE = reply(False, ["Which city: Bangalore, Pune or other?"], role="Data Analyst")
+VAGUE = reply(False, ["Which country: India, the US or the UK?"], role="Data Analyst")
 
 
-def state(**extra: Any) -> ScoutState:
-    return ScoutState(request=HiringRequest(raw_text=RAW), **extra)  # type: ignore[typeddict-item]
+def state(raw: str = RAW, **extra: Any) -> ScoutState:
+    return ScoutState(request=HiringRequest(raw_text=raw), **extra)  # type: ignore[typeddict-item]
+
+
+def texts(questions: list[ClarifyQuestion]) -> list[str]:
+    return [q.text for q in questions]
+
+
+def answered(question: str, answer: str, about: str = "location") -> list[QA]:
+    return [QA(question=question, answer=answer, about=about)]  # type: ignore[arg-type]
 
 
 # ---------------------------------------------------------------------------
@@ -49,12 +61,15 @@ def test_clear_request_is_parsed_with_code_owned_fields(install_models: InstallM
     )
     assert request.raw_text == RAW, "raw text is the user's, never the LLM's rewrite"
     assert request.currency == "INR", "currency follows country, set by code"
+    assert request.location_scope == "city", "a named city with no scope is a city search"
     assert (update["pending_questions"], update["models_used"]) == ([], [FAST])
 
 
 def test_unclear_request_produces_questions(install_models: InstallModels) -> None:
     install_models([VAGUE])
-    assert intake(state())["pending_questions"] == ["Which city: Bangalore, Pune or other?"]
+    pending = intake(state())["pending_questions"]
+    assert texts(pending) == ["Which country: India, the US or the UK?"]
+    assert pending[0].about == "location"
 
 
 def test_clear_verdict_with_missing_fields_is_not_trusted(install_models: InstallModels) -> None:
@@ -75,7 +90,8 @@ def test_out_of_rounds_but_searchable_proceeds_with_a_warning(
         [
             reply(
                 False,
-                ["Senior or junior?"],
+                ["Which kind of analyst?"],
+                about="role",
                 role="Data Analyst",
                 location="Pune",
                 country_code="in",
@@ -91,7 +107,7 @@ def test_out_of_rounds_but_searchable_proceeds_with_a_warning(
 def test_out_of_rounds_without_location_stops_with_a_warning(install_models: InstallModels) -> None:
     install_models([VAGUE])
     update = intake(state(clarify_rounds=MAX_CLARIFY_ROUNDS))
-    assert update["warnings"] == ["Stopped: no usable location after 2 clarification rounds."]
+    assert update["warnings"] == ["Stopped: no usable country after 2 clarification rounds."]
     assert route_after_intake({**state(), **update}) == "stop"  # type: ignore[typeddict-item]
 
 
@@ -113,6 +129,89 @@ def test_intake_sends_previous_answers_to_the_llm(install_models: InstallModels)
 
 
 # ---------------------------------------------------------------------------
+# Location scope: a city is never required
+# ---------------------------------------------------------------------------
+def test_country_answer_is_a_country_wide_search(install_models: InstallModels) -> None:
+    """The bug: 'AI Engineer remote intern + PPO', answered 'India', asked for a city."""
+    install_models(
+        [reply(False, ["Which city in India?"], role="AI Engineer + PPO", location="India",
+               country_code="in", work_mode="remote")]
+    )  # fmt: skip
+    raw = "AI Engineer remote intern + PPO"
+    update = intake(state(raw, clarifications=answered("Which country?", "India")))
+    request = update["request"]
+    assert update["pending_questions"] == [], "no location question once a country is known"
+    assert (request.location, request.location_scope, request.country_code) == (
+        "India", "country", "in",
+    )  # fmt: skip
+    assert (request.role, request.seniority, request.work_mode) == (
+        "AI Engineer",
+        "intern",
+        "remote",
+    )
+    assert request.preferences == [PPO_PREFERENCE]
+    assert route_after_intake({**state(), **update}) == "plan"  # type: ignore[typeddict-item]
+
+
+def test_vague_answer_with_a_known_country_is_country_wide(install_models: InstallModels) -> None:
+    install_models([reply(False, ["Which city?"], role="AI Engineer", country_code="in")])
+    update = intake(state(clarifications=answered("Which city?", "anywhere from India")))
+    assert update["pending_questions"] == []
+    assert update["request"].location_scope == "country"
+    assert update["assumptions"] == [
+        "'anywhere from India' was read as anywhere in India: a country-wide search."
+    ]
+
+
+def test_vague_answer_with_no_country_defaults_and_never_asks_again(
+    install_models: InstallModels,
+) -> None:
+    install_models([reply(False, ["Which country?"], role="Data Analyst")])
+    update = intake(state(clarifications=answered("Which country?", "doesn't matter")))
+    request = update["request"]
+    assert update["pending_questions"] == []
+    assert (request.location, request.country_code, request.currency) == ("India", "in", "INR")
+    assert update["assumptions"] == [
+        "No country was named ('doesn't matter'), so all of India was searched."
+    ]
+
+
+def test_a_vague_answer_to_a_role_question_is_not_a_place(install_models: InstallModels) -> None:
+    install_models([reply(False, ["Which country?"], role="Data Analyst")])
+    update = intake(state(clarifications=answered("Which role?", "any", about="role")))
+    assert texts(update["pending_questions"]) == ["Which country?"]
+
+
+@pytest.mark.parametrize(
+    ("parsed", "scope", "location", "work_mode"),
+    [
+        ({"location": "Texas", "location_scope": "region", "country_code": "us"},
+         "region", "Texas", "any"),
+        ({"location_scope": "remote", "country_code": "gb"}, "country", "UK", "remote"),
+        ({"location": "United States", "country_code": "us"}, "country", "US", "any"),
+        ({"country_code": "in"}, "country", "India", "any"),
+    ],
+    ids=["state", "remote-only", "country-name", "country-without-place"],
+)  # fmt: skip
+def test_place_is_read_into_a_scope(
+    install_models: InstallModels, parsed: dict[str, Any], scope: str, location: str,
+    work_mode: str,
+) -> None:  # fmt: skip
+    install_models([reply(True, role="Nurse", **parsed)])
+    request = intake(state())["request"]
+    assert (request.location_scope, request.location, request.work_mode) == (
+        scope, location, work_mode,
+    )  # fmt: skip
+
+
+def test_intern_words_and_ppo_are_read_by_code(install_models: InstallModels) -> None:
+    """The model missed both: code still reads them from the user's own words."""
+    install_models([reply(True, role="Java Developer", location="Pune", country_code="in")])
+    request = intake(state("fresher java developer pune, PPO preferred"))["request"]
+    assert (request.seniority, request.preferences) == ("intern", [PPO_PREFERENCE])
+
+
+# ---------------------------------------------------------------------------
 # clarify and routing
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize(
@@ -130,13 +229,20 @@ def test_intake_sends_previous_answers_to_the_llm(install_models: InstallModels)
 def test_answers_are_paired_with_questions(
     questions: list[str], raw: object, expected: list[tuple[str, str]]
 ) -> None:
-    assert [(qa.question, qa.answer) for qa in pair_answers(questions, raw)] == expected
+    asked = [ClarifyQuestion(about="location", text=q) for q in questions]
+    assert [(qa.question, qa.answer) for qa in pair_answers(asked, raw)] == expected
+
+
+def test_answers_keep_their_question_topic() -> None:
+    asked = [ROLE_QUESTION, LOCATION_QUESTION]
+    assert [qa.about for qa in pair_answers(asked, ["data", "India"])] == ["role", "location"]
+    assert pair_answers(asked, "data, India")[0].about is None, "a mixed reply has no topic"
 
 
 @pytest.mark.parametrize(
     ("update", "route"),
     [
-        ({"pending_questions": ["City?"]}, "clarify"),
+        ({"pending_questions": [LOCATION_QUESTION]}, "clarify"),
         (
             {"request": HiringRequest(raw_text=RAW, role="DA", location="Pune", country_code="in")},
             "plan",
@@ -150,6 +256,11 @@ def test_route_after_intake(update: dict[str, Any], route: str) -> None:
 
 
 def test_intake_prompt_states_its_rules_and_example() -> None:
-    for rule in ("India", "never ask about them", "1 to 3 questions", "Example", "Title Case"):
+    for rule in (
+        "India", "never ask about them", "1 to 3 questions", "Example", "Title Case",
+        "A city is NOT required", "pre-placement offer", "fresher",
+        "Keep the user's own words", '"devops" -> "DevOps Engineer"', '("SDE-2" -> "mid")',
+        "not remote work",
+    ):  # fmt: skip
         assert rule in SYSTEM_PROMPT
     assert "Clarifications so far:\nnone" in str(build_intake_messages(RAW, [])[1].content)

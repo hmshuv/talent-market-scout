@@ -50,6 +50,9 @@ SORT_BY = "relevance"
 """Pages are capped, so the best-matching postings matter more than the newest;
 max_days_old already handles recency."""
 PUBLISHER = "Adzuna"
+REMOTE_KEYWORD = "remote"
+"""Adzuna has no remote filter; its 'what' requires every word, so 'remote' keeps ads that
+say so (and misses remote ads that never use the word: a stated limitation)."""
 
 
 @dataclass(frozen=True)
@@ -67,10 +70,10 @@ class AdzunaQuery:
         object.__setattr__(self, "where", " ".join(self.where.lower().split()))
 
     def params(self) -> dict[str, str | int]:
-        """Request parameters without credentials."""
+        """Request parameters without credentials. No 'where' searches the whole country."""
         return {
             "what": self.what,
-            "where": self.where,
+            **({"where": self.where} if self.where else {}),
             "results_per_page": RESULTS_PER_PAGE,
             "max_days_old": self.max_days_old,
             "sort_by": SORT_BY,
@@ -91,7 +94,8 @@ class AdzunaQuery:
         return f"{BASE_URL}/{self.country}/search/{self.page}"
 
     def describe(self) -> str:
-        return f"'{self.what}' in {self.where} ({self.country}) page {self.page}"
+        where = f"in {self.where}" if self.where else "country-wide"
+        return f"'{self.what}' {where} ({self.country}) page {self.page}"
 
 
 # ---------------------------------------------------------------------------
@@ -201,7 +205,9 @@ class AdzunaClient(GuardedClient[AdzunaQuery]):
         page: int,
         previous: PageResult[AdzunaQuery] | None,
     ) -> AdzunaQuery:
-        return AdzunaQuery(variant, query.location, query.country, query.max_days_old, page)
+        what = f"{variant} {REMOTE_KEYWORD}" if query.remote else variant
+        where = "" if query.scope == "country" else query.location
+        return AdzunaQuery(what, where, query.country, query.max_days_old, page)
 
     def parse(self, page: PageResult[AdzunaQuery], variant: str) -> Parsed:
         postings, malformed = parse_postings(page.body["results"] if page.body else [], variant)

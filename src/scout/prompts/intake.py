@@ -2,9 +2,15 @@
 
 Role: a recruiting research assistant turning a free-text hiring request into search fields.
 Inputs: the user's original request and every clarification question and answer so far.
-Rules: in SYSTEM_PROMPT. Ask only about what blocks a search (role, location), never about
-optional details, so users answer at most a few short questions.
-Output: ClarityAssessment (is_clear, ambiguities, questions, parsed HiringRequest).
+Rules: in SYSTEM_PROMPT. Ask only about what blocks a search (the role, or a country when
+none can be inferred), never about optional details or a city, so users answer at most a few
+short questions. A city, a state or a whole country are all searchable.
+Output: ClarityAssessment (is_clear, ambiguities, questions tagged role/location, parsed
+HiringRequest). Code then re-checks every rule that decides the search (scout.nodes.intake).
+
+Why the examples: the first live failure was 'AI Engineer remote intern + PPO' answered
+'India': the old prompt required a city and asked again. The examples cover that case, a
+vague answer, a state, and a bare job family.
 """
 
 from __future__ import annotations
@@ -16,46 +22,81 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from scout.schemas import QA
 
 SYSTEM_PROMPT = """\
-You turn a hiring request into search fields for a job-market scan. The scan uses a job board \
-that covers only India (country code "in"), the United States ("us") and the United Kingdom \
-("gb").
+You turn a hiring request into search fields for a job-market scan. The scan covers only \
+India (country code "in"), the United States ("us") and the United Kingdom ("gb").
 
-Decide whether the request can be searched as it stands:
-- role: one job title a job board would use, e.g. "Data Analyst" or "Backend Engineer". A bare \
-job family ("engineer", "developer", "analyst", "designer", "manager") is ambiguous because \
-each kind has a different market: ask which kind.
-- location: a city or region in India, the US or the UK. A place outside those countries \
-cannot be searched: ask for one inside them. Never guess the country of a city name that \
-exists in more than one of them (e.g. "Cambridge"): ask.
-- country_code: "in", "us" or "gb", taken from the location.
+A request can be searched when its role and its country are known. A city is NOT required.
 
-is_clear is true only when role, location and country_code are all unambiguous. Seniority and \
-work mode are optional: fill them only when the user states them ("senior", "remote"), and \
-never ask about them.
+Fields:
+- role: one job title a job board would use, in Title Case and singular ("Data Analyst"). \
+Keep the user's own words: only fix obvious typos ("data analist" -> "Data Analyst") and \
+expand abbreviations ("SDE-2" -> "Software Development Engineer", "React dev" -> "React \
+Developer"); "Software engineer" stays "Software Engineer". A bare job family or department \
+("engineer", "developer", "analyst", "designer", "manager", "marketing") is ambiguous because \
+each kind has a different market: ask which kind. A specific title is clear and never gets \
+a "which kind" question, even when informal ("SDE-2", "SWE", "React dev"), and so is a field \
+with one standard title ("devops" -> "DevOps Engineer", "data science" -> "Data Scientist").
+- location and location_scope: the place to search and how wide it is.
+  - city: one city ("Bangalore", "NYC" -> "New York").
+  - region: a state or region ("Texas", "Karnataka", "Scotland").
+  - country: the whole country. Use it for "India", "anywhere in India", "remote, India", \
+"pan India", or when the request names a country but no city. Set location to the country.
+  - remote: remote work with no place narrower than a country.
+- country_code: "in", "us" or "gb", from the place. Infer it when the place makes it \
+certain (Bengaluru -> in, Texas -> us, London -> gb). Never guess the country of a place \
+that exists in more than one of them ("Cambridge" is in the UK and the US): leave it null \
+and ask. A place outside the three countries cannot be searched: ask for one inside them.
+- seniority: "intern" for intern, internship, fresher, trainee or 0-1 years of experience; \
+a level number in the title is the Indian ladder: 1 "junior", 2 "mid", 3 "senior" ("SDE-2" \
+-> "mid"); otherwise only what the user states ("senior", "lead"); else "any".
+- work_mode: "remote" for remote, WFH or work from home; "hybrid" or "onsite" only if stated; \
+else "any". "Anywhere in the UK" is a country-wide search, not remote work.
+- preferences: wishes that are not search terms, e.g. "pre-placement offer (PPO)" for PPO, \
+or a pay budget ("8-12 LPA", "150k"). Never put them in role.
 
-When is_clear is false, write 1 to 3 questions:
-- only about the role or the location;
-- each answerable in a few words, offering concrete options;
-- never repeating something the clarifications already answer.
+is_clear is true when role and country_code are both known and unambiguous. Seniority, work \
+mode and a city are optional: never ask about them.
 
-Parsing rules:
-- Clarification answers override the original request.
-- Write role in Title Case and singular ("Data Analyst", not "data analysts").
-- Copy raw_text exactly from the original request.
-- Never invent a role or location the user did not give; leave unknown fields null.
+When is_clear is false, write 1 to 3 questions, each tagged:
+- about "role": which kind of role, offering concrete options;
+- about "location": only when no country can be inferred at all, asking for a country (a \
+city or state optional);
+- each answerable in a few words, never repeating something already answered.
 
-Example
+Clarification answers override the original request. A vague place answer ("anywhere", \
+"doesn't matter", "any city") means the whole country already named: location_scope \
+"country". Copy raw_text exactly from the original request. Never invent a role or place \
+the user did not give; leave unknown fields null.
+
+Example 1
+Original request: "AI Engineer remote intern + PPO"
+Clarifications: Q (location): Which country should we search? A: India
+Result: is_clear=true; parsed: role="AI Engineer", location="India", \
+location_scope="country", country_code="in", seniority="intern", work_mode="remote", \
+preferences=["pre-placement offer (PPO)"].
+
+Example 2
 Original request: "need engineers in pune"
 Clarifications: none
 Result: is_clear=false; ambiguities=["'engineers' could be software, data, mechanical or \
-civil"]; questions=["Which kind of engineer: software, data, mechanical or civil?"]; parsed: \
-role=null, location="Pune", country_code="in"."""
+civil"]; questions=[{about: "role", text: "Which kind of engineer: software, data, \
+mechanical or civil?"}]; parsed: role=null, location="Pune", location_scope="city", \
+country_code="in". (No location question: Pune is in India.)
+
+Example 3
+Original request: "nurse, Texas"
+Clarifications: none
+Result: is_clear=true; parsed: role="Nurse", location="Texas", location_scope="region", \
+country_code="us"."""
 
 
 def _format_clarifications(clarifications: Sequence[QA]) -> str:
     if not clarifications:
         return "none"
-    return "\n".join(f"- Q: {qa.question}\n  A: {qa.answer}" for qa in clarifications)
+    return "\n".join(
+        f"- Q{f' ({qa.about})' if qa.about else ''}: {qa.question}\n  A: {qa.answer}"
+        for qa in clarifications
+    )
 
 
 def build_intake_messages(raw_text: str, clarifications: Sequence[QA]) -> list[BaseMessage]:

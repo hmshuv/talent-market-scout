@@ -18,7 +18,8 @@ from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
-from scout.analysis.salary_text import PayPeriod, normalise_whitespace, parse_salary_text
+from scout.analysis.hiring_terms import names_intern_level
+from scout.analysis.salary_text import PayPeriod, parse_salary_text, quote_form
 from scout.analysis.skills import grounded_skills
 from scout.config import SourceName
 
@@ -30,6 +31,19 @@ OutlookLabel = Literal["Favourable", "Competitive", "Hard to fill"]
 Dimension = Literal["demand", "compensation", "skills"]
 WorkMode = Literal["remote", "hybrid", "onsite", "any"]
 Seniority = Literal["intern", "junior", "mid", "senior", "lead", "any"]
+SearchScope = Literal["city", "region", "country"]
+"""How wide a search is: one city, a state or region, or the whole country."""
+LocationScope = Literal["city", "region", "country", "remote"]
+"""What intake may read from a request. 'remote' (no place narrower than a country) is
+normalised by code to a country-wide search with work_mode='remote', so search has one path."""
+QuestionTopic = Literal["role", "location"]
+"""What a clarifying question asks about; code drops location questions once a country is
+known, so the topic must be explicit rather than guessed from the wording."""
+
+Country = Literal["in", "us", "gb"]
+COUNTRY_SEARCH_NAMES: dict[Country, str] = {"in": "India", "gb": "UK", "us": "US"}
+"""Each country's name as a search location: Adzuna's own top-level names, so a whole-country
+search matches its geocoder, and the name a country-wide brief is labelled with."""
 
 MAX_CLARIFY_QUESTIONS = 3
 """More than 3 questions per round reads as an interrogation; users answer fewer well."""
@@ -56,28 +70,60 @@ def count_sentences(text: str) -> int:
 # 1. Inputs & planning
 # ---------------------------------------------------------------------------
 class HiringRequest(BaseModel):
-    """The user's request after parsing. Optional fields stay None until known."""
+    """The user's request after parsing. Optional fields stay None until known.
+
+    A city is never required: a state or region, or a whole country, is a searchable request.
+    """
 
     raw_text: str = Field(description="Exactly what the user typed.")
     role: str | None = Field(None, description="Normalised job title, e.g. 'Data Analyst'.")
-    location: str | None = Field(None, description="City or region, e.g. 'Bangalore'.")
-    country_code: Literal["in", "us", "gb"] | None = Field(
+    location: str | None = Field(
+        None,
+        description="The place to search: a city ('Bangalore'), a state or region ('Texas'), "
+        "or the country itself ('India') for a country-wide search.",
+    )
+    location_scope: LocationScope | None = Field(
+        None, description="city, region, country, or remote (anywhere in the country)."
+    )
+    country_code: Country | None = Field(
         None, description="Adzuna country code inferred from location."
     )
     seniority: Seniority = "any"
     work_mode: WorkMode = "any"
     currency: str | None = Field(None, description="ISO code, e.g. INR. Defaults from country.")
+    preferences: list[str] = Field(
+        default_factory=list,
+        description="Wishes that are not search terms, e.g. 'pre-placement offer (PPO)'. "
+        "Recorded and reported on; never searched for.",
+    )
+
+
+class ClarifyQuestion(BaseModel):
+    """One question for the user, tagged with what it asks about."""
+
+    about: QuestionTopic = Field(description="role or location.")
+    text: str = Field(description="The question, answerable in a few words.")
+
+
+class QA(BaseModel):
+    """One clarifying question and the user's answer."""
+
+    question: str
+    answer: str
+    about: QuestionTopic | None = Field(
+        None, description="What the question asked about; None for a combined reply."
+    )
 
 
 class ClarityAssessment(BaseModel):
     """LLM verdict on whether the request is specific enough to search."""
 
-    is_clear: bool = Field(description="True only if role AND location are unambiguous.")
+    is_clear: bool = Field(description="True only if the role AND the country are known.")
     ambiguities: list[str] = Field(
         default_factory=list,
         description="What is unclear, e.g. 'Engineer could be software, civil or mechanical'.",
     )
-    questions: list[str] = Field(
+    questions: list[ClarifyQuestion] = Field(
         default_factory=list,
         description="1-3 targeted questions, each answerable in a few words. Empty if is_clear.",
     )
@@ -96,7 +142,9 @@ class ClarityAssessment(BaseModel):
         if self.is_clear:
             self.questions = []
             return self
-        questions = [q.strip() for q in self.questions if q.strip()]
+        questions = [
+            q.model_copy(update={"text": q.text.strip()}) for q in self.questions if q.text.strip()
+        ]
         if not questions:
             raise ValueError("Unclear request must come with at least one question.")
         self.questions = questions[:MAX_CLARIFY_QUESTIONS]
@@ -119,6 +167,9 @@ class StopNotice(BaseModel):
     )
     message: str = Field(description="One-sentence summary of why no search was run.")
     understood: list[str] = Field(default_factory=list, description="e.g. 'Role: Data Analyst'.")
+    answers: list[QA] = Field(
+        default_factory=list, description="Every question asked, with the answer given."
+    )
     missing: list[str] = Field(min_length=1, description="What a search still needs.")
     example_requests: list[str] = Field(
         min_length=2, max_length=2, description="Two requests that would work as typed."
@@ -134,8 +185,16 @@ class SearchPlan(BaseModel):
             "1-3 search phrases, most specific first, e.g. ['data analyst', 'business analyst']."
         ),
     )
-    location: str
-    country_code: Literal["in", "us", "gb"]
+    location: str = Field(description="City, state or region, or the country's name.")
+    location_scope: SearchScope = Field(
+        "city", description="country: the whole country (Adzuna gets no 'where')."
+    )
+    remote: bool = Field(
+        False,
+        description="Remote jobs only: JSearch's work_from_home filter, 'remote' in Adzuna's "
+        "keywords.",
+    )
+    country_code: Country
     max_days_old: int = Field(30, ge=1, le=180, description="Only postings newer than this.")
     target_postings: int = Field(100, ge=10, le=500)
     rationale: str = Field(description="One sentence on why these variants.")
@@ -153,6 +212,22 @@ class SearchPlan(BaseModel):
             raise ValueError("title_variants must contain at least one non-blank phrase.")
         self.title_variants = list(distinct.values())[:MAX_TITLE_VARIANTS]
         return self
+
+    @model_validator(mode="after")
+    def country_wide_location_is_the_country(self) -> SearchPlan:
+        """A country-wide plan searches the country by name on every source (JSearch's
+        '<title> in India'), whatever an edit left in location."""
+        if self.location_scope == "country":
+            self.location = COUNTRY_SEARCH_NAMES[self.country_code]
+        return self
+
+    @property
+    def place(self) -> str:
+        """Where the search looks, as the brief names it: 'Bangalore', 'Texas (remote)',
+        'India (country-wide, remote)'."""
+        qualifiers = ["country-wide"] if self.location_scope == "country" else []
+        qualifiers += ["remote"] if self.remote else []
+        return f"{self.location} ({', '.join(qualifiers)})" if qualifiers else self.location
 
 
 # ---------------------------------------------------------------------------
@@ -235,7 +310,8 @@ class PostingExtraction(BaseModel):
 
     @model_validator(mode="after")
     def grounded_in_posting(self, info: ValidationInfo) -> PostingExtraction:
-        """Keep only what the posting's own text supports: stated salary and skills.
+        """Keep only what the posting's own text supports: stated salary and skills; and an
+        intern word in the title fixes the level (analysis/hiring_terms.py).
 
         Runs when the caller passes the postings as validation context (the LLM output parser
         cannot; see verify_extraction). Anything unsupported is dropped and recorded, and the
@@ -248,6 +324,8 @@ class PostingExtraction(BaseModel):
             return self
         posting = postings.get(self.posting_id)
         self._verify_stated_salary(posting.text if posting else "", context)
+        if posting is not None and names_intern_level(posting.title):
+            self.seniority = "intern"  # 'Data Analyst Intern' is intern-level, whatever was read
         text = f"{posting.title}\n{posting.text}" if posting else ""
         self.skills, dropped = grounded_skills(self.skills, text)
         context.setdefault(DROPPED_SKILLS_CONTEXT, []).extend(
@@ -274,7 +352,7 @@ class PostingExtraction(BaseModel):
         quote = (self.salary_quote or "").strip()
         if not quote:
             return "no quote of the posting text was given"
-        if normalise_whitespace(quote) not in normalise_whitespace(description):
+        if quote_form(quote) not in quote_form(description):
             return f"the quote {quote!r} is not in the posting text"
         parsed = parse_salary_text(quote)
         if parsed is None:
@@ -470,11 +548,6 @@ class HiringOutlook(BaseModel):
     confidence: Confidence = "Low"
     confidence_reason: str = ""
     caveat: str = OUTLOOK_CAVEAT
-
-
-class QA(BaseModel):
-    question: str
-    answer: str
 
 
 class TechnicalNotes(BaseModel):
@@ -675,6 +748,16 @@ class SkillMetrics(BaseModel):
     )
 
 
+class ConversionMetrics(BaseModel):
+    """Intern searches only: postings that mention a pre-placement offer (PPO) or a
+    conversion to a full-time job, found in the posting text by code (analysis/conversion.py).
+    """
+
+    basis: SkillBasis = Field(description="Same rule as skills: full-text postings if 20+.")
+    analysed_count: int = Field(ge=0, description="Relevant postings checked: the base.")
+    mentions: Counted = Field(description="Postings that mention it; share of analysed_count.")
+
+
 class MetricConfidence(BaseModel):
     level: Confidence
     reason: str
@@ -739,6 +822,9 @@ class MarketMetrics(BaseModel):
     outlook: OutlookMetrics
     coverage: dict[CoverageKey, Coverage] = Field(default_factory=dict)
     assumptions: list[str] = Field(default_factory=list)
+    conversion: ConversionMetrics | None = Field(
+        None, description="Set for intern searches only: PPO or full-time conversion mentions."
+    )
 
     @property
     def data_gaps(self) -> list[str]:

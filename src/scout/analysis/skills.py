@@ -80,7 +80,7 @@ def surface_forms(name: str) -> set[str]:
     return {skill_key(form) for form in (name, canonical, *group)}
 
 
-def _exact_pattern(form: str) -> re.Pattern[str]:
+def whole_word_pattern(form: str) -> re.Pattern[str]:
     """Whole-word match that tolerates separators inside the name ('power bi' ~ 'Power-BI').
 
     The right edge also refuses '+' and '#', so 'C' does not match inside 'C++' or 'C#'.
@@ -118,7 +118,7 @@ def skill_in_text(skill: str, text: str) -> bool:
     """True if the skill, one of its aliases, or a close spelling of either is in the text."""
     haystack = text.casefold()
     forms = [form for form in surface_forms(skill) if form]
-    if any(_exact_pattern(form).search(haystack) for form in forms):
+    if any(whole_word_pattern(form).search(haystack) for form in forms):
         return True
     tokens = _TOKEN.findall(haystack)
     return any(_fuzzy_found(form, tokens) for form in forms)

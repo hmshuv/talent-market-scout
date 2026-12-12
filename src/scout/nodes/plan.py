@@ -1,8 +1,9 @@
 """plan node: turn the HiringRequest into a SearchPlan (title variants, location, recency).
 
 Why: an explicit plan can be shown, approved and edited before any quota is spent. The LLM
-suggests extra title variants; code pins what must not drift (location, country, the user's
-own role as the first variant), and a deterministic plan stands in if the LLM fails.
+suggests extra title variants; code pins what must not drift (the place, its scope, the
+remote filter, the country, the user's own role as the first variant), and a deterministic
+plan stands in if the LLM fails.
 """
 
 from __future__ import annotations
@@ -10,10 +11,11 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from scout.analysis.hiring_terms import names_intern_level
 from scout.llm import StructuredCallError, structured_call
 from scout.progress import report
 from scout.prompts.plan import build_plan_messages
-from scout.schemas import HiringRequest, SearchPlan
+from scout.schemas import HiringRequest, SearchPlan, SearchScope
 from scout.state import ScoutState
 
 logger = logging.getLogger(__name__)
@@ -25,37 +27,59 @@ DEFAULT_TARGET_POSTINGS = 100
 per-run API call cap."""
 
 
+SEARCH_SCOPES: dict[str, SearchScope] = {"city": "city", "region": "region", "country": "country"}
+"""Request scope -> plan scope; intake has already turned 'remote' into country + remote."""
+
+
+def searched_role(request: HiringRequest) -> str:
+    """The user's role as the first search phrase. An intern search says 'intern': an
+    internship is its own market (stipends, not salaries), and Adzuna matches every word."""
+    role = " ".join((request.role or "").lower().split())
+    if request.seniority == "intern" and not names_intern_level(role):
+        return f"{role} intern"
+    return role
+
+
+def _where(request: HiringRequest) -> dict[str, object]:
+    """The place fields of a plan, exactly as intake settled them."""
+    return {
+        "location": request.location or "",
+        "location_scope": SEARCH_SCOPES.get(request.location_scope or "city", "city"),
+        "remote": request.work_mode == "remote",
+        "country_code": request.country_code or "in",
+    }
+
+
 def pin_to_request(plan: SearchPlan, request: HiringRequest) -> SearchPlan:
     """The user's role is always searched first, in the place they asked for.
 
-    The LLM may reword or drop the role, or 'correct' the city; neither is its call.
+    The LLM may reword or drop the role, 'correct' the city or widen it; none is its call.
     """
-    role = " ".join((request.role or "").lower().split())
     return SearchPlan.model_validate(
         {
             **plan.model_dump(),
-            "title_variants": [role, *plan.title_variants],
-            "location": request.location,
-            "country_code": request.country_code,
+            "title_variants": [searched_role(request), *plan.title_variants],
+            **_where(request),
         }
     )
 
 
 def fallback_plan(request: HiringRequest) -> SearchPlan:
     """The simplest sound plan: the requested title only, default recency and target."""
-    return SearchPlan(
-        title_variants=[(request.role or "").lower()],
-        location=request.location or "",
-        country_code=request.country_code or "in",
-        max_days_old=DEFAULT_MAX_DAYS_OLD,
-        target_postings=DEFAULT_TARGET_POSTINGS,
-        rationale="Searched the requested title only: the planning model was unavailable.",
+    return SearchPlan.model_validate(
+        {
+            "title_variants": [searched_role(request)],
+            **_where(request),
+            "max_days_old": DEFAULT_MAX_DAYS_OLD,
+            "target_postings": DEFAULT_TARGET_POSTINGS,
+            "rationale": "Searched the requested title only: the planning model was unavailable.",
+        }
     )
 
 
 def describe_plan(plan: SearchPlan) -> str:
     variants = ", ".join(f"'{variant}'" for variant in plan.title_variants)
-    return f"{variants} in {plan.location}, posted in the last {plan.max_days_old} days"
+    return f"{variants} in {plan.place}, posted in the last {plan.max_days_old} days"
 
 
 def plan(state: ScoutState) -> dict[str, Any]:

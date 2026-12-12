@@ -79,6 +79,27 @@ fetch -> analyse_batch (50 postings per call, in parallel) -> merge -> compute_m
 - **Failures never crash a run.** An API or model failure becomes a note in the brief, and the run
   continues with what it has.
 
+### Where to search, and Indian hiring terms
+
+A request needs a role and a country; a city is optional. "Data Analyst, Bangalore" searches one
+city, "Python developer, Karnataka" a state, and "AI Engineer remote intern + PPO" answered "India"
+searches all of India for remote roles. Intake asks about the place only when no country can be
+inferred, and a vague answer ("anywhere", "doesn't matter") searches the whole country with that
+assumption written in the run notes, never another question.
+
+- **Country-wide** searches send Adzuna no `where` and JSearch "<title> in <country>".
+- **Remote** adds JSearch's `work_from_home=true` and the word "remote" to Adzuna's query.
+- **Intern, internship, fresher, trainee and "0-1 years"** make a search intern-level; an intern
+  word in a posting's title sets that posting's level, whatever the model read.
+- **A PPO (pre-placement offer)** is a wish, not a search keyword. Intern briefs count the
+  postings that mention a PPO or full-time conversion, matched as whole words in the text, with
+  the posting ids.
+
+`uv run scout-eval-intake` runs only the intake step live on the 24 messy requests in
+[tests/robustness/requests.yaml](tests/robustness/requests.yaml): Flash-Lite calls only, no job-API
+calls. It prints each parse, the questions asked and any mismatch. The same cases replay offline
+with a mocked model in `tests/test_robustness.py`.
+
 The design rules and every threshold, with the reason for each, are in [CLAUDE.md](CLAUDE.md).
 
 ## Data sources and compliance
@@ -133,3 +154,13 @@ All tests run offline: HTTP is mocked with respx, or replayed from the synthetic
 - **Free quotas are small.** Adzuna's key allows 25 calls in total and JSearch 150 requests a month.
   Responses are cached, and the guards stop live calls before a budget is exceeded.
 - **Countries:** India, the US and the UK only.
+- **Adzuna's remote matching is a keyword.** Adzuna has no remote filter, so "remote" is added to
+  its query and only ads that say it are found. When Adzuna's total is below the postings found
+  across sources, it is not used as the market size.
+- **Intern pay is shown as annual.** Stipends are stated monthly; they are annualised like any other
+  salary, with a lower sanity floor (INR 12,000 a year) for intern searches.
+- **Models mangle currency signs when copying a salary quote.** The check ignores currency signs, but
+  a quote with a garbled sign in place of the amount's first characters is dropped (3 of 10 stated
+  stipends in the first live intern run).
+- **Intake is a model call, so a borderline request can read differently between runs.** On the
+  robustness set, one-word "devops" sometimes also gets a role question (1 of 3 live runs).

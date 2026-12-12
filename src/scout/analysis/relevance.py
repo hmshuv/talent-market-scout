@@ -11,6 +11,12 @@ Why it exists: the broaden decision has to count relevant postings before any LL
 them. The rule is deliberately lenient (it favours recall); the LLM's per-posting
 is_relevant judgement in analyse_batch is the fine filter, and only it removes postings
 from the analysis.
+
+Intern searches are the exception to head-final titles: "AI/ML Intern" and "Data Science
+Internship" are headed by the level, not the occupation, so the head-noun rule found 5 of
+the 29 relevant postings in the first live intern run and broadened a search that had
+enough. In an intern search (a variant names an intern level), any intern-level title
+counts: the query already asked the sources for the role.
 """
 
 from __future__ import annotations
@@ -18,6 +24,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Sequence
 
+from scout.analysis.hiring_terms import names_intern_level
 from scout.schemas import Posting
 
 SENIORITY_WORDS = frozenset(
@@ -58,8 +65,11 @@ def relevant_ids(postings: Iterable[Posting], variants: Sequence[str]) -> list[s
     the prefilter must never empty a search the LLM has not judged yet.
     """
     keys = role_keys(variants)
+    intern_search = any(names_intern_level(variant) for variant in variants)
     return [
         posting.id
         for posting in postings
-        if not keys or keys.intersection(title_tokens(posting.title))
+        if not keys
+        or keys.intersection(title_tokens(posting.title))
+        or (intern_search and names_intern_level(posting.title))
     ]

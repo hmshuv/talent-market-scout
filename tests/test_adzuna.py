@@ -550,3 +550,38 @@ def _when() -> Any:
     from datetime import UTC, datetime
 
     return datetime(2026, 12, 12, tzinfo=UTC)
+
+
+# ---------------------------------------------------------------------------
+# Search scope and the remote filter
+# ---------------------------------------------------------------------------
+def test_a_country_wide_search_sends_no_where(
+    router: respx.MockRouter, make_client: MakeClient
+) -> None:
+    route = router.get(host=HOST, path=path(1)).mock(return_value=ok(3))
+    query = SearchQuery(("ai engineer intern",), "India", "in", 30, 50, "r1", scope="country")
+    search_postings(make_client(), query)
+    params = dict(route.calls.last.request.url.params)
+    assert "where" not in params, "no 'where' is Adzuna's whole country"
+    assert params["what"] == "ai engineer intern"
+
+
+def test_a_remote_search_puts_remote_in_what(
+    router: respx.MockRouter, make_client: MakeClient
+) -> None:
+    route = router.get(host=HOST, path=path(1)).mock(return_value=ok(3))
+    query = SearchQuery(("data analyst",), "Pune", "in", 30, 50, "r1", remote=True)
+    result = search_postings(make_client(), query)
+    params = dict(route.calls.last.request.url.params)
+    assert (params["what"], params["where"]) == ("data analyst remote", "pune")
+    assert all(p.matched_query == "data analyst" for p in result.postings), "variant, not what"
+
+
+def test_a_city_search_keeps_its_cache_key() -> None:
+    """Recorded fixtures replay only if a city search's key is unchanged by the new fields."""
+    assert query().as_record() == {
+        "country": "in", "page": 1, "what": "data analyst", "where": "bangalore",
+        "results_per_page": 50, "max_days_old": 30, "sort_by": "relevance",
+        "content-type": "application/json",
+    }  # fmt: skip
+    assert AdzunaQuery("x", "", "in", 30, 1).describe() == "'x' country-wide (in) page 1"

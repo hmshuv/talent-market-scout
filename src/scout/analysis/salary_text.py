@@ -9,6 +9,7 @@ Handles Indian (lakh, LPA, crore, 6,00,000), US and UK formats.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Literal
 
@@ -78,6 +79,19 @@ class ParsedSalary:
 
 def normalise_whitespace(text: str) -> str:
     return " ".join(text.split())
+
+
+def quote_form(text: str) -> str:
+    """Text as a salary quote is compared: whitespace collapsed and currency signs dropped.
+
+    Why the signs: models drop or mangle them when copying. Gemini Flash-Lite returned
+    'INR₹ 15,000 /month' as 'INR 15,000 /month' with thin spaces in the first live intern
+    run, and 5 real stipends failed the check. The amounts, words and currency codes must
+    still match exactly, and the currency is re-read from the quote.
+    """
+    return normalise_whitespace(
+        "".join(" " if unicodedata.category(char) == "Sc" else char for char in text)
+    )
 
 
 def _amount(number: str, unit: str | None) -> float:

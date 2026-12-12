@@ -49,6 +49,10 @@ SANITY_BOUNDS: dict[str, tuple[float, float]] = {
 }
 """Annual pay outside these is a parsing or data-entry error, not a market signal
 (INR 1 lakh to 5 crore; USD and GBP from below minimum wage to executive pay)."""
+INTERN_FLOORS: dict[str, float] = {"INR": 12_000, "USD": 3_000, "GBP": 2_500}
+"""Lower bounds for intern searches, whose pay is a stipend: Indian boards list stipends
+from INR 1,000 a month (12,000 a year), and the full-time floor (INR 1 lakh, about 8,300 a
+month) removed real stipends in the first live intern run. USD and GBP: about 250 a month."""
 
 ASSUMPTIONS = (
     "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
@@ -90,17 +94,23 @@ def pay_sample(posting: Posting, extraction: PostingExtraction, currency: str) -
     return PaySample(posting.id, annual, "stated", extraction.stated_salary_currency or currency)
 
 
+def sanity_bounds(currency: str, intern: bool = False) -> tuple[float, float]:
+    low, high = SANITY_BOUNDS.get(currency, (0.0, float("inf")))
+    return (INTERN_FLOORS.get(currency, low), high) if intern else (low, high)
+
+
 def remove_outliers(
-    samples: Sequence[PaySample], currency: str
+    samples: Sequence[PaySample], currency: str, intern: bool = False
 ) -> tuple[list[PaySample], list[str], OutlierMethod]:
-    """(kept, removed ids, method). IQR fences for n >= IQR_MIN_SAMPLE, else sanity bounds."""
+    """(kept, removed ids, method). IQR fences for n >= IQR_MIN_SAMPLE, else sanity bounds
+    (with the stipend floor for an intern search)."""
     values = np.array([sample.annual for sample in samples])
     if len(samples) >= IQR_MIN_SAMPLE:
         q1, q3 = np.percentile(values, [25, 75])
         low, high = q1 - IQR_FENCE * (q3 - q1), q3 + IQR_FENCE * (q3 - q1)
         method: OutlierMethod = "iqr"
     else:
-        low, high = SANITY_BOUNDS.get(currency, (0.0, float("inf")))
+        low, high = sanity_bounds(currency, intern)
         method = "sanity_bounds"
     kept = [sample for sample in samples if low <= sample.annual <= high]
     removed = [sample.posting_id for sample in samples if not low <= sample.annual <= high]
@@ -123,9 +133,13 @@ def _quartiles(samples: Sequence[PaySample]) -> _Quartiles:
 
 
 def pay_metrics(
-    postings: Mapping[str, Posting], extractions: Mapping[str, PostingExtraction], currency: str
+    postings: Mapping[str, Posting],
+    extractions: Mapping[str, PostingExtraction],
+    currency: str,
+    intern: bool = False,
 ) -> PayResult:
-    """Pay over the relevant postings (the keys of extractions), in one annual currency."""
+    """Pay over the relevant postings (the keys of extractions), in one annual currency;
+    ``intern`` lowers the sanity floor to stipend levels."""
     relevant = [pid for pid in extractions if pid in postings]
     disclosed = [
         sample
@@ -138,7 +152,7 @@ def pay_metrics(
     outliers: list[str] = []
     method: OutlierMethod | None = None
     if same_currency:
-        kept, outliers, method = remove_outliers(same_currency, currency)
+        kept, outliers, method = remove_outliers(same_currency, currency, intern)
     metrics = PayMetrics(
         currency=currency,
         sample_size=len(kept),

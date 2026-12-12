@@ -505,3 +505,27 @@ def test_budget_command_shows_jsearch_pages_this_month(
     out = capsys.readouterr().out
     assert "JSearch calls used this month: 1 of 150 (149 remaining)" in out
     assert "'data analyst in pune' (in) page 1" in out
+
+
+# ---------------------------------------------------------------------------
+# JSearch: search scope and the remote filter
+# ---------------------------------------------------------------------------
+def test_a_remote_country_wide_search_asks_jsearch_for_work_from_home(
+    router: Any, make_client: MakeClient
+) -> None:
+    route = router.get(SEARCH_URL).mock(return_value=page([job(1)]))
+    remote = SearchQuery(("ai engineer intern",), "India", "in", 30, 10, RUN, "country", True)
+    search_postings(make_client(), remote)
+    assert dict(route.calls.last.request.url.params) == {
+        "query": "ai engineer intern in india", "country": "in", "date_posted": "month",
+        "num_pages": "1", "work_from_home": "true",
+    }  # fmt: skip
+
+
+def test_the_remote_filter_is_part_of_the_key_only_when_set() -> None:
+    """On-site recordings keep their keys; a remote page is never served for an on-site one."""
+    onsite = JSearchQuery("data analyst in pune", "in", "month", 30, 1)
+    remote = JSearchQuery("data analyst in pune", "in", "month", 30, 1, remote=True)
+    assert "work_from_home" not in onsite.as_record()
+    assert onsite.key != remote.key
+    assert remote.describe() == "'data analyst in pune' (in, month, remote) page 1"

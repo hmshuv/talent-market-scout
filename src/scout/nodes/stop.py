@@ -1,41 +1,47 @@
 """stop node: end a run that cannot be searched with a clear, useful final message.
 
 Why: after the clarification rounds run out (or intake fails), stopping silently would leave
-the user guessing. The notice says what was understood, what is missing and two requests that
-would work. It is built by code from state, so it cannot fail and costs no LLM call.
+the user guessing. The notice says what was understood, every question with the answer given,
+what is missing and two requests that would work, keeping the level, work mode and country
+already understood. It is built by code from state, so it cannot fail and costs no LLM call.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
+from scout.brief.ad_tips import titled
 from scout.nodes.intake import MAX_CLARIFY_ROUNDS
 from scout.progress import report
-from scout.schemas import HiringRequest, StopNotice, StopReason
+from scout.schemas import COUNTRY_SEARCH_NAMES, HiringRequest, StopNotice, StopReason
 from scout.state import ScoutState
 
 COUNTRY_NAMES = {"in": "India", "us": "the US", "gb": "the UK"}
 EXAMPLE_ROLES = ("Data Analyst", "Backend Engineer")
-EXAMPLE_CITIES = ("Bangalore", "London")
+EXAMPLE_PLACES = ("Bangalore", "London")
 """Defaults for example requests: one Indian and one UK city, so users see both work."""
+EXAMPLE_CITY = {"in": "Bangalore", "us": "New York", "gb": "London"}
+"""A city in the understood country, for the narrower of the two example requests."""
 
 MISSING_ROLE = "A specific job title, e.g. Data Analyst rather than just 'analyst'."
-MISSING_LOCATION = "A city in India, the US or the UK."
+MISSING_COUNTRY = "A country to search: India, the US or the UK (a city or state is optional)."
 
 
-def _understood(request: HiringRequest, answered: int) -> list[str]:
+def _understood(request: HiringRequest) -> list[str]:
     lines = []
     if request.role:
         lines.append(f"Role: {request.role}")
     if request.location:
         country = COUNTRY_NAMES.get(request.country_code or "")
-        lines.append(f"Location: {request.location}" + (f", {country}" if country else ""))
+        whole = request.location_scope == "country"
+        where = f"all of {request.location}" if whole else request.location
+        lines.append(f"Location: {where}" + (f", {country}" if country and not whole else ""))
     if request.seniority != "any":
         lines.append(f"Seniority: {request.seniority}")
     if request.work_mode != "any":
         lines.append(f"Work mode: {request.work_mode}")
-    if answered:
-        lines.append(f"Answers given: {answered}")
+    if request.preferences:
+        lines.append(f"Preferences: {', '.join(request.preferences)}")
     return lines
 
 
@@ -43,21 +49,35 @@ def _missing(request: HiringRequest) -> list[str]:
     missing = [] if request.role else [MISSING_ROLE]
     if request.location and not request.country_code:
         missing.append(
-            f"A location we can search: '{request.location}' is outside India, the US and the "
+            f"A place we can search: '{request.location}' is outside India, the US and the "
             "UK, or could be in more than one of them."
         )
-    elif not request.location:
-        missing.append(MISSING_LOCATION)
+    elif not request.country_code:
+        missing.append(MISSING_COUNTRY)
     return missing or [MISSING_ROLE]
 
 
+def _example(role: str, request: HiringRequest, place: str) -> str:
+    """'AI Engineer Intern, remote, India': the understood level and work mode kept."""
+    titled_role = titled(role, request.seniority) if request.seniority != "any" else role
+    mode = f", {request.work_mode}" if request.work_mode != "any" else ""
+    return f"{titled_role}{mode}, {place}"
+
+
 def _examples(request: HiringRequest) -> list[str]:
-    """Two requests that would work, reusing whatever part of this request was usable."""
+    """Two requests that would work, reusing whatever part of this request was usable: the
+    country-wide search and one city in it, or two places when no country is known."""
+    if request.country_code:
+        country = COUNTRY_SEARCH_NAMES[request.country_code]
+        narrow = request.location if request.location_scope != "country" else None
+        places = [country, narrow or EXAMPLE_CITY[request.country_code]]
+    else:
+        places = list(EXAMPLE_PLACES)
     if request.role:
-        return [f"{request.role}, {city}" for city in EXAMPLE_CITIES]
-    if request.location and request.country_code:
-        return [f"{role}, {request.location}" for role in EXAMPLE_ROLES]
-    return [f"{role}, {city}" for role, city in zip(EXAMPLE_ROLES, EXAMPLE_CITIES, strict=True)]
+        return [_example(request.role, request, place) for place in places]
+    return [
+        _example(role, request, place) for role, place in zip(EXAMPLE_ROLES, places, strict=True)
+    ]
 
 
 NO_POSTINGS = (
@@ -93,7 +113,8 @@ def build_stop_notice(state: ScoutState) -> StopNotice:
     return StopNotice(
         reason=reason,
         message=messages[reason],
-        understood=_understood(request, len(state.get("clarifications", []))),
+        understood=_understood(request),
+        answers=state.get("clarifications", []),
         missing=[NO_POSTINGS] if reason == "no_postings" else _missing(request),
         example_requests=_examples(request),
     )
@@ -112,6 +133,9 @@ def format_stop_notice(notice: StopNotice) -> str:
     understood = notice.understood or ["Nothing specific enough to search yet."]
     lines = [notice.message, "", "What I understood:"]
     lines += [f"  - {line}" for line in understood]
+    if notice.answers:
+        lines += ["", "Questions and your answers:"]
+        lines += [f"  - {qa.question} -> {qa.answer}" for qa in notice.answers]
     lines += ["", "What is still missing:", *(f"  - {line}" for line in notice.missing)]
     lines += [
         "",

@@ -12,13 +12,14 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from scout.analysis.coverage import cap, repeat_employers
+from scout.analysis.coverage import MIN_POSTINGS_WITH_DATA, cap, repeat_employers
 from scout.analysis.scoring import (
     level_for,
     skills_confidence,
 )
 from scout.brief.money import format_money, percent
 from scout.schemas import (
+    ConversionMetrics,
     Counted,
     CoverageKey,
     DemandMetrics,
@@ -289,11 +290,34 @@ def _skills(sheet: _Sheet, skills: SkillMetrics) -> None:
             text=f"{item.label}: in {item.count} of {n} postings that list skills "
             f"({percent(item.share)})",
             evidence_ids=item.evidence_ids,
-            confidence=skills_confidence(skills.model_copy(update={"top_skills": [item]})),
+            confidence=skills_confidence(skills, item),
             group="skills",
             dimension="skills",
         )
         sheet.add(fact, "skills")
+
+
+CONVERSION_KEY = "intern.ppo_mentions"
+
+
+def _conversion(sheet: _Sheet, conversion: ConversionMetrics) -> None:
+    """Intern searches: postings that mention a PPO or full-time conversion. A zero count is
+    a finding too ('none of 30 mention one'), so it is stated once the base clears the floor."""
+    n, item = conversion.analysed_count, conversion.mentions
+    if n < MIN_POSTINGS_WITH_DATA:
+        return
+    noun = "full-text postings" if conversion.basis == "full_text" else "postings"
+    sheet.add(
+        Fact(
+            key=CONVERSION_KEY,
+            group="conversion",
+            dimension="demand",
+            text=f"{item.count} of {n} {noun} ({percent(item.share)}) {item.label}",
+            evidence_ids=item.evidence_ids,
+            confidence=_sample_confidence(n, f"{noun} checked for a PPO"),
+            complement=complement(item.count, n, noun),
+        )
+    )
 
 
 def quotable_texts(facts: FactSheet) -> list[str]:
@@ -322,6 +346,8 @@ def build_facts(metrics: MarketMetrics) -> FactSheet:
         _pay_level(sheet, pay, metrics.confidence["compensation"])
     if sheet.reported("skills"):
         _skills(sheet, metrics.skills)
+    if metrics.conversion is not None:
+        _conversion(sheet, metrics.conversion)
     return {fact.key: fact for fact in sheet.facts}
 
 

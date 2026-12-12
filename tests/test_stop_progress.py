@@ -1,4 +1,5 @@
-"""The stop notice (what was understood, what is missing, two working examples) and progress."""
+"""The stop notice (what was understood, every question with its answer, what is missing, two
+working examples that keep the understood level, work mode and country) and progress."""
 
 from __future__ import annotations
 
@@ -8,14 +9,14 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from scout.nodes.stop import MISSING_LOCATION, MISSING_ROLE, build_stop_notice, format_stop_notice
+from scout.nodes.stop import MISSING_COUNTRY, MISSING_ROLE, build_stop_notice, format_stop_notice
 from scout.progress import report
 from scout.schemas import QA, HiringRequest, StopNotice
 from scout.state import ScoutState
 
 
 def state(rounds: int = 2, **request: Any) -> ScoutState:
-    answers = [QA(question="Which city?", answer="no idea")] * rounds
+    answers = [QA(question="Which country?", answer="no idea", about="location")] * rounds
     return {
         "request": HiringRequest(raw_text="x", **request),
         "clarify_rounds": rounds,
@@ -23,25 +24,53 @@ def state(rounds: int = 2, **request: Any) -> ScoutState:
     }
 
 
-def test_role_known_location_missing() -> None:
+def test_role_known_country_missing() -> None:
     notice = build_stop_notice(state(role="Data Analyst", seniority="senior"))
     assert notice.reason == "still_unclear"
-    assert notice.understood == ["Role: Data Analyst", "Seniority: senior", "Answers given: 2"]
-    assert notice.missing == [MISSING_LOCATION]
-    assert notice.example_requests == ["Data Analyst, Bangalore", "Data Analyst, London"]
+    assert notice.understood == ["Role: Data Analyst", "Seniority: senior"]
+    assert notice.missing == [MISSING_COUNTRY]
+    assert notice.example_requests == [
+        "Senior Data Analyst, Bangalore", "Senior Data Analyst, London",
+    ]  # fmt: skip
+
+
+def test_every_question_is_listed_with_its_answer() -> None:
+    notice = build_stop_notice(state(role="Data Analyst"))
+    assert [(qa.question, qa.answer) for qa in notice.answers] == [
+        ("Which country?", "no idea")
+    ] * 2
+
+
+def test_examples_keep_the_level_work_mode_and_country() -> None:
+    """The case that stopped on 'missing a city': country known, role still unclear."""
+    notice = build_stop_notice(
+        state(role="AI Engineer", seniority="intern", work_mode="remote", location="India",
+              location_scope="country", country_code="in",
+              preferences=["pre-placement offer (PPO)"])
+    )  # fmt: skip
+    assert notice.understood == [
+        "Role: AI Engineer", "Location: all of India", "Seniority: intern",
+        "Work mode: remote", "Preferences: pre-placement offer (PPO)",
+    ]  # fmt: skip
+    assert notice.example_requests == [
+        "AI Engineer Intern, remote, India", "AI Engineer Intern, remote, Bangalore",
+    ]  # fmt: skip
 
 
 def test_supported_location_known_role_missing() -> None:
     notice = build_stop_notice(state(location="Pune", country_code="in", work_mode="remote"))
-    assert notice.understood == ["Location: Pune, India", "Work mode: remote", "Answers given: 2"]
+    assert notice.understood == ["Location: Pune, India", "Work mode: remote"]
     assert notice.missing == [MISSING_ROLE]
-    assert notice.example_requests == ["Data Analyst, Pune", "Backend Engineer, Pune"]
+    assert notice.example_requests == [
+        "Data Analyst, remote, India",
+        "Backend Engineer, remote, Pune",
+    ]
 
 
 def test_unsupported_location_is_named_and_not_reused_in_examples() -> None:
     notice = build_stop_notice(state(role="Analyst", location="Berlin"))
     assert notice.understood[1] == "Location: Berlin"
-    assert notice.missing[0].startswith("A location we can search: 'Berlin' is outside India")
+    assert notice.missing[0].startswith("A place we can search: 'Berlin' is outside India")
     assert notice.example_requests == ["Analyst, Bangalore", "Analyst, London"]
 
 
@@ -49,7 +78,7 @@ def test_intake_failure_is_reported_as_not_understood() -> None:
     notice = build_stop_notice(state(rounds=0))
     assert notice.reason == "not_understood"
     assert notice.understood == []
-    assert notice.missing == [MISSING_ROLE, MISSING_LOCATION]
+    assert notice.missing == [MISSING_ROLE, MISSING_COUNTRY]
     assert "could not be interpreted" in notice.message
 
 
@@ -63,7 +92,7 @@ def test_terminal_rendering_lists_every_part() -> None:
         "",
         "What is still missing:",
         f"  - {MISSING_ROLE}",
-        f"  - {MISSING_LOCATION}",
+        f"  - {MISSING_COUNTRY}",
         "",
         "Try a request like:",
         '  - "Data Analyst, Bangalore"',
@@ -80,3 +109,8 @@ def test_progress_outside_a_graph_only_logs(caplog: pytest.LogCaptureFixture) ->
     with caplog.at_level(logging.INFO, logger="scout.progress"):
         report("fetch", "Analysing batch 2/3")
     assert caplog.messages == ["[fetch] Analysing batch 2/3"]
+
+
+def test_terminal_rendering_lists_questions_and_answers() -> None:
+    text = format_stop_notice(build_stop_notice(state(rounds=1, role="Data Analyst")))
+    assert "Questions and your answers:\n  - Which country? -> no idea" in text

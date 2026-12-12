@@ -152,6 +152,9 @@ def test_two_vague_answers_end_in_the_stop_notice(
     text = page_text(at)
     assert "What is still missing" in text
     assert "Try a request like" in text
+    assert "Questions and your answers" in text
+    assert "- Which city? → *no idea*" in text
+    assert "Plan (skipped)" in text, "steps never reached are skipped, not pending"
     assert "Data Analyst, Bangalore" in [b.label for b in at.button]
     assert searcher.searches == []
 

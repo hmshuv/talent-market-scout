@@ -78,8 +78,9 @@ def date_posted(max_days_old: int) -> str:
 
 @dataclass(frozen=True)
 class JSearchQuery:
-    """One page of '<title> in <city>'. The cursor addresses the page but is not its identity:
-    the cache key is (text, country, date window, page)."""
+    """One page of '<title> in <place>' (a city, a state, or the country's name for a
+    country-wide search). The cursor addresses the page but is not its identity: the cache
+    key is (text, country, date window, page, and the remote filter when set)."""
 
     text: str
     country: Country
@@ -87,6 +88,9 @@ class JSearchQuery:
     max_days_old: int
     page: int
     cursor: str | None = field(default=None, compare=False)
+    remote: bool = False
+    """JSearch's work_from_home filter. Part of the key only when set, so the recordings of
+    on-site searches keep their keys."""
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "text", " ".join(self.text.lower().split()))
@@ -98,15 +102,17 @@ class JSearchQuery:
             "date_posted": self.date_posted,
             "num_pages": 1,
         }
+        params |= {"work_from_home": "true"} if self.remote else {}
         return params | ({"cursor": self.cursor} if self.cursor else {})
 
     def as_record(self) -> dict[str, Any]:
-        return {
+        record: dict[str, Any] = {
             "query": self.text,
             "country": self.country,
             "date_posted": self.date_posted,
             "page": self.page,
         }
+        return record | ({"work_from_home": True} if self.remote else {})
 
     @property
     def key(self) -> str:
@@ -114,7 +120,8 @@ class JSearchQuery:
         return hashlib.sha256(canonical.encode()).hexdigest()[:16]
 
     def describe(self) -> str:
-        return f"'{self.text}' ({self.country}, {self.date_posted}) page {self.page}"
+        remote = ", remote" if self.remote else ""
+        return f"'{self.text}' ({self.country}, {self.date_posted}{remote}) page {self.page}"
 
 
 # ---------------------------------------------------------------------------
@@ -271,6 +278,7 @@ class JSearchClient(GuardedClient[JSearchQuery]):
             max_days_old=query.max_days_old,
             page=page,
             cursor=cursor,
+            remote=query.remote,
         )
 
     def parse(self, page: PageResult[JSearchQuery], variant: str) -> Parsed:

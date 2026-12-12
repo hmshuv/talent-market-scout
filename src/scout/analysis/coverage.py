@@ -32,7 +32,7 @@ MIN_EMPLOYER_POSTINGS = 2
 'top' list would just be the first five names alphabetically."""
 
 _GAP_WORDING: dict[CoverageKey, str] = {
-    "pay": "pay not stated",
+    "pay": "no usable stated salary",  # stated, in the run's currency and inside the bounds
     "skills": "no skills listed",
     "seniority": "seniority not stated",
     "work_mode": "work mode not stated",

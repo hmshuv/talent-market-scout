@@ -2,8 +2,9 @@
 
 Why: thin samples give low-confidence numbers. Broadening is deterministic (no LLM) and
 ordered so the user's question changes as little as possible: first older postings in the
-same city, then the whole country. Capped at MAX_BROADENS to bound API use, and every step
-is written to the run notes because it changes what the numbers describe.
+same place, then the whole country (skipped when the search is already country-wide).
+Capped at MAX_BROADENS to bound API use, and every step is written to the run notes because
+it changes what the numbers describe.
 
 Postings are counted after dedupe and the title prefilter (analysis/relevance.py), before
 the LLM's finer relevance check, which runs later in analyse_batch.
@@ -15,7 +16,7 @@ from collections.abc import Callable
 from typing import Any, NamedTuple
 
 from scout.progress import report
-from scout.schemas import SearchPlan
+from scout.schemas import COUNTRY_SEARCH_NAMES, SearchPlan
 from scout.state import ScoutState
 
 ENOUGH_POSTINGS = 30
@@ -27,8 +28,6 @@ MAX_BROADENS = 2
 OLDER_POSTINGS_DAYS = 90
 """A quarter of postings: still recent pay data, three times the default sample window.
 Recency is widened once, to this; going further mixes in pay from a different market."""
-COUNTRY_SEARCH_NAMES = {"in": "India", "gb": "UK", "us": "US"}
-"""Adzuna's own top-level location names, so a country-wide 'where' matches its geocoder."""
 
 
 class Broadening(NamedTuple):
@@ -45,14 +44,16 @@ def _older_postings(plan: SearchPlan) -> Broadening | None:
 
 
 def _whole_country(plan: SearchPlan) -> Broadening | None:
-    country = COUNTRY_SEARCH_NAMES[plan.country_code]
-    if plan.location.casefold() == country.casefold():
+    """Skipped for a search that is already country-wide: there is nothing wider."""
+    if plan.location_scope == "country":
         return None
+    country = COUNTRY_SEARCH_NAMES[plan.country_code]
     note = (
         f"widened the search from {plan.location} to all of {country}, so demand and pay "
         f"figures describe {country}, not {plan.location} alone"
     )
-    return Broadening(plan.model_copy(update={"location": country}), note)
+    wider = plan.model_copy(update={"location": country, "location_scope": "country"})
+    return Broadening(wider, note)
 
 
 STRATEGIES: tuple[Callable[[SearchPlan], Broadening | None], ...] = (

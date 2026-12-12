@@ -120,7 +120,7 @@ def test_thin_pay_and_skills_are_shown_at_low_confidence_with_their_caveat() -> 
     sql = facts["skills.top[0]"]
     assert sql.text == "SQL: in 4 of 11 postings that list skills (36%)"
     assert (sql.confidence.level, sql.confidence.reason) == (
-        "Low", "11 postings list skills, top skill in 4 of 11; directional: based on 11 of 50 "
+        "Low", "11 postings list skills, SQL in 4 of 11; directional: based on 11 of 50 "
         "postings",
     )  # fmt: skip
     assert "skills.top[3]" not in facts, "Excel and Tableau are each named once: anecdotes"

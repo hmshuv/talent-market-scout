@@ -57,10 +57,28 @@ def _state_work_mode(metrics: MarketMetrics) -> AdTip | None:
     )
 
 
+def display_title(title: str, role: str) -> str:
+    """'ai engineer intern' or 'Ai Engineer Intern' -> 'AI Engineer Intern'.
+
+    Words the request names keep the request's casing ('AI', not 'Ai': plan variants are
+    lower case and models title-case them). Other words are capitalised only in an
+    all-lower-case title, so an employer's 'iOS Developer' never becomes 'Ios Developer'.
+    """
+    cased = {word.casefold(): word for word in role.split()}
+    lower = title == title.lower()
+    return " ".join(
+        cased.get(word.casefold(), word[:1].upper() + word[1:] if lower else word)
+        for word in title.split()
+    )
+
+
 def titled(role: str, level: str) -> str:
-    """'Data Analyst' at 'senior' -> 'Senior Data Analyst'; unchanged if it already says so."""
+    """'Data Analyst' at 'senior' -> 'Senior Data Analyst', at 'intern' -> 'Data Analyst
+    Intern' (job boards put it last); unchanged if the title already says so."""
     word = level_name(level)
-    return role if word.casefold() in role.casefold() else f"{word} {role}"
+    if word.casefold() in role.casefold():
+        return role
+    return f"{role} {word}" if level == "intern" else f"{word} {role}"
 
 
 def _title_examples(role: str, dominant: str, requested: Seniority) -> str:

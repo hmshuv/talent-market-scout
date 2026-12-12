@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from scout.analysis.conversion import conversion_assumptions, conversion_metrics
 from scout.analysis.coverage import MIN_POSTINGS_WITH_DATA, cap, metric_coverage
 from scout.analysis.demand import AGE_ASSUMPTION, demand_metrics, level_name
 from scout.analysis.salary import ASSUMPTIONS as PAY_ASSUMPTIONS
@@ -52,10 +53,12 @@ def build_metrics(state: ScoutState) -> tuple[MarketMetrics, list[str]]:
     demand = demand_metrics(
         postings, extractions, state.get("market_size"), state.get("market_query")
     )
-    pay, warnings = pay_metrics(postings, extractions, run_currency(state))
+    intern = state["request"].seniority == "intern"
+    pay, warnings = pay_metrics(postings, extractions, run_currency(state), intern)
     skills = skill_metrics(*skill_basis(extractions, postings))
     snippets = sum(1 for pid in extractions if pid in postings and not postings[pid].full_text)
     coverage = metric_coverage(demand, pay, skills)
+    conversion = conversion_metrics(extractions, postings) if intern else None
     metrics = MarketMetrics(
         demand=demand,
         pay=pay,
@@ -67,7 +70,13 @@ def build_metrics(state: ScoutState) -> tuple[MarketMetrics, list[str]]:
         },
         outlook=hiring_outlook(demand, pay, skills),
         coverage=coverage,
-        assumptions=[*PAY_ASSUMPTIONS, AGE_ASSUMPTION, *skills_assumption(skills, snippets)],
+        assumptions=[
+            *PAY_ASSUMPTIONS,
+            AGE_ASSUMPTION,
+            *skills_assumption(skills, snippets),
+            *(conversion_assumptions(conversion, snippets) if conversion else []),
+        ],
+        conversion=conversion,
     )
     return metrics, warnings
 

@@ -35,6 +35,7 @@ NODE_STEP = {
 }
 """Which step of the stepper each node belongs to."""
 PAUSE_STEP = {"clarify": 1, "approve_plan": 2}
+StepState = Literal["done", "current", "todo", "skipped"]
 BadgeColour = Literal["green", "orange", "red", "gray", "blue"]
 OUTLOOK_COLOURS: dict[str, BadgeColour] = {
     "Favourable": "green",
@@ -51,6 +52,34 @@ def current_step(values: Mapping[str, Any], pause: Pause | None, last_node: str 
     if values.get("brief") is not None:
         return len(STEPS) - 1
     return NODE_STEP.get(last_node or "", 0)
+
+
+def _stopped_steps(values: Mapping[str, Any]) -> list[StepState]:
+    """A stopped run: what it got through is done, the rest skipped (not 'to do')."""
+    reached = [
+        True,
+        bool(values.get("clarifications")),
+        "plan" in values,
+        "sources_answered" in values,
+    ]
+    states: list[StepState] = ["done" if hit else "skipped" for hit in reached]
+    return states + ["skipped"] * (len(STEPS) - len(states))
+
+
+def step_states(
+    values: Mapping[str, Any], pause: Pause | None, last_node: str | None
+) -> list[StepState]:
+    """Each stepper step as done, current, to do or skipped."""
+    if "stop_notice" in values:
+        return _stopped_steps(values)
+    current = current_step(values, pause, last_node)
+    finished = values.get("brief") is not None
+    return [
+        "done" if i < current or (i == current and finished)
+        else "current" if i == current
+        else "todo"
+        for i in range(len(STEPS))
+    ]  # fmt: skip
 
 
 # ---------------------------------------------------------------------------
@@ -118,13 +147,25 @@ def _skill_tile(metrics: MarketMetrics) -> Tile:
     return Tile("Top skill", top.label, f"in {top.count} of {base} {noun} that list skills")
 
 
+def _conversion_tile(metrics: MarketMetrics) -> list[Tile]:
+    """Intern searches only: how many postings mention a PPO or full-time conversion."""
+    conversion = metrics.conversion
+    if conversion is None or not conversion.analysed_count:
+        return []
+    item, n = conversion.mentions, conversion.analysed_count
+    noun = "full-text postings" if conversion.basis == "full_text" else "postings"
+    return [Tile("Mention a PPO", percent(item.share), f"{item.count} of {n} {noun}")]
+
+
 def tiles(brief: MarketBrief, metrics: MarketMetrics) -> list[Tile]:
-    """Four headline figures: how many, how fresh, what it pays, what it asks for."""
+    """Headline figures: how many, how fresh, what it pays, what it asks for, and for an
+    intern search how many postings mention a PPO."""
     return [
         _volume_tile(brief, metrics),
         _freshness_tile(metrics),
         _pay_tile(brief, metrics),
         _skill_tile(metrics),
+        *_conversion_tile(metrics),
     ]
 
 

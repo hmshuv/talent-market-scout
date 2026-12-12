@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from scout.brief.ad_tips import LEVEL_TIP, titled
+from scout.brief.ad_tips import LEVEL_TIP, display_title, titled
 from scout.brief.facts import Fact
 from scout.brief.money import format_money, percent
 from scout.brief.validate import DraftRules, canonical
@@ -38,8 +38,10 @@ TEMPLATE_GROUPS = (
     "pay_level",
     "pay_disclosure",
     "skills",
+    "conversion",
 )
-"""The template brief's insights, one per metric group, in brief order: demand, pay, skills.
+"""The template brief's insights, one per metric group, in brief order: demand, pay, skills,
+then PPO mentions (intern searches only).
 Work mode is left to its ad tip. A group with required facts is worded by their sentences
 (brief.required), so the template meets the same coverage rule as a written draft."""
 TEMPLATE_LEAD_SKILLS = 5
@@ -108,6 +110,7 @@ def _title(context: BriefContext, title: str) -> tuple[str, str]:
     does. Without one, when the tip fired, the title stays bare and the note asks for the
     level, rather than the title quietly contradicting the tip.
     """
+    title = display_title(title, context.role)
     if context.seniority != "any":
         return titled(title, context.seniority), ""
     if LEVEL_TIP in context.rules.tips:

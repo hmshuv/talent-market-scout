@@ -14,9 +14,9 @@ from typing import Any
 import respx
 from langchain_core.messages import AIMessage
 
-from scout.graph import build_graph, memory_checkpointer, route_after_fetch
+from scout.graph import build_graph, fan_out, memory_checkpointer, route_after_fetch
 from scout.nodes.clarify import NO_ANSWER
-from scout.nodes.stop import NO_POSTINGS
+from scout.nodes.stop import MISSING_COUNTRY, NO_POSTINGS
 from scout.schemas import HiringRequest, MarketBrief, Posting, SearchPlan
 from scout.sources.adzuna import FIXTURES_DIR
 from scout.sources.search import SearchResult
@@ -34,10 +34,11 @@ REPO_FIXTURE = Path(__file__).parent / "fixtures" / "adzuna" / "aef7492f86fcec2d
 
 
 def assessment(clear: bool, questions: list[str] | None = None, **parsed: Any) -> dict[str, Any]:
+    """A scripted intake reply; its questions ask about the location."""
     return {
         "is_clear": clear,
         "ambiguities": [] if clear else ["location missing"],
-        "questions": questions or [],
+        "questions": [{"about": "location", "text": q} for q in questions or []],
         "parsed": {"raw_text": RAW, **parsed},
     }
 
@@ -142,16 +143,63 @@ def test_vague_answers_end_with_a_stop_notice_after_two_rounds(
     install_models([VAGUE, VAGUE, VAGUE, *EXTRACTION])
     searcher = fake_search()
     graph = new_graph()
-    paused = resume(graph, start(graph), ["not sure"])
+    paused = resume(graph, start(graph), ["Berlin"])
     result = resume(graph, paused, [""])
     assert "__interrupt__" not in result, "no third question"
-    assert [qa.answer for qa in result["clarifications"]] == ["not sure", NO_ANSWER]
     notice = result["stop_notice"]
     assert notice.reason == "still_unclear"
-    assert notice.understood == ["Role: Data Analyst", "Answers given: 2"]
-    assert notice.missing == ["A city in India, the US or the UK."]
+    assert notice.understood == ["Role: Data Analyst"]
+    assert [(qa.answer, qa.about) for qa in notice.answers] == [
+        ("Berlin", "location"), (NO_ANSWER, "location"),
+    ]  # fmt: skip
+    assert notice.missing == [MISSING_COUNTRY]
     assert notice.example_requests == ["Data Analyst, Bangalore", "Data Analyst, London"]
     assert searcher.searches == []
+
+
+def test_a_vague_place_answer_searches_the_whole_country(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    """'not sure' about the place is never asked again: country-wide, with the assumption."""
+    install_models([VAGUE, VAGUE, PLAN, search(location="India"), *EXTRACTION])
+    searcher = fake_search(40)
+    graph = new_graph()
+    paused = resume(graph, start(graph), ["not sure"])
+    assert pause_kind(paused) == "approve_plan"
+    plan = paused["__interrupt__"][0].value["plan"]
+    assert (plan["location"], plan["location_scope"]) == ("India", "country")
+    result = resume(graph, paused, "approve")
+    assert searcher.searches[0].location_scope == "country"
+    assert result["brief"].location == "India (country-wide)"
+    assert result["brief"].run_notes.assumptions[0] == (
+        "No country was named ('not sure'), so all of India was searched."
+    )
+
+
+INTERN = assessment(
+    True, role="AI Engineer", location="India", location_scope="country", country_code="in",
+    seniority="intern", work_mode="remote",
+)  # fmt: skip
+ASKS_COUNTRY = assessment(False, ["Which country?"], role="AI Engineer", work_mode="remote")
+
+
+def test_remote_intern_answered_india_plans_a_remote_country_wide_search(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    """The reported bug: 'AI Engineer remote intern + PPO', answered 'India', must plan a
+    remote, country-wide intern search, not ask for a city."""
+    intern_plan = PLAN | {"title_variants": ["ai engineer intern", "machine learning intern"]}
+    install_models([ASKS_COUNTRY, INTERN, intern_plan])
+    fake_search()
+    graph = new_graph()
+    paused = start(graph, "AI Engineer remote intern + PPO")
+    assert pause_kind(paused) == "clarify"
+    paused = resume(graph, paused, ["India"])
+    assert pause_kind(paused) == "approve_plan", "no second question"
+    plan = SearchPlan.model_validate(paused["__interrupt__"][0].value["plan"])
+    assert plan.place == "India (country-wide, remote)"
+    assert plan.title_variants == ["ai engineer intern", "machine learning intern"]
+    assert graph.get_state(CONFIG).values["request"].preferences == ["pre-placement offer (PPO)"]
 
 
 def test_llm_down_at_intake_ends_with_a_stop_notice(
@@ -379,8 +427,8 @@ def test_no_postings_after_broadening_stops(
 
 def test_route_after_fetch_reads_only_state() -> None:
     plan = SearchPlan(
-        title_variants=["data analyst"], location="India", country_code="in",
-        max_days_old=180, rationale="r",
+        title_variants=["data analyst"], location="India", location_scope="country",
+        country_code="in", max_days_old=180, rationale="r",
     )  # fmt: skip
     plan_30 = plan.model_copy(update={"max_days_old": 30})
     some = {"p1": Posting(id="p1", title="Data Analyst")}
@@ -412,6 +460,27 @@ def test_fan_out_sends_one_branch_per_batch() -> None:
     ]  # fmt: skip
     assert sends[2].arg["postings"][-1].id == "p-119"
     assert (sends[0].arg["role"], sends[0].arg["location"]) == ("Data Analyst", "Pune")
+
+
+def test_an_intern_search_tells_extraction_the_level_and_the_place() -> None:
+    plan = SearchPlan(
+        title_variants=["ai engineer intern"],
+        location="India",
+        location_scope="country",
+        remote=True,
+        country_code="in",
+        rationale="r",
+    )
+    state: Any = {
+        "plan": plan,
+        "relevant_count": 5,
+        "postings": {"p": make_postings(1, "p")[0]},
+        "request": HiringRequest(raw_text=RAW, role="AI Engineer", seniority="intern"),
+    }
+    (send,) = fan_out(state, 50)
+    assert (send.arg["role"], send.arg["location"]) == (
+        "AI Engineer (intern level)", "India (country-wide, remote)",
+    )  # fmt: skip
 
 
 # ---------------------------------------------------------------------------

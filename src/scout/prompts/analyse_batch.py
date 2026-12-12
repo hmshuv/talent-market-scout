@@ -1,7 +1,8 @@
 """Prompt for the analyse_batch call: extract per-posting fields into a BatchExtraction.
 
 Role: a careful reader filling a form per job posting; it extracts, it never computes.
-Inputs: the searched role and location (to judge relevance), then up to 50 postings, each
+Inputs: the searched role (with '(intern level)' for an internship search) and place, to judge
+relevance, then up to 50 postings, each
 with its id, title and description (a snippet on Adzuna, the full text on JSearch), plus
 JSearch's highlights (qualifications and responsibilities bullets) when it has them.
 Rules: in SYSTEM_PROMPT. One item per posting in the order given; skills listed exhaustively
@@ -22,6 +23,9 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 from scout.schemas import Posting
 
+INTERN_LEVEL = "intern level"
+"""Appended to the role for an internship search: '(intern level)'."""
+
 SYSTEM_PROMPT = """\
 You extract structured fields from job postings found by a search for a role in a location. \
 Descriptions are often short snippets, so read every word.
@@ -31,13 +35,18 @@ posting's highlights lines, when present, are part of its description.
 
 For each posting:
 - is_relevant: false only if the posting is clearly a different role from the one searched \
-(e.g. a sales job in a search for Data Analyst). Seniority differences are still relevant.
+(e.g. a sales job in a search for Data Analyst). Seniority differences are still relevant, \
+except in a search marked (intern level): there only internship, trainee, apprentice and \
+fresher postings are relevant, because an experienced full-time job is a different market.
 - skills: list every tool, software, system, framework, methodology and technical concept \
 explicitly named in the title or description, including acronyms (e.g. LIMS, ERP) and \
 generic ones (e.g. relational databases). Write each as it appears in the text. Do not infer \
 skills that are not named, and do not list the employer's own products or services, or soft \
 skills such as communication.
-- seniority and work_mode: only if the text states them; otherwise "any".
+- seniority: "intern" for an internship, trainee or fresher role, or 0-1 years of \
+experience; otherwise only a level the text states ("senior", "lead"); else "any".
+- work_mode: "remote" for remote, WFH or work from home; "hybrid" or "onsite" only if \
+stated; otherwise "any".
 - pay_period_hint: only if the text says pay is hourly, monthly or annual.
 - salary: only if the description states pay. Copy the pay text exactly, character for \
 character, into salary_quote and fill the stated_salary fields from it. Otherwise leave every \

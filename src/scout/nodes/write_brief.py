@@ -129,7 +129,7 @@ def run_notes(state: ScoutState, extra_notes: list[str], extra_models: list[str]
         broaden_attempts=state.get("broaden_attempts", 0),
         **_sources(state),
         searches=state.get("searches", []),
-        assumptions=metrics.assumptions,
+        assumptions=list(dict.fromkeys([*state.get("assumptions", []), *metrics.assumptions])),
         warnings=state.get("warnings", []),
         technical=technical,
     )
@@ -142,6 +142,7 @@ def _drafted(
     metrics, rules = context.metrics, context.rules
     messages = build_write_brief_messages(
         state["request"],
+        state["plan"].place,
         state.get("clarifications", []),
         rules,
         outlook,
@@ -173,7 +174,7 @@ def write_brief(state: ScoutState) -> dict[str, Any]:
     role = state["request"].role or state["plan"].title_variants[0]
     context = BriefContext(
         role=role,
-        location=state["plan"].location,
+        location=state["plan"].place,
         generated_at=datetime.now(UTC),
         metrics=metrics,
         rules=_rules(state, facts, outlook, role),

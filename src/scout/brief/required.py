@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from scout.analysis.coverage import repeat_employers
-from scout.brief.facts import TOP_EMPLOYER_FACTS, FactSheet, ranked_skills
+from scout.brief.facts import CONVERSION_KEY, TOP_EMPLOYER_FACTS, FactSheet, ranked_skills
 from scout.brief.grounding import allowed_values, figure_values, matches
 from scout.brief.money import percent, short_money
 from scout.schemas import InsightDraft, MarketMetrics
@@ -176,10 +176,31 @@ def _skills(facts: FactSheet, metrics: MarketMetrics) -> list[Requirement]:
     ]
 
 
+def _conversion(facts: FactSheet, metrics: MarketMetrics) -> list[Requirement]:
+    """Intern searches: the PPO count is what the client asked about, so it must be stated."""
+    conversion = metrics.conversion
+    if CONVERSION_KEY not in facts or conversion is None:
+        return []
+    item, n = conversion.mentions, conversion.analysed_count
+    share = percent(item.share)
+    return [
+        Requirement(
+            what="how many postings mention a PPO or full-time conversion",
+            group="conversion",
+            keys=(CONVERSION_KEY,),
+            hint=f"{item.count} of {n} ({share})",
+            statement=f"{item.count} of {n} postings ({share}) mention a pre-placement offer "
+            "(PPO) or conversion to a full-time job.",
+            figures=((share, str(item.count)),),
+        )
+    ]
+
+
 def required_facts(facts: FactSheet, metrics: MarketMetrics) -> tuple[Requirement, ...]:
-    """What this run's insights must state, in brief order: demand, pay, skills."""
+    """What this run's insights must state, in brief order: demand, pay, skills, and the PPO
+    count on an intern search."""
     found: list[Requirement] = []
-    for build in (_volume, _recency, _employers, _pay, _skills):
+    for build in (_volume, _recency, _employers, _pay, _skills, _conversion):
         found += build(facts, metrics)
     return tuple(found)
 

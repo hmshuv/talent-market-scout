@@ -22,6 +22,7 @@ dependencies = [
 [project.scripts]
 scout = "scout.cli:main"
 scout-budget = "scout.budget_cli:main"
+scout-eval-intake = "scout.eval_intake:main"
 
 [project.optional-dependencies]
 # Streamlit pulls in pandas/pyarrow; kept optional so the CLI and CI stay lean.
@@ -72,6 +73,12 @@ strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "src"
 files = ["src", "app"]
+
+[[tool.mypy.overrides]]
+# PyYAML comes with langchain-core (which requires it); its stubs are not installed. The one
+# use, loading tests/robustness/requests.yaml, validates the result with pydantic.
+module = ["yaml"]
+ignore_missing_imports = true
 
 [tool.pydantic-mypy]
 init_forbid_extra = true

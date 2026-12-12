@@ -89,8 +89,16 @@ def _lines(title: str, items: Sequence[str]) -> str:
     return f"{title}\n{body}"
 
 
+def _request_line(request: HiringRequest, place: str) -> str:
+    """The request as searched: role, level, place (with its scope) and stated wishes."""
+    level = f"; level: {request.seniority}" if request.seniority != "any" else ""
+    wishes = f"; preferences: {', '.join(request.preferences)}" if request.preferences else ""
+    return f'REQUEST: "{request.raw_text}" (role: {request.role}{level}; place: {place}{wishes})'
+
+
 def build_write_brief_messages(
     request: HiringRequest,
+    place: str,
     clarifications: Sequence[QA],
     rules: DraftRules,
     outlook: Sequence[str],
@@ -105,7 +113,7 @@ def build_write_brief_messages(
     ]
     tips = [f"- {tip.key}: {tip.text}" for tip in rules.tips.values()]
     sections = [
-        f'REQUEST: "{request.raw_text}" (role: {request.role}; location: {request.location})',
+        _request_line(request, place),
         _lines("CLARIFICATIONS", [f"- Q: {qa.question} A: {qa.answer}" for qa in clarifications]),
         _lines("METRICS (metric_key [group]: value [confidence])", metrics),
         _lines(

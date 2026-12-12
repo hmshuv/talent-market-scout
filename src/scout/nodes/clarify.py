@@ -13,28 +13,31 @@ from langgraph.types import interrupt
 
 from scout.nodes.intake import MAX_CLARIFY_ROUNDS
 from scout.progress import report
-from scout.schemas import QA
+from scout.schemas import QA, ClarifyQuestion
 from scout.state import ScoutState
 
 NO_ANSWER = "(no answer)"
 
 
-def pair_answers(questions: list[str], raw: object) -> list[QA]:
-    """Pair questions with answers.
+def pair_answers(questions: list[ClarifyQuestion], raw: object) -> list[QA]:
+    """Pair questions with answers, keeping each question's topic.
 
     A list is one answer per question (missing ones become NO_ANSWER). A single string is one
-    free-text reply; with several questions it is kept as one pair so nothing is misattributed.
+    free-text reply; with several questions it is kept as one pair so nothing is misattributed
+    (its topic is kept only if every question shares it).
     """
     if isinstance(raw, list | tuple):
         answers = [str(answer).strip() for answer in raw]
         answers = (answers + [""] * len(questions))[: len(questions)]
         return [
-            QA(question=q, answer=a or NO_ANSWER) for q, a in zip(questions, answers, strict=True)
+            QA(question=q.text, answer=a or NO_ANSWER, about=q.about)
+            for q, a in zip(questions, answers, strict=True)
         ]
     answer = str(raw or "").strip() or NO_ANSWER
-    if len(questions) == 1:
-        return [QA(question=questions[0], answer=answer)]
-    return [QA(question=" / ".join(questions), answer=answer)]
+    topics = {q.about for q in questions}
+    about = topics.pop() if len(topics) == 1 else None
+    text = " / ".join(q.text for q in questions)
+    return [QA(question=text, answer=answer, about=about)]
 
 
 def clarify(state: ScoutState) -> dict[str, Any]:
@@ -44,7 +47,7 @@ def clarify(state: ScoutState) -> dict[str, Any]:
     raw = interrupt(
         {
             "kind": "clarify",
-            "questions": questions,
+            "questions": [question.text for question in questions],
             "round": rounds,
             "max_rounds": MAX_CLARIFY_ROUNDS,
         }

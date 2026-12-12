@@ -100,6 +100,22 @@ def test_stepper_follows_pauses_nodes_and_the_brief() -> None:
     assert view.current_step({}, None, None) == 0
 
 
+def test_a_stopped_run_shows_its_steps_done_then_skipped() -> None:
+    asked = {"stop_notice": object(), "clarifications": ["qa"]}
+    assert view.step_states(asked, None, "stop") == [
+        "done", "done", "skipped", "skipped", "skipped", "skipped",
+    ]  # fmt: skip
+    searched = {"stop_notice": object(), "plan": object(), "sources_answered": []}
+    assert view.step_states(searched, None, "stop")[:4] == ["done", "skipped", "done", "done"]
+
+
+def test_a_running_step_is_current_and_later_ones_to_do() -> None:
+    assert view.step_states({}, None, "fetch") == [
+        "done", "done", "done", "current", "todo", "todo",
+    ]  # fmt: skip
+    assert set(view.step_states({"brief": object()}, None, "render")) == {"done"}
+
+
 def test_plan_changes_keep_only_edited_fields() -> None:
     plan = SearchPlan.model_validate(PLAN | {"location": "Bangalore"})
     unchanged = {

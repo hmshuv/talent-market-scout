@@ -36,6 +36,7 @@ from scout.nodes.plan import plan
 from scout.nodes.render import render
 from scout.nodes.stop import stop
 from scout.nodes.write_brief import write_brief
+from scout.prompts.analyse_batch import INTERN_LEVEL
 from scout.state import ScoutState
 
 AfterIntake = Literal["clarify", "plan", "stop"]
@@ -55,7 +56,10 @@ def fan_out(state: ScoutState, batch_size: int) -> list[Send]:
     if not postings:
         return []
     batches = [postings[i : i + batch_size] for i in range(0, len(postings), batch_size)]
-    role = state["request"].role or state["plan"].title_variants[0]
+    request = state["request"]
+    role = request.role or state["plan"].title_variants[0]
+    if request.seniority == "intern":
+        role = f"{role} ({INTERN_LEVEL})"
     return [
         Send(
             "analyse_batch",
@@ -64,7 +68,7 @@ def fan_out(state: ScoutState, batch_size: int) -> list[Send]:
                 batch_number=number,
                 batch_count=len(batches),
                 role=role,
-                location=state["plan"].location,
+                location=state["plan"].place,
             ),
         )
         for number, batch in enumerate(batches, start=1)

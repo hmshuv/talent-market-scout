@@ -1,8 +1,14 @@
 """intake node: parse the raw request into a HiringRequest and judge whether it is clear.
 
-Why: searching on an ambiguous role or location wastes API quota and yields a misleading brief.
-The LLM parses and writes questions; code keeps the user's raw text, sets currency from the
-country, asks its own question when a required field is missing, and enforces the round cap.
+Why: searching on an ambiguous role or place wastes API quota and yields a misleading brief.
+The LLM parses and writes questions; code owns what decides the search:
+  - a city is never required: a role and a country are enough (country-wide search), so
+    location questions are dropped once a country is known;
+  - a vague place answer ('anywhere', "doesn't matter") means country-wide, never another
+    question; with no country at all it means DEFAULT_COUNTRY, recorded as an assumption;
+  - intern words (intern, fresher, trainee, 0-1 years) set the level, PPO words leave the
+    role and become a preference (analysis/hiring_terms.py);
+  - the user's raw text, the currency and the round cap.
 """
 
 from __future__ import annotations
@@ -10,10 +16,25 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from scout.analysis.hiring_terms import (
+    PPO_PREFERENCE,
+    is_vague_place,
+    mentions_conversion,
+    names_intern_level,
+    without_conversion_terms,
+)
 from scout.llm import StructuredCallError, structured_call
 from scout.progress import report
 from scout.prompts.intake import build_intake_messages
-from scout.schemas import ClarityAssessment, HiringRequest
+from scout.schemas import (
+    COUNTRY_SEARCH_NAMES,
+    MAX_CLARIFY_QUESTIONS,
+    QA,
+    ClarifyQuestion,
+    ClarityAssessment,
+    Country,
+    HiringRequest,
+)
 from scout.state import ScoutState
 
 logger = logging.getLogger(__name__)
@@ -25,54 +46,138 @@ and a vague user must not be able to loop forever."""
 CURRENCY_BY_COUNTRY = {"in": "INR", "us": "USD", "gb": "GBP"}
 """Job boards report pay in the country's currency, so currency follows country, not the LLM."""
 
-ROLE_QUESTION = "Which job title should we research (for example Data Analyst)?"
-LOCATION_QUESTION = "Which city should we search? We cover India, the US and the UK."
+DEFAULT_COUNTRY: Country = "in"
+"""Used only when a place answer is vague and nothing names a country. India: the market the
+product serves first. Safe because the plan shows it for approval before any call is spent."""
+
+COUNTRY_ALIASES: dict[Country, tuple[str, ...]] = {
+    "in": ("india", "bharat"),
+    "us": ("us", "usa", "united states", "united states of america", "america"),
+    "gb": ("uk", "united kingdom", "great britain", "britain", "england"),
+}
+"""Location strings that name a whole country, so 'India' is read as country-wide."""
+
+ROLE_QUESTION = ClarifyQuestion(
+    about="role", text="Which job title should we research (for example Data Analyst)?"
+)
+LOCATION_QUESTION = ClarifyQuestion(
+    about="location",
+    text="Which country should we search: India, the US or the UK? Add a city or state "
+    "to narrow it.",
+)
 
 
 def is_searchable(request: HiringRequest) -> bool:
-    """Role, location and a supported country are the minimum to query the job sources."""
-    return bool(request.role and request.location and request.country_code)
+    """A role and a supported country are the minimum: a city or state only narrows it.
+    (finalise sets location to the country's name for a country-wide search.)"""
+    return bool(request.role and request.country_code and request.location)
 
 
-def _finalise(parsed: HiringRequest, raw_text: str) -> HiringRequest:
-    currency = CURRENCY_BY_COUNTRY.get(parsed.country_code or "")
-    return parsed.model_copy(update={"raw_text": raw_text, "currency": currency})
+def _vague_place_answer(clarifications: list[QA]) -> str | None:
+    """The latest answer to a location question, if it names no place ('anywhere')."""
+    latest = next((qa for qa in reversed(clarifications) if qa.about == "location"), None)
+    return latest.answer if latest is not None and is_vague_place(latest.answer) else None
 
 
-def _questions(assessment: ClarityAssessment, request: HiringRequest) -> list[str]:
-    """The LLM's questions; or code's own when the LLM calls the request clear but a
-    required field is missing (the verdict is checked, not trusted)."""
-    if not assessment.is_clear:
-        return assessment.questions
-    missing = []
-    if not request.role:
-        missing.append(ROLE_QUESTION)
-    if not (request.location and request.country_code):
-        missing.append(LOCATION_QUESTION)
-    return missing
+def _names_country(location: str | None, country: Country) -> bool:
+    return (location or "").strip().casefold() in COUNTRY_ALIASES[country]
+
+
+def _place(parsed: HiringRequest, vague: str | None) -> tuple[dict[str, Any], list[str]]:
+    """Scope, location and country as a search needs them, and any assumption made.
+
+    A named city or state keeps its scope; anything else with a known country (the
+    country's name, 'remote', a vague answer, no place at all) is a country-wide search.
+    """
+    scope, work_mode, country = parsed.location_scope, parsed.work_mode, parsed.country_code
+    if scope == "remote":
+        scope, work_mode = "country", "remote"
+    assumptions: list[str] = []
+    if country is None and vague is not None:
+        country = DEFAULT_COUNTRY
+        assumptions.append(
+            f"No country was named ('{vague}'), so all of {COUNTRY_SEARCH_NAMES[country]} "
+            "was searched."
+        )
+    if country is None:
+        return {"location_scope": scope, "work_mode": work_mode}, assumptions
+    narrow = bool(parsed.location) and scope != "country"
+    narrow = narrow and not _names_country(parsed.location, country)
+    if not narrow and vague is not None and not assumptions:
+        name = COUNTRY_SEARCH_NAMES[country]
+        assumptions.append(f"'{vague}' was read as anywhere in {name}: a country-wide search.")
+    kept_scope = scope if scope in ("city", "region") else "city"
+    fields = {
+        "location_scope": kept_scope if narrow else "country",
+        "location": parsed.location if narrow else COUNTRY_SEARCH_NAMES[country],
+        "country_code": country,
+        "work_mode": work_mode,
+    }
+    return fields, assumptions
+
+
+def _hiring_terms(parsed: HiringRequest, said: str) -> dict[str, Any]:
+    """Level and preferences from the user's own words, which the parse may have missed."""
+    fields: dict[str, Any] = {}
+    if names_intern_level(said):
+        fields["seniority"] = "intern"
+    if parsed.role and mentions_conversion(parsed.role):
+        fields["role"] = without_conversion_terms(parsed.role) or None
+    if mentions_conversion(said) and PPO_PREFERENCE not in parsed.preferences:
+        fields["preferences"] = [*parsed.preferences, PPO_PREFERENCE]
+    return fields
+
+
+def finalise(
+    parsed: HiringRequest, raw_text: str, clarifications: list[QA]
+) -> tuple[HiringRequest, list[str]]:
+    """The parse with code-owned fields applied, and the assumptions that made it searchable."""
+    said = " ".join([raw_text, *(qa.answer for qa in clarifications)])
+    place, assumptions = _place(parsed, _vague_place_answer(clarifications))
+    request = parsed.model_copy(
+        update={**place, **_hiring_terms(parsed, said), "raw_text": raw_text}
+    )
+    currency = CURRENCY_BY_COUNTRY.get(request.country_code or "")
+    return request.model_copy(update={"currency": currency}), assumptions
+
+
+def questions_to_ask(
+    assessment: ClarityAssessment, request: HiringRequest
+) -> list[ClarifyQuestion]:
+    """The LLM's questions minus location ones once a country is known, plus code's own for
+    a required field nobody asked about (the verdict is checked, not trusted)."""
+    asked = [] if assessment.is_clear else assessment.questions
+    kept = [q for q in asked if not (q.about == "location" and request.country_code)]
+    topics = {q.about for q in kept}
+    if not request.role and "role" not in topics:
+        kept.append(ROLE_QUESTION)
+    if not request.country_code and "location" not in topics:
+        kept.append(LOCATION_QUESTION)
+    return kept[:MAX_CLARIFY_QUESTIONS]
 
 
 def _out_of_rounds_warning(request: HiringRequest, ambiguities: list[str]) -> str:
+    rounds = f"{MAX_CLARIFY_ROUNDS} clarification rounds"
     if is_searchable(request):
         detail = "; ".join(ambiguities) or "the answers did not settle every question"
         return (
-            f"Proceeding after {MAX_CLARIFY_ROUNDS} clarification rounds with the best reading "
-            f"of the request ({request.role}, {request.location}). Still unclear: {detail}."
+            f"Proceeding after {rounds} with the best reading of the request "
+            f"({request.role}, {request.location}). Still unclear: {detail}."
         )
     missing = " and ".join(
         name
-        for name, value in (("role", request.role), ("location", request.location))
+        for name, value in (("role", request.role), ("country", request.country_code))
         if not value
     )
-    rounds = f"{MAX_CLARIFY_ROUNDS} clarification rounds"
-    return f"Stopped: no usable {missing or 'country'} after {rounds}."
+    return f"Stopped: no usable {missing} after {rounds}."
 
 
 def intake(state: ScoutState) -> dict[str, Any]:
     """Parse the request (plus any answers) and decide what the user must still be asked."""
     request = state["request"]
     rounds = state.get("clarify_rounds", 0)
-    messages = build_intake_messages(request.raw_text, state.get("clarifications", []))
+    clarifications = state.get("clarifications", [])
+    messages = build_intake_messages(request.raw_text, clarifications)
     report("intake", "Reading the request" if not rounds else "Reading your answers")
     try:
         assessment, model = structured_call(ClarityAssessment, messages, purpose="fast")
@@ -84,14 +189,19 @@ def intake(state: ScoutState) -> dict[str, Any]:
             "tech_notes": [f"Intake model failed: {exc}"],
         }
 
-    parsed = _finalise(assessment.parsed, request.raw_text)
-    questions = _questions(assessment, parsed)
-    update: dict[str, Any] = {"request": parsed, "models_used": [model], "pending_questions": []}
+    parsed, assumptions = finalise(assessment.parsed, request.raw_text, clarifications)
+    questions = questions_to_ask(assessment, parsed)
+    update: dict[str, Any] = {
+        "request": parsed,
+        "models_used": [model],
+        "pending_questions": [],
+        "assumptions": assumptions,
+    }
     if questions and rounds < MAX_CLARIFY_ROUNDS:
         update["pending_questions"] = questions
         report("intake", f"Need {len(questions)} answer(s) before searching")
     elif questions:
         update["warnings"] = [_out_of_rounds_warning(parsed, assessment.ambiguities)]
     else:
-        report("intake", f"Request understood: {parsed.role} in {parsed.location}")
+        report("intake", f"Request understood: {parsed.role}, {parsed.location}")
     return update

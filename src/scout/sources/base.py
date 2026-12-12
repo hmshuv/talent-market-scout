@@ -9,14 +9,14 @@ The fetch node only sees this interface, so adding a source changes no node.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Protocol
 
 from pydantic import BaseModel, Field
 
 from scout.config import SourceName
-from scout.schemas import Posting
+from scout.schemas import Country, Posting, SearchScope
 
-Country = Literal["in", "us", "gb"]
+__all__ = ["Country", "JobSource", "SearchQuery", "SourceError", "SourceResult"]
 
 
 class SourceError(Exception):
@@ -37,6 +37,10 @@ class SearchQuery:
     max_days_old: int
     target_postings: int
     run_id: str
+    scope: SearchScope = "city"
+    """country: search the whole country (Adzuna gets no 'where'; JSearch '<title> in India')."""
+    remote: bool = False
+    """Remote jobs only: JSearch's work_from_home filter and 'remote' in Adzuna's keywords."""
 
 
 class SourceResult(BaseModel):

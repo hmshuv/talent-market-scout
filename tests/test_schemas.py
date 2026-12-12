@@ -39,11 +39,18 @@ from scout.schemas import (
 
 
 def make_clarity(**overrides: Any) -> ClarityAssessment:
+    """Questions may be given as plain text: each becomes a location question."""
     data: dict[str, Any] = {
         "is_clear": True,
         "parsed": HiringRequest(raw_text="Data Analyst, Bangalore"),
     }
+    questions = overrides.pop("questions", [])
+    data["questions"] = [{"about": "location", "text": q} for q in questions]
     return ClarityAssessment(**(data | overrides))
+
+
+def texts(result: ClarityAssessment) -> list[str]:
+    return [q.text for q in result.questions]
 
 
 def make_plan(**overrides: Any) -> SearchPlan:
@@ -138,12 +145,12 @@ def test_unclear_request_without_questions_is_rejected() -> None:
 
 def test_unclear_request_keeps_its_questions() -> None:
     result = make_clarity(is_clear=False, questions=["Which city?"])
-    assert result.questions == ["Which city?"]
+    assert texts(result) == ["Which city?"]
 
 
 def test_clear_request_drops_stray_questions() -> None:
     result = make_clarity(is_clear=True, questions=["Which city?"])
-    assert result.questions == []
+    assert texts(result) == []
 
 
 def test_unclear_request_with_only_blank_questions_is_rejected() -> None:
@@ -154,20 +161,29 @@ def test_unclear_request_with_only_blank_questions_is_rejected() -> None:
 
 def test_blank_questions_are_dropped_and_text_stripped() -> None:
     result = make_clarity(is_clear=False, questions=["  Which city? ", "", "Which level?"])
-    assert result.questions == ["Which city?", "Which level?"]
+    assert texts(result) == ["Which city?", "Which level?"]
 
 
 def test_extra_questions_are_trimmed_to_the_first_three() -> None:
     """Over-generation is repaired, not rejected: a retry would cost an LLM call."""
     result = make_clarity(is_clear=False, questions=["a?", "b?", "c?", "d?", "e?"])
-    assert result.questions == ["a?", "b?", "c?"]
+    assert texts(result) == ["a?", "b?", "c?"]
     assert len(result.questions) == MAX_CLARIFY_QUESTIONS
 
 
 def test_clear_request_with_many_questions_is_repaired_not_rejected() -> None:
     """Tricky case: the LLM says 'clear' but still lists 4 questions. The verdict wins."""
     result = make_clarity(is_clear=True, questions=["a?", "b?", "c?", "d?"])
-    assert result.questions == []
+    assert texts(result) == []
+
+
+def test_question_topics_survive_repair() -> None:
+    result = ClarityAssessment(
+        is_clear=False,
+        questions=[{"about": "role", "text": " Which kind? "}],
+        parsed=HiringRequest(raw_text="engineer"),
+    )
+    assert [(q.about, q.text) for q in result.questions] == [("role", "Which kind?")]
 
 
 def test_questions_have_no_length_limit_in_llm_schema() -> None:

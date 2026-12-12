@@ -13,6 +13,7 @@ import math
 
 from scout.schemas import (
     Confidence,
+    Counted,
     DemandMetrics,
     Direction,
     MetricConfidence,
@@ -91,15 +92,17 @@ def pay_confidence(pay: PayMetrics) -> MetricConfidence:
     return MetricConfidence(level=level, reason=reason)
 
 
-def skills_confidence(skills: SkillMetrics) -> MetricConfidence:
+def skills_confidence(skills: SkillMetrics, skill: Counted | None = None) -> MetricConfidence:
     """Sample = postings that list any skill, the base of every skill share. The level is
     capped by the top skill's own count (a share resting on under 10 postings is Low), and
-    High also needs a top skill in >= 30% of the postings that list skills."""
+    High also needs a top skill in >= 30% of the postings that list skills. Given ``skill``,
+    the same rule rates that one skill's share and names it in the reason."""
     n = skills.with_skills_count
-    top = skills.top_skills[0] if skills.top_skills else None
+    top = skill or (skills.top_skills[0] if skills.top_skills else None)
     top_count = top.count if top is not None else 0
     level = level_for(min(n, top_count))
-    reason = f"{n} postings list skills, top skill in {top_count} of {n}"
+    named = f"{top.label} in" if skill is not None and top is not None else "top skill in"
+    reason = f"{n} postings list skills, {named} {top_count} of {n}"
     if level == "High" and top is not None and top.share < MIN_TOP_SKILL_SHARE:
         level, reason = "Medium", f"{reason} (no dominant skill)"
     if skills.basis == "full_text":

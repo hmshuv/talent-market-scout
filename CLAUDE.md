@@ -89,6 +89,8 @@ src/scout/
   analysis/
     salary.py        # normalisation to annual + one currency, median, p25/p75, disclosure rate
     skills.py        # alias map + rapidfuzz canonicalisation, count once per posting
+    hiring_terms.py  # intern words, PPO phrases, vague place answers (whole-word, by code)
+    conversion.py    # intern searches: postings mentioning a PPO / full-time conversion
     scoring.py       # confidence thresholds, hiring-outlook score
   prompts/           # prompt strings, one module per LLM call
   graph.py           # build_graph(checkpointer, store) -> compiled graph
@@ -98,6 +100,7 @@ src/scout/
     saved.py         #   RunRecord from a run folder or from state
     modes.py         #   replay/live switch, refused unless ALLOW_LIVE_MODE=true
   cli.py             # terminal runner that handles interrupts
+  eval_intake.py     # scout-eval-intake: intake only, live, on tests/robustness/requests.yaml
 app/streamlit_app.py # web UI: layout only; every figure comes from scout.ui.view or brief/markdown
 tests/               # pytest; every source is ALWAYS mocked or replayed in tests
   fixtures/          # small SYNTHETIC fixtures (committed): tests and default replay
@@ -217,6 +220,27 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
   note pointing to the tip.
 - API totals: Adzuna's count is an Insight with source="api_count", market_total and the query
   cited; posting_count/evidence_ids are the analysed sample ("211 ads listed on Adzuna; 50 analysed").
+
+## Location scope and Indian hiring terms (nodes/intake.py, analysis/hiring_terms.py)
+- A request is searchable with a role and a country (`country_code`); a city is optional.
+  `location_scope` is city | region | country (intake also reads "remote", which becomes
+  country + work_mode remote). Location questions are dropped by code once a country is known.
+- A vague place answer ("anywhere", "doesn't matter") is never another question: the whole
+  country already named, or India (DEFAULT_COUNTRY) if none, with the assumption in run notes.
+- Scope and remote are pinned by code into every search: country scope sends Adzuna no
+  `where` and JSearch "<title> in <country>"; remote adds JSearch `work_from_home=true` and
+  "remote" to Adzuna's `what`. Broaden skips "widen to the whole country" for a country search.
+- Intern, internship, fresher, trainee, "0-1 years" -> seniority intern (by code, from the
+  user's words and from posting titles). Intern searches: variants end in "intern", the
+  relevance prefilter counts any intern-level title, and pay uses a stipend floor (INR
+  12,000/yr) instead of the INR 1 lakh full-time floor.
+- PPO / pre-placement offer is a preference, never a search word. Intern runs compute
+  `conversion`: postings mentioning a PPO or full-time conversion (whole-word, over full text
+  when >= 20 postings have it), a required fact with evidence ids.
+- An Adzuna total below the relevant postings found is not used as the market size: it
+  measures Adzuna's keyword match (0 for "ai engineer intern remote" with 30 postings found).
+- Robustness: tests/robustness/requests.yaml (24 messy requests with expected parse, questions
+  and route) is replayed mocked in tests/test_robustness.py and live by `scout-eval-intake`.
 
 ## Hiring outlook (analysis/scoring.py; calibrated on tests/test_outlook_scenarios.py)
 Difficulty score in [0, 1], weighted mean over signals with enough data (weights renormalised):

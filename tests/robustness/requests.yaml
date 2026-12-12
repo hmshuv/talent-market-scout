@@ -1,0 +1,265 @@
+# Messy hiring requests and the parse each should get.
+#
+# Used twice:
+#   - tests/test_robustness.py replays each case with a mocked model, to check the routing
+#     and every field code owns (scope, country, intern level, PPO, vague answers);
+#   - `uv run scout-eval-intake` runs the intake step live on each case (fast model only,
+#     no job-API calls) and prints what the real model did against these expectations.
+#
+# Fields
+#   request:   what the user typed.
+#   answers:   one reply per clarification round, in order (optional).
+#   asks:      the topics of the first round's questions (role, location); [] = none.
+#   route:     where intake sends the run after the last answer: plan, clarify or stop.
+#   expect:    the parse after the last answer. Only the fields listed are checked.
+#              role and location may list alternatives; preferences lists words that must
+#              each appear in some preference; country_code null means not yet known.
+#   code_sets: fields the mocked model leaves out, so code must fill them from the user's
+#              own words (intern level, PPO, a vague answer's country).
+#   why:       what the case tests.
+
+- request: "AI Engineer remote intern + PPO"
+  answers: ["India"]
+  asks: [location]
+  route: plan
+  expect:
+    role: AI Engineer
+    location: India
+    location_scope: country
+    country_code: in
+    seniority: intern
+    work_mode: remote
+    preferences: [PPO]
+  code_sets: [seniority, preferences]
+  why: "The reported bug: a country answer must plan a country-wide search, never ask for a city."
+
+- request: "AI Engineer intern"
+  answers: ["anywhere"]
+  asks: [location]
+  route: plan
+  expect:
+    role: AI Engineer
+    location: India
+    location_scope: country
+    country_code: in
+    seniority: intern
+  code_sets: [country_code, location, location_scope]
+  why: "A vague place answer with no country defaults to India with an assumption, never another question."
+
+- request: "remote content writer"
+  answers: ["doesn't matter"]
+  asks: [location]
+  route: plan
+  expect:
+    role: Content Writer
+    location_scope: country
+    country_code: in
+    work_mode: remote
+  code_sets: [country_code, location, location_scope]
+  why: "Remote with no country: one question, then the default country."
+
+- request: "Bengaluru data scientist"
+  asks: []
+  route: plan
+  expect:
+    role: Data Scientist
+    location: [Bengaluru, Bangalore]
+    location_scope: city
+    country_code: in
+  why: "City first, role second; the city's own spelling."
+
+- request: "SDE-2 Hyderabad"
+  asks: []
+  route: plan
+  expect:
+    role: [Software Development Engineer, Software Development Engineer II, Software Engineer, Software Development Engineer 2]
+    location: Hyderabad
+    location_scope: city
+    country_code: in
+    seniority: mid
+  why: "Indian level shorthand in the title: SDE-1/2/3 is junior/mid/senior."
+
+- request: "fresher java developer pune"
+  asks: []
+  route: plan
+  expect:
+    role: Java Developer
+    location: Pune
+    location_scope: city
+    country_code: in
+    seniority: intern
+  code_sets: [seniority]
+  why: "'fresher' is intern-level."
+
+- request: "ML engineer, US, remote"
+  asks: []
+  route: plan
+  expect:
+    role: [Machine Learning Engineer, ML Engineer]
+    location: US
+    location_scope: country
+    country_code: us
+    work_mode: remote
+  why: "A country and remote, no city."
+
+- request: "nurse, Texas"
+  asks: []
+  route: plan
+  expect:
+    role: Nurse
+    location: Texas
+    location_scope: region
+    country_code: us
+  why: "A state is a valid region scope."
+
+- request: "Engineer, Texas"
+  asks: [role]
+  route: clarify
+  expect:
+    location: Texas
+    location_scope: region
+    country_code: us
+  why: "Texas is clear; only the bare job family is asked about."
+
+- request: "product manager in NYC 150k"
+  asks: []
+  route: plan
+  expect:
+    role: Product Manager
+    location: [New York, New York City, NYC]
+    location_scope: city
+    country_code: us
+  why: "A city nickname and a pay figure that is not part of the role."
+
+- request: "data analist banglore"
+  asks: []
+  route: plan
+  expect:
+    role: Data Analyst
+    location: [Bangalore, Bengaluru]
+    location_scope: city
+    country_code: in
+  why: "Typos in both the role and the city."
+
+- request: "Senior Backend Engineer, London"
+  asks: []
+  route: plan
+  expect:
+    role: Backend Engineer
+    location: London
+    location_scope: city
+    country_code: gb
+    seniority: senior
+  why: "The level leaves the role."
+
+- request: "marketing"
+  asks: [role, location]
+  route: clarify
+  expect:
+    country_code: null
+  why: "A department and no place: both are asked."
+
+- request: "jobs in Mumbai"
+  asks: [role]
+  route: clarify
+  expect:
+    location: Mumbai
+    location_scope: city
+    country_code: in
+  why: "A place and no role."
+
+- request: "devops"
+  asks: [location]
+  route: clarify
+  expect:
+    role: [DevOps Engineer, Devops Engineer]
+    country_code: null
+  why: "A clear role with no place: only the country is asked."
+
+- request: "React dev WFH India"
+  asks: []
+  route: plan
+  expect:
+    role: React Developer
+    location: India
+    location_scope: country
+    country_code: in
+    work_mode: remote
+  why: "WFH is remote; India is a country-wide search."
+
+- request: "accountant Cambridge"
+  asks: [location]
+  route: clarify
+  expect:
+    role: Accountant
+    country_code: null
+  why: "Cambridge is in the UK and the US: ask, never guess."
+
+- request: "Data Engineer 8-12 LPA Chennai"
+  asks: []
+  route: plan
+  expect:
+    role: Data Engineer
+    location: Chennai
+    location_scope: city
+    country_code: in
+  why: "A pay budget in LPA is not part of the role."
+
+- request: "Python developer, Karnataka"
+  asks: []
+  route: plan
+  expect:
+    role: Python Developer
+    location: Karnataka
+    location_scope: region
+    country_code: in
+  why: "An Indian state is a region scope."
+
+- request: "UX designer anywhere in the UK"
+  asks: []
+  route: plan
+  expect:
+    role: UX Designer
+    location: UK
+    location_scope: country
+    country_code: gb
+    work_mode: any
+  why: "'Anywhere in' a country is country-wide, and says nothing about remote work."
+
+- request: "data scientist Berlin"
+  asks: [location]
+  route: clarify
+  expect:
+    role: Data Scientist
+    country_code: null
+  why: "A place outside the three countries cannot be searched."
+
+- request: "Analyst, Cambridge"
+  asks: [role, location]
+  route: clarify
+  expect:
+    country_code: null
+  why: "Both the job family and the city are ambiguous."
+
+- request: "graduate trainee chartered accountant Mumbai"
+  asks: []
+  route: plan
+  expect:
+    role: Chartered Accountant
+    location: Mumbai
+    location_scope: city
+    country_code: in
+    seniority: intern
+  code_sets: [seniority]
+  why: "'graduate trainee' is intern-level."
+
+- request: "Engineer, Texas"
+  answers: ["Software engineer"]
+  asks: [role]
+  route: plan
+  expect:
+    role: Software Engineer
+    location: Texas
+    location_scope: region
+    country_code: us
+  why: "Once the role is answered, the state stands: no location question."

@@ -220,7 +220,7 @@ def test_prompt_contains_the_fact_sheet_and_tips_and_no_raw_postings() -> None:
     state = fixture_state()
     rules = rules_for(state)
     messages = build_write_brief_messages(
-        state["request"], [], rules, outlook_lines(state["metrics"]), [], []
+        state["request"], "Bangalore", [], rules, outlook_lines(state["metrics"]), [], []
     )
     prompt = str(messages[-1].content)
     for key, fact in rules.facts.items():
@@ -250,7 +250,7 @@ def test_a_list_insight_carries_every_listed_employers_evidence(
 def test_the_prompt_lists_the_required_facts() -> None:
     state = fixture_state()
     rules = rules_for(state)
-    messages = build_write_brief_messages(state["request"], [], rules, [], [], [])
+    messages = build_write_brief_messages(state["request"], "Bangalore", [], rules, [], [], [])
     prompt = str(messages[-1].content)
     assert "REQUIRED (one insight per line, stating every figure and name on it)" in prompt
     assert (

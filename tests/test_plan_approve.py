@@ -45,7 +45,7 @@ def test_pin_dedupes_the_role_and_keeps_the_variant_cap() -> None:
 def test_fallback_plan_searches_only_the_requested_title() -> None:
     plan = fallback_plan(REQUEST)
     assert (plan.title_variants, plan.location, plan.max_days_old) == (
-        ["data  analyst"],
+        ["data analyst"],
         "Bangalore",
         30,
     )

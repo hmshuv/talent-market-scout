@@ -19,7 +19,7 @@ from langchain_core.tools import InjectedToolArg, tool
 from pydantic import BaseModel, Field
 
 from scout.config import SOURCE_LABELS, ConfigError, SourceName, get_source_settings
-from scout.schemas import Posting
+from scout.schemas import Posting, SearchScope
 from scout.sources.adzuna import get_adzuna_source
 from scout.sources.base import Country, JobSource, SearchQuery, SourceResult
 from scout.sources.jsearch import get_jsearch_source
@@ -116,13 +116,15 @@ def search_jobs(
     max_days_old: int = 30,
     target_postings: int = 100,
     run_id: Annotated[str, InjectedToolArg] = PROCESS_RUN_ID,
+    location_scope: Annotated[SearchScope, InjectedToolArg] = "city",
+    remote: Annotated[bool, InjectedToolArg] = False,
 ) -> SearchResult:
     """Search job postings for up to 3 title variants in one location, on every enabled
     source (Adzuna: 50 postings a page; JSearch: 10 a page).
 
     Fetches page 1 per variant and source, then further pages only while under
     target_postings and within each source's call budget. Never raises for API problems:
-    see the result's warnings.
+    see the result's warnings. location_scope and remote come from the approved plan.
     """
     query = SearchQuery(
         title_variants=tuple(title_variants),
@@ -131,5 +133,7 @@ def search_jobs(
         max_days_old=max_days_old,
         target_postings=target_postings,
         run_id=run_id,
+        scope=location_scope,
+        remote=remote,
     )
     return search_all(query)
