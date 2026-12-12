@@ -1,0 +1,33 @@
+# Secrets: real keys live only in .env (see .env.example)
+.env
+
+# Adzuna response cache and any local databases (checkpoints, caches)
+.cache/
+*.sqlite
+*.sqlite3
+
+# The assessment brief must never be committed: any PDF at the root, and any
+# file named like the assessment in any folder.
+/*.pdf
+*assessment*.pdf
+*Assessment*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

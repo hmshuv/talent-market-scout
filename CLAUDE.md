@@ -1,0 +1,128 @@
+# CLAUDE.md — Talent Market Scout Agent
+
+Instructions for any AI coding session in this repo. Read fully before writing code.
+
+## What we are building
+A human-in-the-loop LangGraph agent that turns a hiring request ("Data Analyst, Bangalore")
+into an evidence-backed talent market brief: demand, pay, skills, hiring outlook.
+Data comes from the Adzuna jobs API. Output is a Pydantic `MarketBrief` rendered as JSON + Markdown.
+
+## QUALITY BAR: READ THIS FIRST
+**This is not a normal assignment or a demo project. Treat it as a production-grade product that a
+senior engineering team will clone, run, review line by line and stress-test live.** It competes
+against many other submissions, and the goal is to be the clear best of all of them. "It works" is the
+minimum, not the goal. Every file should look like it was written by a senior engineer who cares about
+the craft.
+
+What "top notch" means here. Every change must meet all of these:
+1. **Correct under failure.** For every external call (Adzuna, LLM), handle timeout, rate limit, empty
+   result and malformed output, and have a test for each. No bare `except:`. No swallowed errors without
+   a warning in state.
+2. **Every number is traceable.** If a figure appears in the brief, a reviewer can find the posting IDs
+   that produced it. No hardcoded, estimated or LLM-generated numbers. Ever.
+3. **Explainable design.** Every node, state field, threshold and prompt has a one-line "why" in a
+   docstring or comment. If a design choice can't be justified in one sentence, it's the wrong choice.
+4. **Clean, idiomatic code.** Full type hints, small single-purpose functions (aim for under 40 lines),
+   no dead code, no TODOs left behind, no copy-pasted blocks, clear names, `ruff` and `ruff format`
+   clean, `mypy` clean on src/.
+5. **Tested.** Every module has tests. Graph tests cover: clear path, clarify then resume, vague
+   answer, broaden capped at 2, API down, more than 200 postings (batching), no salary data. All tests
+   are offline (mocked) and fast. `pytest -q` is green before every commit.
+6. **Prompts are engineered, not improvised.** Each prompt lives in `prompts/`, states its role, inputs,
+   rules and output schema, includes a short example where it helps, and is tested against at least one
+   tricky input.
+7. **The output is client-ready.** The Markdown brief should read like something a CSM could forward to
+   a client: specific, concise, every insight backed by a number and a count, caveats stated honestly.
+8. **Polished developer experience.** A stranger goes from `git clone` to a working run in under 5
+   minutes using only the README. Clear error messages, such as "ADZUNA_APP_ID missing, see
+   .env.example", and never a stack trace for a config problem.
+9. **Honest.** Known limitations are written down, not hidden. Never fake a result to make a test or
+   demo pass.
+
+**Before you say any task is done, self-review it against this list and report what you checked.**
+If something falls short, fix it before handing back. Choose the robust solution over the quick one,
+unless the robust one adds complexity the assignment doesn't reward. A working core beats unfinished
+extras, so finish and polish each piece before starting the next.
+
+## Non-negotiable design rules
+1. **LLM extracts and writes. Python computes.** Every number in the brief (counts, medians,
+   percentiles, shares) is computed in Python from postings. The LLM never invents or does arithmetic
+   on figures; it only extracts per-posting fields and writes prose around numbers we hand it.
+2. **Every insight carries evidence.** `Insight.evidence_ids` lists the Adzuna posting IDs behind it,
+   and `posting_count == len(evidence_ids)`. Validators enforce this.
+3. **Confidence is assigned by code, not the LLM.** See thresholds below.
+4. **Routing decisions live in the graph.** Conditional edge functions are pure, tiny, and read only
+   state. No hidden routing inside nodes.
+5. **Never crash the run.** Tool/API/LLM failures become entries in `state["warnings"]` and the run
+   continues with what it has. The brief's run notes must say what went wrong.
+6. **Structured output only.** Use `llm.with_structured_output(Model)`. Never regex-parse free text.
+7. **No secrets in git.** Keys live in `.env` (gitignored). Keep `.env.example` current.
+8. Do NOT commit the assessment PDF.
+
+## Stack
+Python 3.11+, langgraph, langchain-core, langchain-anthropic / langchain-openai / langchain-google-genai
+(provider chosen via env), pydantic v2, httpx, tenacity, rapidfuzz, numpy, streamlit, pytest, respx (HTTP mocking).
+Dev tooling: ruff (lint and format), mypy, pre-commit, and GitHub Actions CI running ruff, mypy and
+pytest on every push. The green CI badge goes in the README.
+
+## Repo layout
+```
+src/scout/
+  config.py          # env loading, model factory (primary + fallback), constants
+  state.py           # ScoutState TypedDict + reducers  (DONE — do not change field names casually)
+  schemas.py         # all Pydantic models               (DONE)
+  tools/adzuna.py    # @tool search_jobs + raw client (httpx, retries, timeout, sqlite cache)
+  nodes/             # one file per node: intake, clarify, plan, approve_plan, fetch, broaden,
+                     #   analyse_batch, merge, compute_metrics, write_brief, render
+  analysis/
+    salary.py        # normalisation to annual + one currency, median, p25/p75, disclosure rate
+    skills.py        # alias map + rapidfuzz canonicalisation, count once per posting
+    scoring.py       # confidence thresholds, hiring-outlook score
+  prompts/           # prompt strings, one module per LLM call
+  graph.py           # build_graph(checkpointer, store) -> compiled graph
+cli.py               # terminal runner that handles interrupts
+app/streamlit_app.py # web UI (Day 2)
+tests/               # pytest; Adzuna is ALWAYS mocked in tests
+samples/             # two required sample runs (JSON + MD + questions asked)
+docs/WRITEUP.md
+```
+
+## Graph (target)
+```
+START -> intake -> [route_after_intake] -> clarify (interrupt) -> intake   (loop, max 2 rounds)
+                                        -> plan
+plan -> approve_plan (interrupt: approve / edit) -> fetch
+fetch -> [route_after_fetch] -> broaden -> fetch   (max 2 broadens)
+                             -> fan_out (Send per batch of <=50 postings) -> analyse_batch
+analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
+```
+
+## Adzuna facts we rely on
+- Endpoint: `GET https://api.adzuna.com/v1/api/jobs/{country}/search/{page}`
+  params: app_id, app_key, what, where, results_per_page (max 50), max_days_old, sort_by, content-type=application/json
+- Countries we care about: `in` (India, INR), `us` (USD), `gb` (GBP). Map location -> country in intake.
+- Fields: id, title, company.display_name, location.display_name, description (TRUNCATED snippet),
+  created, salary_min, salary_max, salary_is_predicted ("1" = Adzuna estimate), contract_time,
+  contract_type, redirect_url, category.label.
+- **Exclude `salary_is_predicted == "1"` from all pay statistics.** Report disclosure share on real salaries only.
+- Descriptions are truncated, so skill extraction under-counts. This is a known limitation: say so in README.
+- Free quota is small: cache every response in sqlite keyed by full query params (TTL 24h).
+- Handle 429/5xx with exponential backoff (tenacity, max 3 tries), 10s timeout. On final failure,
+  return an empty result + a warning; never raise into the graph.
+
+## Thresholds (justify in README; tune with evidence)
+- Enough postings: >= 30 relevant, deduped postings. Else broaden (max 2 times), then continue + warn.
+- Confidence: High = n >= 30 AND (for pay) IQR/median <= 0.5; Medium = 10..29 or wide spread; Low = < 10.
+- Batch size for analysis: 50 postings per LLM call; fan out with Send when > 50.
+
+## Coding conventions
+- Nodes are plain functions `def node(state: ScoutState) -> dict` returning only changed keys.
+- Type hints everywhere, small functions, docstring on every node explaining WHY it exists.
+- Logging via `logging`, not print (except cli.py).
+- Each new module gets a test. Run `pytest -q` before every commit.
+- Conventional, meaningful commit messages: `feat(graph): add clarify interrupt and resume`.
+
+## Working style for the AI assistant
+- Build one node at a time; after each, run it and show me the output.
+- After writing any non-trivial piece, explain it to me in 5 bullet points so I can defend it in a live interview.
+- Ask before adding a dependency not listed above.

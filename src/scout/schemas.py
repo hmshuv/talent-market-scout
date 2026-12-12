@@ -1,0 +1,245 @@
+"""Pydantic models for every structured object in the agent.
+
+Split into three groups:
+  1. Inputs & planning   - what the user asked for and how we search
+  2. Data & extraction    - postings from Adzuna and what the LLM extracts from them
+  3. The market brief     - the final structured output (JSON + Markdown)
+
+Design rule: the LLM fills *Draft* models (prose only). Python fills every number and
+assigns confidence, then assembles the final MarketBrief.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+# ---------------------------------------------------------------------------
+# Shared literals
+# ---------------------------------------------------------------------------
+Confidence = Literal["High", "Medium", "Low"]
+OutlookLabel = Literal["Favourable", "Competitive", "Hard to fill"]
+Dimension = Literal["demand", "compensation", "skills"]
+WorkMode = Literal["remote", "hybrid", "onsite", "any"]
+Seniority = Literal["intern", "junior", "mid", "senior", "lead", "any"]
+PayPeriod = Literal["annual", "monthly", "hourly"]
+
+
+# ---------------------------------------------------------------------------
+# 1. Inputs & planning
+# ---------------------------------------------------------------------------
+class HiringRequest(BaseModel):
+    """The user's request after parsing. Optional fields stay None until known."""
+
+    raw_text: str = Field(description="Exactly what the user typed.")
+    role: str | None = Field(None, description="Normalised job title, e.g. 'Data Analyst'.")
+    location: str | None = Field(None, description="City or region, e.g. 'Bangalore'.")
+    country_code: Literal["in", "us", "gb"] | None = Field(
+        None, description="Adzuna country code inferred from location."
+    )
+    seniority: Seniority = "any"
+    work_mode: WorkMode = "any"
+    currency: str | None = Field(None, description="ISO code, e.g. INR. Defaults from country.")
+
+
+class ClarityAssessment(BaseModel):
+    """LLM verdict on whether the request is specific enough to search."""
+
+    is_clear: bool = Field(description="True only if role AND location are unambiguous.")
+    ambiguities: list[str] = Field(
+        default_factory=list,
+        description="What is unclear, e.g. 'Engineer could be software, civil or mechanical'.",
+    )
+    questions: list[str] = Field(
+        default_factory=list,
+        max_length=3,
+        description="1-3 targeted questions, each answerable in a few words. Empty if is_clear.",
+    )
+    parsed: HiringRequest = Field(description="Best parse of the request so far.")
+
+    @model_validator(mode="after")
+    def questions_iff_unclear(self) -> ClarityAssessment:
+        if not self.is_clear and not self.questions:
+            raise ValueError("Unclear request must come with at least one question.")
+        if self.is_clear:
+            self.questions = []
+        return self
+
+
+class SearchPlan(BaseModel):
+    """How we will query Adzuna. Shown to the user for approval before fetching."""
+
+    title_variants: list[str] = Field(
+        min_length=1,
+        max_length=5,
+        description=(
+            "Search phrases, most specific first, e.g. ['data analyst', 'business analyst']."
+        ),
+    )
+    location: str
+    country_code: Literal["in", "us", "gb"]
+    max_days_old: int = Field(30, ge=1, le=180, description="Only postings newer than this.")
+    target_postings: int = Field(100, ge=10, le=500)
+    rationale: str = Field(description="One sentence on why these variants.")
+
+
+# ---------------------------------------------------------------------------
+# 2. Data & extraction
+# ---------------------------------------------------------------------------
+class Posting(BaseModel):
+    """One job posting, normalised from the raw Adzuna payload."""
+
+    id: str
+    title: str
+    company: str | None = None
+    location: str | None = None
+    description: str = ""
+    created: datetime | None = None
+    salary_min: float | None = None
+    salary_max: float | None = None
+    salary_is_predicted: bool = False
+    contract_time: str | None = None  # full_time / part_time
+    url: str | None = None
+    matched_query: str = Field("", description="Which title variant found it (for run notes).")
+
+
+class PostingExtraction(BaseModel):
+    """What the LLM pulls out of ONE posting. No arithmetic here."""
+
+    posting_id: str
+    is_relevant: bool = Field(description="False if the posting is clearly a different role.")
+    skills: list[str] = Field(
+        default_factory=list, description="Concrete skills/tools named in the text, as written."
+    )
+    pay_period_hint: PayPeriod | None = Field(
+        None, description="If text states pay is hourly/monthly/annual. None if not stated."
+    )
+    seniority: Seniority = "any"
+    work_mode: WorkMode = "any"
+
+
+class BatchExtraction(BaseModel):
+    """LLM output for one batch of postings (structured output target)."""
+
+    items: list[PostingExtraction]
+
+
+# ---------------------------------------------------------------------------
+# 3. The market brief
+# ---------------------------------------------------------------------------
+class Insight(BaseModel):
+    """A single finding. Confidence and counts are set by code, not the LLM."""
+
+    dimension: Dimension
+    statement: str = Field(description="One specific sentence containing the supporting number.")
+    confidence: Confidence
+    confidence_reason: str = Field(
+        description="Why this confidence, e.g. '42 postings, tight IQR'."
+    )
+    posting_count: int = Field(ge=0)
+    evidence_ids: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def count_matches_evidence(self) -> Insight:
+        if self.evidence_ids and self.posting_count != len(self.evidence_ids):
+            raise ValueError("posting_count must equal len(evidence_ids).")
+        return self
+
+
+class SalaryBand(BaseModel):
+    currency: str
+    period: PayPeriod = "annual"
+    p25: float
+    median: float
+    p75: float
+    sample_size: int = Field(ge=0, description="Postings with a real (non-predicted) salary.")
+    disclosure_rate: float = Field(
+        ge=0, le=1, description="Share of analysed postings disclosing pay."
+    )
+
+    @model_validator(mode="after")
+    def ordered(self) -> SalaryBand:
+        if not (self.p25 <= self.median <= self.p75):
+            raise ValueError("Expected p25 <= median <= p75.")
+        return self
+
+
+class Recommendations(BaseModel):
+    suggested_title: str
+    salary_band: SalaryBand | None = Field(
+        None, description="None when too few real salaries; run notes explain why."
+    )
+    lead_skills: list[str] = Field(min_length=1, max_length=8)
+
+
+class HiringOutlook(BaseModel):
+    label: OutlookLabel
+    reason: str = Field(description="One line, citing the signal that drove the label.")
+    score: float = Field(ge=0, le=1, description="Code-computed difficulty score (0 easy, 1 hard).")
+
+
+class QA(BaseModel):
+    question: str
+    answer: str
+
+
+class RunNotes(BaseModel):
+    questions_asked: list[QA] = Field(default_factory=list)
+    plan_edits: list[str] = Field(default_factory=list)
+    postings_fetched: int = 0
+    postings_after_dedupe: int = 0
+    postings_analysed: int = 0
+    broaden_attempts: int = 0
+    queries_run: list[str] = Field(default_factory=list)
+    assumptions: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    models_used: list[str] = Field(default_factory=list)
+
+
+class MarketBrief(BaseModel):
+    """The final deliverable."""
+
+    role: str
+    location: str
+    generated_at: datetime
+    summary: str = Field(description="2-3 sentences on the market for this role and location.")
+    insights: list[Insight] = Field(min_length=1)
+    recommendations: Recommendations
+    hiring_outlook: HiringOutlook
+    run_notes: RunNotes
+
+    @field_validator("summary")
+    @classmethod
+    def two_or_three_sentences(cls, v: str) -> str:
+        n = sum(v.count(p) for p in ".!?")
+        if n < 1 or n > 4:
+            raise ValueError("Summary should be 2-3 sentences.")
+        return v.strip()
+
+
+# ---------------------------------------------------------------------------
+# LLM-facing drafts (prose only; code fills the rest)
+# ---------------------------------------------------------------------------
+class InsightDraft(BaseModel):
+    """LLM writes the sentence and names which computed metric it rests on."""
+
+    dimension: Dimension
+    statement: str
+    metric_key: str = Field(
+        description=(
+            "Key from the provided metrics dict this insight is based on, e.g. 'salary.median'."
+        )
+    )
+
+
+class BriefDraft(BaseModel):
+    """Structured-output target for the write_brief LLM call."""
+
+    summary: str
+    insights: list[InsightDraft] = Field(min_length=3, max_length=8)
+    suggested_title: str
+    lead_skills: list[str] = Field(min_length=3, max_length=8)
+    outlook_reason: str = Field(description="One line explaining the given outlook label.")
+    assumptions: list[str] = Field(default_factory=list)

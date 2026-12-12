@@ -1,0 +1,81 @@
+"""Typed graph state for the Talent Market Scout agent.
+
+Every field is listed with: who writes it, who reads it, and why it exists.
+Fields with a reducer (Annotated[..., reducer]) are *merged* across node updates
+instead of overwritten — needed for parallel Send branches and for accumulating logs.
+"""
+
+from __future__ import annotations
+
+import operator
+from typing import Annotated, Any, TypedDict
+
+from scout.schemas import (
+    QA,
+    BatchExtraction,
+    HiringRequest,
+    MarketBrief,
+    Posting,
+    SearchPlan,
+)
+
+
+def merge_postings(left: dict[str, Posting], right: dict[str, Posting]) -> dict[str, Posting]:
+    """Reducer: union of postings keyed by Adzuna id -> dedupe by construction."""
+    merged = dict(left or {})
+    merged.update(right or {})
+    return merged
+
+
+class ScoutState(TypedDict, total=False):
+    # --- Intake & clarification -------------------------------------------
+    request: HiringRequest
+    """Parsed request. Written by intake (re-parsed after each clarification). Read by plan."""
+
+    pending_questions: list[str]
+    """Questions to show at the next interrupt. Written by intake; read by clarify."""
+
+    clarifications: Annotated[list[QA], operator.add]
+    """Every Q&A pair so far (append-only). Written by clarify; read by intake + run notes."""
+
+    clarify_rounds: int
+    """How many times we paused to ask. Caps the loop at 2 so a vague user can't loop forever."""
+
+    # --- Planning ----------------------------------------------------------
+    plan: SearchPlan
+    """Search plan. Written by plan / broaden / approve_plan (user edits). Read by fetch."""
+
+    plan_edits: Annotated[list[str], operator.add]
+    """User edits to the plan at the approval pause, for run notes."""
+
+    # --- Fetching ----------------------------------------------------------
+    postings: Annotated[dict[str, Posting], merge_postings]
+    """Deduped postings keyed by id. Merged across fetch attempts."""
+
+    raw_fetched_count: int
+    """Total postings returned before dedupe (to report dedupe effect)."""
+
+    queries_run: Annotated[list[str], operator.add]
+    """Human-readable log of every API query executed."""
+
+    broaden_attempts: int
+    """0..2. Read by route_after_fetch to stop the broaden loop."""
+
+    # --- Analysis ----------------------------------------------------------
+    batch_results: Annotated[list[BatchExtraction], operator.add]
+    """One entry per parallel analyse_batch branch (Send). Merged by reducer."""
+
+    metrics: dict[str, Any]
+    """Python-computed numbers (counts, salary percentiles, skill counts, outlook score)
+    with evidence id lists. The ONLY source of numbers for the brief."""
+
+    # --- Output ------------------------------------------------------------
+    brief: MarketBrief | None
+    brief_markdown: str
+
+    # --- Cross-cutting -----------------------------------------------------
+    warnings: Annotated[list[str], operator.add]
+    """Non-fatal problems (API errors, thin data, LLM retries). Surfaced in run notes."""
+
+    models_used: Annotated[list[str], operator.add]
+    """Which model served each LLM call (shows when the fallback kicked in)."""
