@@ -32,6 +32,7 @@ from scout.sources.base import (
     TransientSourceError,
 )
 from scout.sources.guarded import Guard, GuardedClient, PageResult, Parsed, search_postings
+from scout.sources.public import PublicLive, get_public_live
 from scout.sources.store import FixtureStore, ResponseCache
 
 SEARCH_URL = "https://api.openwebninja.com/jsearch/search-v2"
@@ -238,6 +239,7 @@ def guard_for(settings: JSearchSettings) -> Guard:
         ttl_hours=settings.jsearch_cache_ttl_hours,
         secrets=tuple(settings.secrets),
         timeout_s=REQUEST_TIMEOUT_S,
+        reserved=settings.jsearch_reserved_credits,
     )
 
 
@@ -254,8 +256,11 @@ class JSearchClient(GuardedClient[JSearchQuery]):
         fixtures: FixtureStore,
         http: httpx.Client | None = None,
         wait: wait_base | None = None,
+        public: PublicLive | None = None,
     ) -> None:
-        super().__init__(guard_for(settings), cache=cache, fixtures=fixtures, http=http, wait=wait)
+        super().__init__(
+            guard_for(settings), cache=cache, fixtures=fixtures, http=http, wait=wait, public=public
+        )
         self.settings = settings
         self.max_pages_per_variant = settings.jsearch_max_pages_per_run
 
@@ -327,5 +332,6 @@ def get_jsearch_source() -> JSearchSource:
         get_jsearch_settings(),
         cache=ResponseCache(CACHE_PATH, label="JSearch", window="month"),
         fixtures=FixtureStore(FIXTURES_DIR, fallbacks=[SYNTHETIC_FIXTURES_DIR]),
+        public=get_public_live(),
     )
     return JSearchSource(client)

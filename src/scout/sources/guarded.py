@@ -29,11 +29,13 @@ from scout.sources.base import (
     SourceResult,
     TransientSourceError,
 )
+from scout.sources.public import PublicLive
 from scout.sources.store import BudgetExceededError, FixtureError, FixtureStore, ResponseCache
 
 logger = logging.getLogger(__name__)
 
-Served = Literal["live", "cache", "stale-cache", "fixture", "none"]
+Served = Literal["live", "cache", "stale-cache", "fixture", "unrecorded", "none"]
+"""unrecorded: replay mode had no recording of the page, so no API call was made at all."""
 
 MAX_TRIES = 3
 """Per request, for 429/5xx/network errors. Every try is a live call and counts."""
@@ -73,6 +75,8 @@ class Guard:
     timeout_s: float
     """Per HTTP attempt. A timeout spends a call and retries, so it is set from the source's
     measured latency, not a common default."""
+    reserved: int = 0
+    """Budget a visitor's run may never spend (JSEARCH_RESERVED_CREDITS); the owner may."""
 
 
 @dataclass(frozen=True)
@@ -153,10 +157,13 @@ class GuardedClient(ABC, Generic[Q]):
         fixtures: FixtureStore,
         http: httpx.Client | None = None,
         wait: wait_base | None = None,
+        public: PublicLive | None = None,
     ) -> None:
         self.guard = guard
         self.cache = cache
         self.fixtures = fixtures
+        self.public = public
+        """Visitor caps (sources/public.py); None means the owner's limits only."""
         self._http = http or httpx.Client(timeout=guard.timeout_s)
         self._wait = wait or wait_exponential(multiplier=1, max=8)
         _redact_http_logs(guard.secrets)
@@ -200,6 +207,8 @@ class GuardedClient(ABC, Generic[Q]):
         cached = self.cache.get(query.key, max_age_s=self._ttl_s)
         if cached is not None:
             return PageResult(query, "cache", cached.body)
+        if (refused := self._public_blocker(run_id)) is not None:
+            return self._recorded_instead(query, refused)
         try:
             return PageResult(query, "live", self._fetch_live(query, run_id))
         except BudgetExceededError as exc:
@@ -219,7 +228,26 @@ class GuardedClient(ABC, Generic[Q]):
         """Why a live call is not possible now (mode, budget or cap), or None."""
         if self.guard.mode == "replay":
             return f"{self.guard.mode_variable}=replay never calls the API."
-        return self.cache.live_call_blocker(run_id, self.guard.budget, self.guard.per_run_cap)
+        if (refused := self._public_blocker(run_id)) is not None:
+            return refused
+        return self.cache.live_call_blocker(run_id, self.budget, self.per_run_cap)
+
+    def _public_blocker(self, run_id: str) -> str | None:
+        if self.public is None:
+            return None
+        return self.public.blocker(self.guard.source, self.guard.label, run_id)
+
+    @property
+    def budget(self) -> int:
+        """The calls this process may spend: a visitor's runs leave the reserve untouched."""
+        reserved = self.guard.reserved if self.public is not None else 0
+        return max(0, self.guard.budget - reserved)
+
+    @property
+    def per_run_cap(self) -> int:
+        if self.public is None:
+            return self.guard.per_run_cap
+        return min(self.guard.per_run_cap, self.public.max_pages_per_run)
 
     def live_calls_left(self, run_id: str) -> int | None:
         """Live calls this run may still make (the lower of budget and per-run cap).
@@ -229,8 +257,10 @@ class GuardedClient(ABC, Generic[Q]):
         """
         if self.guard.mode == "replay":
             return None
-        budget = self.cache.budget_status(self.guard.budget).remaining
-        per_run = self.guard.per_run_cap - self.cache.run_calls(run_id)
+        if self._public_blocker(run_id) is not None:
+            return 0
+        budget = self.cache.budget_status(self.budget).remaining
+        per_run = self.per_run_cap - self.cache.run_calls(run_id)
         return max(0, min(budget, per_run))
 
     def _from_fixture(self, query: Q) -> PageResult[Q]:
@@ -245,7 +275,15 @@ class GuardedClient(ABC, Generic[Q]):
             f"No replay fixture for {self.guard.label} {query.describe()} ({path}). "
             f"Record it once with {self.guard.mode_variable}=live."
         )
-        return PageResult(query, "none", None, note)
+        return PageResult(query, "unrecorded", None, note)
+
+    def _recorded_instead(self, query: Q, reason: str) -> PageResult[Q]:
+        """A visitor's run without a live permit: the recording if there is one (as replay
+        would serve it), else a cached copy, else nothing; never a call."""
+        recorded = self._from_fixture(query)
+        if recorded.body is not None:
+            return PageResult(query, "fixture", recorded.body, reason)
+        return self._stale_or_nothing(query, reason)
 
     def _stale_or_nothing(self, query: Q, reason: str) -> PageResult[Q]:
         """When a live call is impossible, an expired cached copy beats no data."""
@@ -281,8 +319,8 @@ class GuardedClient(ABC, Generic[Q]):
             run_id=run_id,
             key=query.key,
             query=query.as_record(),
-            budget=self.guard.budget,
-            per_run_cap=self.guard.per_run_cap,
+            budget=self.budget,
+            per_run_cap=self.per_run_cap,
         )
         try:
             response = self._send(query)
@@ -312,10 +350,12 @@ class _Collector:
     warnings: list[str] = field(default_factory=list)
     found: dict[str, int | None] = field(default_factory=dict)
     raw_count: int = 0
+    served: list[Served] = field(default_factory=list)
 
     def add(self, page: PageResult[Any], parsed: Parsed, variant: str) -> None:
         postings = parsed.postings
         self.raw_count += len(postings)
+        self.served.append(page.served)
         if page.body is not None:
             self.found[variant] = (self.found.get(variant) or 0) + len(postings)
         else:
@@ -345,6 +385,7 @@ class _Collector:
             warnings=self.warnings,
             raw_count=self.raw_count,
             live_calls=live_calls,
+            unrecorded=bool(self.served) and set(self.served) == {"unrecorded"},
         )
 
 

@@ -94,6 +94,9 @@ class ScoutState(TypedDict, total=False):
     sources_answered: list[str]
     """Labels of the sources that served at least one page on the latest fetch. Read by
     route_after_fetch: with no postings and no source answering, broadening cannot help."""
+    nothing_recorded: bool
+    """The last fetch was a replay miss for every source: no recording, no API call. The stop
+    notice must then say so, not that the search ran and found nothing."""
 
     duplicates_removed: int
     """Cross-source duplicates dropped so far (sources/dedupe.py), for the source split."""

@@ -84,6 +84,8 @@ src/scout/
     dedupe.py        #   cross-source duplicates by title, company and city
     search.py        #   @tool search_jobs: every enabled source, merged
     budget.py        #   each source's live-call budget, for the CLI and the UI
+    public.py        #   visitor caps on live mode: sqlite permits, pages per run, reserve
+    library.py       #   recorded searches, the plan's recording check, closest recordings
   nodes/             # one file per node: intake, clarify, plan, approve_plan, fetch, broaden,
                      #   analyse_batch, merge, compute_metrics, write_brief, render
   analysis/
@@ -303,6 +305,20 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
   id, pause and state in `session_state`. Pauses render as forms (clarify, approve_plan).
 - Live mode is off unless `ALLOW_LIVE_MODE=true` (default false): a deployed link must not be able
   to spend the job-API budgets. The switch only touches enabled sources.
+- Visitor caps (sources/public.py), enforced in GuardedClient because the mode switch is
+  process-wide: unless OWNER_MODE=true, a live call needs a permit for its run id from
+  `.cache/public_live.sqlite` (PUBLIC_LIVE_MAX_RUNS_PER_DAY=5 per UTC day,
+  PUBLIC_LIVE_PER_IP_PER_HOUR=1), only PUBLIC_LIVE_SOURCES go live (Adzuna may not be listed),
+  pages per run are capped at PUBLIC_LIVE_MAX_PAGES_PER_RUN=3, and JSEARCH_RESERVED_CREDITS=60
+  are never spent. A run without a permit is served recordings, else cache, never a call.
+- Replay library (sources/library.py), read from the recordings' own query records: the
+  sidebar lists every recorded search; approve_plan's payload says which planned titles are
+  recorded and, with none, offers the closest recordings (role, then city, country, level)
+  with the plan edits that replay them exactly. A fetch where every source was a replay miss
+  sets `nothing_recorded`, and the stop notice says the search was not recorded (reason
+  not_recorded), never that it ran. In replay mode, suggestions are recorded searches only.
+- The stepper reads the node history (progress events): steps that ran are done, the running
+  or paused step is current, steps passed over or after a stop are skipped.
 - A run folder holds brief.md, brief.json, metrics.json, evidence.json and transcript.json; the UI
   shows a finished run and a saved one through the same `RunRecord`.
 - No bare strings at module level in the app script: Streamlit's magic writes them on the page.

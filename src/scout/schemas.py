@@ -151,7 +151,7 @@ class ClarityAssessment(BaseModel):
         return self
 
 
-StopReason = Literal["still_unclear", "not_understood", "no_postings"]
+StopReason = Literal["still_unclear", "not_understood", "no_postings", "not_recorded"]
 
 
 class StopNotice(BaseModel):
@@ -163,7 +163,8 @@ class StopNotice(BaseModel):
 
     reason: StopReason = Field(
         description="still_unclear: questions ran out; not_understood: intake failed; "
-        "no_postings: the search ran but no source returned a posting."
+        "no_postings: the search ran but no source returned a posting; not_recorded: replay "
+        "mode had no recording of the search, so no API call was made."
     )
     message: str = Field(description="One-sentence summary of why no search was run.")
     understood: list[str] = Field(default_factory=list, description="e.g. 'Role: Data Analyst'.")
@@ -172,7 +173,10 @@ class StopNotice(BaseModel):
     )
     missing: list[str] = Field(min_length=1, description="What a search still needs.")
     example_requests: list[str] = Field(
-        min_length=2, max_length=2, description="Two requests that would work as typed."
+        min_length=1,
+        max_length=2,
+        description="Requests that would work as typed: two, or in replay mode the recorded "
+        "searches only (one, if only one is recorded).",
     )
 
 

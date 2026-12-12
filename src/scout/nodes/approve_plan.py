@@ -21,6 +21,7 @@ from pydantic import ValidationError
 from scout.nodes.plan import describe_plan
 from scout.progress import report
 from scout.schemas import SearchPlan
+from scout.sources.library import check_plan, closest, library
 from scout.state import ScoutState
 
 EDITABLE_FIELDS = (
@@ -73,11 +74,40 @@ def apply_plan_edits(
     return edited, log, warnings
 
 
+def recordings(plan: SearchPlan, role: str | None) -> dict[str, Any] | None:
+    """In replay mode, which planned titles have recordings; with none, the recorded
+    searches closest to the role, each with the plan edits that replay it exactly.
+
+    Why at the plan step: a plan with no recording can only end with no data, and saying so
+    before the search costs nothing, while after it the user has waited for a dead end.
+    None when a live source will search anyway.
+    """
+    check = check_plan(plan)
+    if check is None:
+        return None
+    alternatives = (
+        closest(role, library(), place=plan.location, country=plan.country_code)
+        if check.nothing_recorded
+        else []
+    )
+    return {
+        "recorded": check.recorded,
+        "missing": check.missing,
+        "nothing_recorded": check.nothing_recorded,
+        "alternatives": [{"text": s.request_text, "edits": s.plan_edits()} for s in alternatives],
+    }
+
+
 def approve_plan(state: ScoutState) -> dict[str, Any]:
     """Pause until the user approves the plan, applying any edits they make."""
     proposed = state["plan"]
     reply = interrupt(
-        {"kind": "approve_plan", "plan": proposed.model_dump(), "editable": list(EDITABLE_FIELDS)}
+        {
+            "kind": "approve_plan",
+            "plan": proposed.model_dump(),
+            "editable": list(EDITABLE_FIELDS),
+            "recordings": recordings(proposed, state["request"].role),
+        }
     )
     edits, warnings = _as_edits(reply)
     approved, log, edit_warnings = apply_plan_edits(proposed, edits)

@@ -11,7 +11,7 @@ import pytest
 
 from scout import config, llm, model_quota
 from scout.nodes import fetch
-from scout.sources import adzuna, jsearch, search
+from scout.sources import adzuna, jsearch, public, search
 from scout.tools import extraction_cache
 from tests.fakes import FakeSearch, InstallModels, InstallSearch, Reply, ScriptedChatModel
 
@@ -25,6 +25,7 @@ _SCRUBBED_ENV = [
         config.JSearchSettings,
         config.SourceSettings,
         config.UiSettings,
+        config.PublicLiveSettings,
     )
     for name in cls.model_fields
 ] + [
@@ -71,6 +72,8 @@ def isolated_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator
             jsearch.get_jsearch_source,
             extraction_cache.get_extraction_cache,
             model_quota.get_quota_ledger,
+            config.get_public_live_settings,
+            public.get_public_live,
         )
         for cached in caches:
             cached.cache_clear()

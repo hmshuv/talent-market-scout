@@ -54,30 +54,26 @@ def current_step(values: Mapping[str, Any], pause: Pause | None, last_node: str 
     return NODE_STEP.get(last_node or "", 0)
 
 
-def _stopped_steps(values: Mapping[str, Any]) -> list[StepState]:
-    """A stopped run: what it got through is done, the rest skipped (not 'to do')."""
-    reached = [
-        True,
-        bool(values.get("clarifications")),
-        "plan" in values,
-        "sources_answered" in values,
-    ]
-    states: list[StepState] = ["done" if hit else "skipped" for hit in reached]
-    return states + ["skipped"] * (len(STEPS) - len(states))
-
-
 def step_states(
-    values: Mapping[str, Any], pause: Pause | None, last_node: str | None
+    values: Mapping[str, Any], pause: Pause | None, nodes: Sequence[str]
 ) -> list[StepState]:
-    """Each stepper step as done, current, to do or skipped."""
+    """Each stepper step from the nodes that actually ran (the run's progress events).
+
+    A step a node ran in is done; the step running or paused is current; a step the run
+    passed without entering (no questions needed) is skipped, as is every step after a stop;
+    the rest are to do. Why history, not the latest state: the state says where a run is,
+    not which steps it went through.
+    """
+    reached = {NODE_STEP[node] for node in nodes if node in NODE_STEP and node != "stop"}
     if "stop_notice" in values:
-        return _stopped_steps(values)
-    current = current_step(values, pause, last_node)
+        return ["done" if i in reached or i == 0 else "skipped" for i in range(len(STEPS))]
     finished = values.get("brief") is not None
+    current = len(STEPS) if finished else current_step(values, pause, nodes[-1] if nodes else None)
     return [
-        "done" if i < current or (i == current and finished)
-        else "current" if i == current
-        else "todo"
+        "current" if i == current
+        else "todo" if i > current
+        else "done" if i in reached
+        else "skipped"
         for i in range(len(STEPS))
     ]  # fmt: skip
 

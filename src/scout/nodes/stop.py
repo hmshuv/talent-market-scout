@@ -14,12 +14,15 @@ from scout.brief.ad_tips import titled
 from scout.nodes.intake import MAX_CLARIFY_ROUNDS
 from scout.progress import report
 from scout.schemas import COUNTRY_SEARCH_NAMES, HiringRequest, StopNotice, StopReason
+from scout.sources.library import closest, library, replay_only
 from scout.state import ScoutState
 
 COUNTRY_NAMES = {"in": "India", "us": "the US", "gb": "the UK"}
 EXAMPLE_ROLES = ("Data Analyst", "Backend Engineer")
 EXAMPLE_PLACES = ("Bangalore", "London")
 """Defaults for example requests: one Indian and one UK city, so users see both work."""
+MAX_EXAMPLES = 2
+"""StopNotice holds two example requests: enough to show the pattern, short to read."""
 EXAMPLE_CITY = {"in": "Bangalore", "us": "New York", "gb": "London"}
 """A city in the understood country, for the narrower of the two example requests."""
 
@@ -86,12 +89,18 @@ NO_POSTINGS = (
 )
 
 
+NOT_RECORDED = (
+    "A recording of this search: replay mode serves recorded searches only and makes no API calls."
+)
+
+
 def _reason(state: ScoutState) -> StopReason:
-    """A run that searched stops only for lack of postings. Before a search, an unclear
-    assessment always carries questions, so an unsearchable request with rounds left can only
-    mean intake itself failed (its error is in the run's warnings)."""
+    """A run that searched stops only for lack of postings: not_recorded when no source had a
+    recording (no call was made, so 'the search ran' would be false). Before a search, an
+    unclear assessment always carries questions, so an unsearchable request with rounds left
+    can only mean intake itself failed (its error is in the run's warnings)."""
     if "plan" in state and "sources_answered" in state:
-        return "no_postings"
+        return "not_recorded" if state.get("nothing_recorded") else "no_postings"
     return (
         "still_unclear"
         if state.get("clarify_rounds", 0) >= MAX_CLARIFY_ROUNDS
@@ -99,9 +108,32 @@ def _reason(state: ScoutState) -> StopReason:
     )
 
 
+def _suggestions(request: HiringRequest) -> list[str]:
+    """Replay mode: only recorded searches, closest role first (anything else would stop
+    again). Live mode, or no recordings at all: the request's own level, mode and country."""
+    if replay_only():
+        recorded = closest(
+            request.role, library(), MAX_EXAMPLES, request.location, request.country_code
+        )
+        if recorded:
+            return [search.request_text for search in recorded]
+    return _examples(request)
+
+
+def _not_recorded_message(suggestions: list[str]) -> str:
+    replayable = (
+        f" Recorded searches you can replay: {'; '.join(suggestions)}." if suggestions else ""
+    )
+    return (
+        "This search hasn't been recorded, and live mode is off, so there is no data to "
+        f"analyse.{replayable}"
+    )
+
+
 def build_stop_notice(state: ScoutState) -> StopNotice:
     request = state["request"]
     reason = _reason(state)
+    suggestions = _suggestions(request)
     messages: dict[StopReason, str] = {
         "still_unclear": f"No search was run: after {MAX_CLARIFY_ROUNDS} rounds of questions "
         "the request is still missing something a job search needs.",
@@ -109,21 +141,24 @@ def build_stop_notice(state: ScoutState) -> StopNotice:
         "notes).",
         "no_postings": "No brief was written: the search ran, but no job source returned a "
         "posting to analyse.",
+        "not_recorded": _not_recorded_message(suggestions),
     }
+    missing = {"no_postings": [NO_POSTINGS], "not_recorded": [NOT_RECORDED]}
     return StopNotice(
         reason=reason,
         message=messages[reason],
         understood=_understood(request),
         answers=state.get("clarifications", []),
-        missing=[NO_POSTINGS] if reason == "no_postings" else _missing(request),
-        example_requests=_examples(request),
+        missing=missing.get(reason) or _missing(request),
+        example_requests=suggestions,
     )
 
 
 def stop(state: ScoutState) -> dict[str, Any]:
     """Final node for unsearchable requests: write the stop notice."""
     notice = build_stop_notice(state)
-    why = "no postings to analyse" if notice.reason == "no_postings" else "cannot search yet"
+    whys = {"no_postings": "no postings to analyse", "not_recorded": "this search isn't recorded"}
+    why = whys.get(notice.reason, "cannot search yet")
     report("stop", f"Stopping: {why}")
     return {"stop_notice": notice}
 

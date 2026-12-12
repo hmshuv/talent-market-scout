@@ -2,8 +2,9 @@
 
 Why: live mode spends real API calls from tiny free budgets, so the switch is off unless
 ALLOW_LIVE_MODE=true (default false). The mode is process-wide (the sources read their
-settings from the environment), which is right for a UI only its owner can reach and is
-exactly why the switch must stay off on a shared deployment. Only enabled sources are
+settings from the environment), so on a shared deployment the visitor caps are not enforced
+here but per run in the source client (sources/public.py): a visitor's run without a permit
+is served recordings, whichever mode the switch shows. Only enabled sources are
 switched: a disabled source in live mode without its key would fail to load for no gain.
 """
 

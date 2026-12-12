@@ -59,6 +59,9 @@ class SourceResult(BaseModel):
     raw_count: int = Field(0, description="Postings returned before dedupe, across all pages.")
     warnings: list[str] = Field(default_factory=list)
     live_calls: int = Field(0, description="Live API calls made by this search, retries included.")
+    unrecorded: bool = Field(
+        False, description="Replay mode had no recording of any page: no API call was made."
+    )
 
     @property
     def answered(self) -> bool:

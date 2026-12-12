@@ -52,9 +52,38 @@ def _answer_clarify(payload: Mapping[str, Any], ask: Ask, say: Say) -> list[str]
     return [ask(f"  {question}\n  > ") for question in payload["questions"]]
 
 
+NOT_RECORDED_WARNING = (
+    "  Warning: none of these searches has been recorded, and live mode is off, so this "
+    "search will find no data."
+)
+
+
+def edit_line(edits: Mapping[str, Any]) -> str:
+    """Plan edits as the line a user types: 'title_variants=a, b; location=Pune'."""
+    return "; ".join(
+        f"{field}={', '.join(value) if isinstance(value, list) else value}"
+        for field, value in edits.items()
+    )
+
+
+def recording_lines(recordings: Mapping[str, Any] | None) -> list[str]:
+    """The plan prompt's warning when nothing planned is recorded, with paste-able edits."""
+    if not recordings or not recordings.get("nothing_recorded"):
+        return []
+    lines = [NOT_RECORDED_WARNING]
+    if recordings["alternatives"]:
+        lines.append("  Recorded searches you can replay instead (paste a line below):")
+        for option in recordings["alternatives"]:
+            lines += [f"    {option['text']}:", f"      {edit_line(option['edits'])}"]
+    return lines
+
+
 def _answer_plan(payload: Mapping[str, Any], ask: Ask, say: Say) -> dict[str, Any] | str:
     plan = SearchPlan.model_validate(payload["plan"])
-    say(f"\nProposed search: {describe_plan(plan)}.\n  Why: {plan.rationale}\n{EDIT_HINT}")
+    say(f"\nProposed search: {describe_plan(plan)}.\n  Why: {plan.rationale}")
+    for line in recording_lines(payload.get("recordings")):
+        say(line)
+    say(EDIT_HINT)
     while True:
         try:
             return parse_plan_edits(ask("  > ")) or "approve"

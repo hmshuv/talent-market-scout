@@ -31,6 +31,7 @@ from scout.sources.base import (
     TransientSourceError,
 )
 from scout.sources.guarded import Guard, GuardedClient, PageResult, Parsed, search_postings
+from scout.sources.public import PublicLive, get_public_live
 from scout.sources.store import FixtureStore, ResponseCache
 
 BASE_URL = "https://api.adzuna.com/v1/api/jobs"
@@ -194,8 +195,11 @@ class AdzunaClient(GuardedClient[AdzunaQuery]):
         fixtures: FixtureStore,
         http: httpx.Client | None = None,
         wait: wait_base | None = None,
+        public: PublicLive | None = None,
     ) -> None:
-        super().__init__(guard_for(settings), cache=cache, fixtures=fixtures, http=http, wait=wait)
+        super().__init__(
+            guard_for(settings), cache=cache, fixtures=fixtures, http=http, wait=wait, public=public
+        )
         self.settings = settings
 
     def page_query(
@@ -261,5 +265,6 @@ def get_adzuna_source() -> AdzunaSource:
         get_adzuna_settings(),
         cache=ResponseCache(CACHE_PATH, label="Adzuna"),
         fixtures=FixtureStore(FIXTURES_DIR, fallbacks=[SYNTHETIC_FIXTURES_DIR]),
+        public=get_public_live(),
     )
     return AdzunaSource(client)

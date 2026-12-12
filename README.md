@@ -40,12 +40,22 @@ uv run streamlit run app/streamlit_app.py
 
 The same compiled graph as the CLI, with its pauses as cards: answer the clarifying questions,
 approve or edit the search plan, then read the brief: the hiring outlook, four headline figures,
-charts, recommendations, and each insight with the postings behind it. The sidebar has example
-requests, the API budgets, the model chains and saved runs (`samples/` and `runs/`), and every run
-folder can be downloaded. A Graph tab draws the agent's graph.
+charts, recommendations, and each insight with the postings behind it. The sidebar lists every
+recorded search (one click replays it, with no API call), the API budgets, the model chains and
+saved runs (`samples/` and `runs/`), and every run folder can be downloaded. A Graph tab draws the
+agent's graph.
 
-Live mode is off unless `ALLOW_LIVE_MODE=true`: the free job-API budgets are tiny, and anyone with
-the link to a deployed app could spend them. With it off, every search replays recorded responses.
+**Replay mode is honest about what it has.** Replay serves only the exact searches that were
+recorded. When none of a plan's searches is recorded, the plan card says so before searching and
+offers the closest recorded searches (or Cancel); a run that searches anyway stops with "This search
+hasn't been recorded, and live mode is off", never "the search ran", and suggests only recorded
+searches. Recordings live in `fixtures/live/` (gitignored); a live run records every page it fetches.
+
+**Live mode** is off unless `ALLOW_LIVE_MODE=true`. With it on, visitors get capped live runs and
+the caps are enforced in the job-source client, not the page: each live run needs a permit from a
+sqlite ledger (5 runs a day, 1 per visitor per hour), gets at most 3 JSearch pages, never touches
+the last 60 JSearch credits, and never calls Adzuna live. Over a cap, the visitor is offered the
+recorded searches. Set `OWNER_MODE=true` on your own machine to lift the caps.
 
 ## Configuration
 

@@ -227,7 +227,7 @@ def test_replay_miss_returns_a_clear_error_not_a_call(
     router: respx.MockRouter, make_client: MakeClient
 ) -> None:
     page = make_client(mode="replay").fetch_page(query(), RUN)
-    assert (page.served, page.body) == ("none", None)
+    assert (page.served, page.body) == ("unrecorded", None)
     assert page.warning is not None
     assert "No replay fixture for Adzuna 'data analyst' in bangalore (in) page 1" in page.warning
     assert "ADZUNA_MODE=live" in page.warning

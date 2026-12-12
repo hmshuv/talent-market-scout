@@ -100,9 +100,11 @@ def test_terminal_rendering_lists_every_part() -> None:
     ]
 
 
-def test_notice_requires_exactly_two_examples() -> None:
+@pytest.mark.parametrize("examples", [[], ["a", "b", "c"]])
+def test_notice_holds_one_or_two_examples(examples: list[str]) -> None:
+    """One is allowed: in replay mode only recorded searches are suggested."""
     with pytest.raises(ValidationError):
-        StopNotice(reason="still_unclear", message="m", missing=["x"], example_requests=["a"])
+        StopNotice(reason="still_unclear", message="m", missing=["x"], example_requests=examples)
 
 
 def test_progress_outside_a_graph_only_logs(caplog: pytest.LogCaptureFixture) -> None:

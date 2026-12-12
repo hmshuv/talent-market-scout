@@ -276,16 +276,17 @@ class AdzunaSettings(BaseSettings):
         return [key.get_secret_value() for key in keys if key is not None]
 
 
-def parse_sources(value: object) -> object:
+def parse_sources(value: object, variable: str = "SOURCES") -> object:
     """'adzuna,jsearch' -> ('adzuna', 'jsearch'); unknown or repeated names are config errors."""
     if not isinstance(value, str):
         return value
     names = [name.strip().lower() for name in value.split(",") if name.strip()]
     unknown = [name for name in names if name not in SOURCE_NAMES]
     if unknown:
-        raise ValueError(f"SOURCES: unknown source {unknown[0]!r} (use {', '.join(SOURCE_NAMES)})")
+        known = ", ".join(SOURCE_NAMES)
+        raise ValueError(f"{variable}: unknown source {unknown[0]!r} (use {known})")
     if len(set(names)) != len(names):
-        raise ValueError("SOURCES: a source is listed twice")
+        raise ValueError(f"{variable}: a source is listed twice")
     return tuple(names)
 
 
@@ -325,6 +326,12 @@ class JSearchSettings(BaseSettings):
     )
     jsearch_cache_ttl_hours: float = Field(
         168, ge=0, description="7 days, as for Adzuna: market data moves slowly."
+    )
+    jsearch_reserved_credits: int = Field(
+        60,
+        ge=0,
+        description="Requests a public live run may never spend (OWNER_MODE=true may): the "
+        "owner keeps enough of the month for recordings and a live demo, whatever visitors do.",
     )
 
     @field_validator("jsearch_api_key")
@@ -402,9 +409,60 @@ class UiSettings(BaseSettings):
     allow_live_mode: bool = Field(
         False,
         description="Off by default: anyone who can open a deployed UI could otherwise spend "
-        "the job sources' tiny live budgets (Adzuna: 25 calls in total). Turn on only for a "
-        "UI that you alone can reach.",
+        "the job sources' tiny live budgets (Adzuna: 25 calls in total). On a shared UI, "
+        "visitors' live runs are capped by PublicLiveSettings unless OWNER_MODE=true.",
     )
+
+
+class PublicLiveSettings(BaseSettings):
+    """Caps on live mode for anyone who is not the owner (sources/public.py enforces them).
+
+    Why: with ALLOW_LIVE_MODE=true a deployed link can spend real API calls. Visitors get a
+    few capped live runs on JSearch (150 requests a month); Adzuna (25 calls in total) is
+    never live for them. OWNER_MODE=true, on the owner's machine, lifts every cap here.
+    """
+
+    model_config = _ENV_CONFIG
+
+    owner_mode: bool = Field(
+        False, description="True only where the owner runs it: no permits, no reserve."
+    )
+    public_live_sources: Annotated[tuple[SourceName, ...], NoDecode] = Field(
+        ("jsearch",), description="Sources a visitor's run may call live."
+    )
+    public_live_max_runs_per_day: int = Field(
+        5, ge=0, description="Live runs per UTC day across all visitors: 5 x 3 pages = 15 a day."
+    )
+    public_live_max_pages_per_run: int = Field(
+        3, ge=0, description="3 JSearch pages = 30 postings, enough for a Medium-confidence brief."
+    )
+    public_live_per_ip_per_hour: int = Field(
+        1, ge=0, description="One visitor cannot use the whole day's runs in a minute."
+    )
+
+    @field_validator("public_live_sources", mode="before")
+    @classmethod
+    def _parse(cls, value: object) -> object:
+        return parse_sources(value, "PUBLIC_LIVE_SOURCES")
+
+    @field_validator("public_live_sources")
+    @classmethod
+    def _never_adzuna(cls, value: tuple[SourceName, ...]) -> tuple[SourceName, ...]:
+        if "adzuna" in value:
+            raise ValueError(
+                "PUBLIC_LIVE_SOURCES may not include adzuna: its key allows 25 calls in total, "
+                "so it is live only with OWNER_MODE=true"
+            )
+        return value
+
+
+@lru_cache(maxsize=1)
+def get_public_live_settings() -> PublicLiveSettings:
+    """Load the public live-mode caps once per process. Raises ConfigError."""
+    try:
+        return PublicLiveSettings()
+    except ValidationError as exc:
+        raise ConfigError.from_validation(exc) from None
 
 
 @lru_cache(maxsize=1)
@@ -505,7 +563,11 @@ def config_problems() -> list[str]:
     except ConfigError as exc:
         problems.extend(exc.problems)
         enabled = ()
-    checks: list[Callable[[], object]] = [get_settings, *(loaders[name] for name in enabled)]
+    checks: list[Callable[[], object]] = [
+        get_settings,
+        get_public_live_settings,
+        *(loaders[name] for name in enabled),
+    ]
     for load in checks:
         try:
             load()

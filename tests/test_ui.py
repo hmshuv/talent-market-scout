@@ -100,20 +100,34 @@ def test_stepper_follows_pauses_nodes_and_the_brief() -> None:
     assert view.current_step({}, None, None) == 0
 
 
-def test_a_stopped_run_shows_its_steps_done_then_skipped() -> None:
-    asked = {"stop_notice": object(), "clarifications": ["qa"]}
-    assert view.step_states(asked, None, "stop") == [
+def test_a_stopped_run_shows_the_steps_it_ran_done_and_the_rest_skipped() -> None:
+    stopped = {"stop_notice": object()}
+    asked = ["intake", "clarify", "intake", "stop"]
+    assert view.step_states(stopped, None, asked) == [
         "done", "done", "skipped", "skipped", "skipped", "skipped",
     ]  # fmt: skip
-    searched = {"stop_notice": object(), "plan": object(), "sources_answered": []}
-    assert view.step_states(searched, None, "stop")[:4] == ["done", "skipped", "done", "done"]
-
-
-def test_a_running_step_is_current_and_later_ones_to_do() -> None:
-    assert view.step_states({}, None, "fetch") == [
-        "done", "done", "done", "current", "todo", "todo",
+    searched = ["intake", "plan", "approve_plan", "fetch", "stop"]
+    assert view.step_states(stopped, None, searched) == [
+        "done", "skipped", "done", "done", "skipped", "skipped",
     ]  # fmt: skip
-    assert set(view.step_states({"brief": object()}, None, "render")) == {"done"}
+
+
+def test_a_running_step_is_current_a_bypassed_one_skipped_and_later_ones_to_do() -> None:
+    nodes = ["intake", "plan", "approve_plan", "fetch"]
+    assert view.step_states({}, None, nodes) == [
+        "done", "skipped", "done", "current", "todo", "todo",
+    ]  # fmt: skip
+    done = [*nodes, "analyse_batch", "merge", "compute_metrics", "write_brief", "render"]
+    assert view.step_states({"brief": object()}, None, done) == [
+        "done", "skipped", "done", "done", "done", "done",
+    ]  # fmt: skip
+
+
+def test_a_pause_is_the_current_step() -> None:
+    clarify = runner.Pause("id", "clarify", {})
+    assert view.step_states({}, clarify, ["intake"]) == [
+        "done", "current", "todo", "todo", "todo", "todo",
+    ]  # fmt: skip
 
 
 def test_plan_changes_keep_only_edited_fields() -> None:

@@ -7,7 +7,8 @@ driven by scout.ui.runner (the CLI's code path), every figure on screen comes fr
 scout.ui.view or the brief.md renderers, and pauses are answered with
 Command(resume={interrupt id: value}). The graph is built once per process
 (st.cache_resource); each browser session keeps its own thread id in session_state.
-Job sources replay recorded responses unless ALLOW_LIVE_MODE=true.
+Job sources replay recorded responses unless ALLOW_LIVE_MODE=true; even then a visitor's
+live run needs a permit (sources/public.py) unless OWNER_MODE=true.
 """
 
 from __future__ import annotations
@@ -32,20 +33,22 @@ from scout.nodes.plan import describe_plan
 from scout.nodes.stop import COUNTRY_NAMES
 from scout.schemas import Insight, MarketMetrics, SearchPlan, SearchScope, StopNotice
 from scout.sources.budget import source_budgets
+from scout.sources.library import RecordedSearch, library
+from scout.sources.public import admit_live_run
 from scout.ui import runner, view
 from scout.ui.modes import LIVE_MODE_OFF, current_mode, live_mode_allowed, set_mode
 from scout.ui.saved import RunRecord, SavedRunError, from_state, list_runs, load_run
 
 logger = logging.getLogger(__name__)
 
-EXAMPLES = {
-    "Data Analyst, Bangalore": "Recorded, so it runs offline in replay mode.",
-    "Senior Backend Engineer, London": "Not recorded: returns postings in live mode only.",
-    "Analyst, Cambridge": "Ambiguous on purpose: the agent asks which role and which city.",
-}
+# Ambiguous on purpose: the agent asks which kind of analyst and which country.
+AMBIGUOUS_EXAMPLE = "Analyst, Cambridge"
 # Session keys of one run; New run clears them. (No bare strings at module level in this
 # script: Streamlit's magic would write them on the page.)
-RUN_KEYS = ("run_config", "pause", "run_values", "events", "last_node", "saved_run", "failure")
+RUN_KEYS = (
+    "run_config", "pause", "run_values", "events", "saved_run", "failure",
+    "pinned_edits", "cap_refusal",
+)  # fmt: skip
 SCOPES: list[SearchScope] = ["city", "region", "country"]
 SCOPE_NAMES = {"city": "One city", "region": "A state or region", "country": "The whole country"}
 
@@ -86,23 +89,41 @@ def drive(payload: Any) -> None:
         status.update(label="Done" if step.pause is None else "Waiting for you", state="complete")
     state.pause, state.run_values = step.pause, step.values
     state.events = [*state.get("events", []), *step.events]
-    if step.events:
-        state.last_node = step.events[-1]["node"]
     st.rerun()
 
 
-def start_run(text: str) -> None:
+def visitor_ip() -> str:
+    """The visitor's address for the per-hour cap: the first X-Forwarded-For hop behind a
+    proxy, else the socket's. A forged header only moves a visitor between hourly buckets;
+    the daily cap still bounds what all visitors together can spend."""
+    forwarded = st.context.headers.get("X-Forwarded-For")
+    first = forwarded.split(",")[0].strip() if isinstance(forwarded, str) else ""
+    address = st.context.ip_address
+    return first or (address if isinstance(address, str) and address else "unknown")
+
+
+def start_run(text: str, edits: dict[str, Any] | None = None) -> None:
+    """Start a run; edits pin the plan to a recorded search. A live run needs a permit
+    first (a recorded search does not: it replays without a call)."""
     reset_run()
     if not text.strip():
         return
+    config = runner.new_run_config()
+    if edits is None and current_mode() == "live":
+        refusal = admit_live_run(config["configurable"]["thread_id"], visitor_ip())
+        if refusal is not None:
+            st.session_state.cap_refusal = refusal.message
+            st.rerun()  # the home screen shows the notice above the form
     st.session_state.request_text = text
-    st.session_state.run_config = runner.new_run_config()
+    st.session_state.run_config = config
+    if edits is not None:
+        st.session_state.pinned_edits = edits
     drive(runner.start(text))
 
 
-def queue_run(text: str) -> None:
+def queue_run(text: str, edits: dict[str, Any] | None = None) -> None:
     """Start a run from a button outside the main area: the progress panel belongs there."""
-    st.session_state.queued_request = text
+    st.session_state.queued_request = (text, edits)
     st.rerun()
 
 
@@ -151,11 +172,21 @@ def models() -> None:
             st.caption(f"Skipped: {label}, {exhaustion.describe()}")
 
 
+def recorded_button(search: RecordedSearch, key: str) -> None:
+    pages = f"{search.pages} recorded page{'s' if search.pages > 1 else ''}"
+    if st.button(search.request_text, help=pages, width="stretch", key=key):
+        queue_run(search.request_text, search.plan_edits())
+
+
 def examples() -> None:
-    st.markdown("**Try an example**")
-    for text, why in EXAMPLES.items():
-        if st.button(text, help=why, width="stretch", key=f"example-{text}"):
-            queue_run(text)
+    st.markdown("**Recorded searches**")
+    st.caption("Replay instantly from recorded responses: no API calls.")
+    for search in library():
+        recorded_button(search, f"recorded-{search.request_text}")
+    st.markdown("**Try an unclear request**")
+    if st.button(AMBIGUOUS_EXAMPLE, help="The agent asks which role and which country.",
+                 width="stretch", key="example-ambiguous"):  # fmt: skip
+        queue_run(AMBIGUOUS_EXAMPLE)
 
 
 def saved_runs() -> None:
@@ -190,7 +221,18 @@ def sidebar() -> None:
 # ---------------------------------------------------------------------------
 # Run screens: request, stepper, pauses, stop notice
 # ---------------------------------------------------------------------------
+def cap_notice(message: str) -> None:
+    """A visitor over a live-mode cap: say so kindly, and offer what costs nothing."""
+    with st.container(border=True):
+        st.info(message, icon=":material/schedule:")
+        st.markdown("**Recorded searches you can open now**")
+        for search in library():
+            recorded_button(search, f"cap-{search.request_text}")
+
+
 def home() -> None:
+    if message := st.session_state.get("cap_refusal"):
+        cap_notice(message)
     st.header("Who are you hiring, and where?")
     st.caption(
         "A brief on demand, pay, skills and how hard the role is to fill, from live job "
@@ -213,7 +255,8 @@ STEP_BADGES: dict[view.StepState, tuple[str | None, view.BadgeColour]] = {
 def stepper() -> None:
     state = st.session_state
     values = state.get("run_values", {})
-    states = view.step_states(values, state.get("pause"), state.get("last_node"))
+    nodes = [event["node"] for event in state.get("events", [])]
+    states = view.step_states(values, state.get("pause"), nodes)
     columns = st.columns(len(view.STEPS))
     for column, name, step in zip(columns, view.STEPS, states, strict=True):
         icon, colour = STEP_BADGES[step]
@@ -232,13 +275,36 @@ def clarify_card(pause: runner.Pause) -> None:
                 drive(runner.answer(pause, answers))
 
 
+def recording_warning(pause: runner.Pause) -> None:
+    """Replay mode with no recording of any planned search: offer the recorded ones."""
+    recordings = pause.payload.get("recordings") or {}
+    if not recordings.get("nothing_recorded"):
+        return
+    st.warning(
+        "None of these searches has been recorded, and live mode is off, so this search "
+        "would find no data.",
+        icon=":material/warning:",
+    )
+    st.markdown("**Use a recorded search instead**")
+    for option in recordings["alternatives"]:
+        if st.button(option["text"], key=f"use-{option['text']}"):
+            queue_run(option["text"], option["edits"])
+    if st.button("Cancel", key="cancel-plan"):
+        reset_run()
+        st.rerun()
+
+
 def plan_card(pause: runner.Pause) -> None:
+    if (edits := st.session_state.pop("pinned_edits", None)) is not None:
+        drive(runner.answer(pause, edits))  # the user picked this recorded search already
+        return
     plan = SearchPlan.model_validate(pause.payload["plan"])
     countries = list(COUNTRY_NAMES)
     with st.container(border=True):
         st.subheader("Proposed search")
         st.write(describe_plan(plan))
         st.caption(f"Why: {plan.rationale}")
+        recording_warning(pause)
         with st.form("plan"):
             titles = st.text_input(
                 "Job titles, most specific first", ", ".join(plan.title_variants)
@@ -428,7 +494,7 @@ def main() -> None:
     sidebar()
     state = st.session_state
     if queued := state.pop("queued_request", None):
-        start_run(queued)
+        start_run(*queued)
     if state.get("saved_run"):
         saved_screen(state.saved_run)
     elif state.get("run_config") is not None:

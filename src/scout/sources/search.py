@@ -52,6 +52,10 @@ class SearchResult(BaseModel):
     answered: list[str] = Field(
         default_factory=list, description="Labels of the sources that served at least one page."
     )
+    searched: list[str] = Field(default_factory=list, description="Labels of every source asked.")
+    unrecorded: list[str] = Field(
+        default_factory=list, description="Labels of the sources with no recording (replay)."
+    )
 
 
 def enabled_sources() -> tuple[list[JobSource], list[str]]:
@@ -91,6 +95,9 @@ def combine(results: Sequence[tuple[str, SourceResult]], warnings: list[str]) ->
         merged.warnings += result.warnings
         if result.answered:
             merged.answered.append(label)
+        merged.searched.append(label)
+        if result.unrecorded:
+            merged.unrecorded.append(label)
     merged.postings = list(seen.values())
     return merged
 

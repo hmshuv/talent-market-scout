@@ -71,6 +71,13 @@ class _Collected:
     searched: set[str] = field(default_factory=set)
     totals: dict[str, int] = field(default_factory=dict)
     answered: set[str] = field(default_factory=set)
+    asked: set[str] = field(default_factory=set)
+    unrecorded: set[str] = field(default_factory=set)
+
+    @property
+    def nothing_recorded(self) -> bool:
+        """Every source asked was in replay mode with no recording: no API call was made."""
+        return bool(self.asked) and self.asked == self.unrecorded
 
 
 def _run_id(config: RunnableConfig) -> str:
@@ -160,6 +167,8 @@ def _execute(args: SearchArgs, label: str, run_id: str, collected: _Collected) -
     collected.searches += [plain_search(v, args, result.found.get(v, {})) for v in fresh]
     collected.warnings += result.warnings
     collected.answered.update(result.answered)
+    collected.asked.update(result.searched)
+    collected.unrecorded.update(result.unrecorded)
     collected.raw_count += result.raw_count
     collected.totals.update({_norm(v): count for v, count in result.total_available.items()})
     for posting in result.postings:
@@ -284,6 +293,7 @@ def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
         "raw_fetched_count": state.get("raw_fetched_count", 0) + collected.raw_count,
         "relevant_count": relevant,
         "sources_answered": sorted(collected.answered),
+        "nothing_recorded": collected.nothing_recorded,
         "duplicates_removed": state.get("duplicates_removed", 0) + added.duplicates,
         "queries_run": collected.queries,
         "searches": collected.searches,

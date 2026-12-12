@@ -9,6 +9,7 @@ problem shown as a message, not a traceback.
 from __future__ import annotations
 
 import ast
+import json
 import os
 from collections.abc import Iterator
 from pathlib import Path
@@ -17,6 +18,8 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+from scout import config
+from scout.sources.public import admit_live_run
 from scout.ui.modes import LIVE_MODE_OFF
 from tests.fakes import InstallModels, InstallSearch
 from tests.test_graph import CLEAR, EXTRACTION, PLAN, VAGUE, search
@@ -92,7 +95,8 @@ def test_example_request_runs_through_the_plan_card_to_the_brief(
     install_models([CLEAR, PLAN, search(), *EXTRACTION])
     searcher = fake_search(50)
     at = open_app()
-    at.sidebar.button(key="example-Data Analyst, Bangalore").click().run()
+    at.text_input[0].input("Data Analyst, Bangalore")
+    submit(at, "Research")
     assert not at.exception, at.exception
     assert at.subheader[0].value == "Proposed search"
     assert at.text_input[1].value == "Bangalore", "the city the user asked for, not the model's"
@@ -177,3 +181,71 @@ def test_a_configuration_problem_is_a_message_not_a_traceback() -> None:
     assert at.error[0].value.startswith("Configuration problem")
     assert "FAST_MODELS is missing" in page_text(at)
     assert not at.sidebar.button, "nothing else is drawn until the configuration is fixed"
+
+
+# ---------------------------------------------------------------------------
+# The replay library, the plan-card recording check and the visitor caps
+# ---------------------------------------------------------------------------
+def record(query: str, country: str = "in") -> None:
+    """A JSearch recording in the test's working folder, as a live run would save it."""
+    folder = Path("fixtures/live/jsearch")
+    folder.mkdir(parents=True, exist_ok=True)
+    record = {
+        "query": {"country": country, "date_posted": "month", "page": 1, "query": query},
+        "recorded_at": "2026-12-13T00:00:00+00:00",
+        "response": {"status": "OK", "data": {"jobs": []}},
+    }
+    (folder / f"{abs(hash(query))}.json").write_text(json.dumps(record))
+
+
+def test_the_gallery_lists_every_recorded_search_and_replays_one_as_recorded(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    os.environ["SOURCES"] = "adzuna,jsearch"
+    record("software engineer in bangalore")
+    record("data analyst in london", "gb")
+    install_models([CLEAR, PLAN, search(), *EXTRACTION])
+    searcher = fake_search(50)
+    at = open_app()
+    assert at.sidebar.button(key="recorded-Data Analyst, London").label == "Data Analyst, London"
+    at.sidebar.button(key="recorded-Software Engineer, Bangalore").click().run()
+    assert not at.exception, at.exception
+    first = searcher.searches[0]  # the plan pause was answered with the recording's edits
+    assert (first.title_variants, first.location, first.country, first.max_days_old) == (
+        ["software engineer"], "bangalore", "in", 30,
+    )  # fmt: skip
+
+
+def test_a_plan_with_no_recording_warns_and_offers_the_recorded_searches(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    os.environ["SOURCES"] = "adzuna,jsearch"
+    record("software engineer in bangalore")
+    install_models([CLEAR, PLAN])
+    searcher = fake_search(50)
+    at = open_app()
+    at.text_input[0].input("Data Analyst, Bangalore")
+    submit(at, "Research")
+    assert "None of these searches has been recorded" in at.warning[0].value
+    assert at.button(key="use-Software Engineer, Bangalore").label == "Software Engineer, Bangalore"
+    at.button(key="cancel-plan").click().run()
+    assert at.header[0].value == "Who are you hiring, and where?"
+    assert searcher.searches == [], "cancelled before any search"
+
+
+def test_a_visitor_over_the_hourly_cap_is_offered_recorded_searches(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    install_models([])
+    os.environ.update({"SOURCES": "jsearch", "JSEARCH_MODE": "live", "JSEARCH_API_KEY": "k"})
+    for cached in (config.get_source_settings, config.get_jsearch_settings):
+        cached.cache_clear()  # read before the switch to live
+    record("software engineer in bangalore")
+    searcher = fake_search(50)
+    assert admit_live_run("an-earlier-run", "unknown") is None  # this visitor's hour is used
+    at = open_app()
+    at.text_input[0].input("Data Analyst, Bangalore")
+    submit(at, "Research")
+    assert "1 live search per visitor per hour" in at.info[0].value
+    assert at.button(key="cap-Software Engineer, Bangalore").label == "Software Engineer, Bangalore"
+    assert searcher.searches == []
