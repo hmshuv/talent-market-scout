@@ -23,6 +23,7 @@ from scout.progress import report
 from scout.prompts.analyse_batch import build_extraction_messages
 from scout.schemas import BatchExtraction, Posting, PostingExtraction, verify_extraction
 from scout.tools.extraction_cache import get_extraction_cache, prompt_version
+from scout.trace import emit
 
 logger = logging.getLogger(__name__)
 
@@ -87,6 +88,13 @@ def analyse_batch(state: BatchTask) -> dict[str, Any]:
     version = prompt_version(state["role"], state["location"])
     cached, warnings = _cached(postings, version)
     todo = [posting for posting in postings if posting.id not in cached]
+    emit(
+        "cache",
+        f"Extraction: {len(cached)} hits, {len(todo)} misses",
+        cache="extraction",
+        hits=list(cached),
+        misses=[p.id for p in todo],
+    )
     report("analyse_batch", f"Analysing {label} ({len(todo)} postings, {len(cached)} cached)")
 
     def build(items: Sequence[Posting]) -> list[BaseMessage]:

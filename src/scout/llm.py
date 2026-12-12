@@ -29,6 +29,7 @@ from pydantic import BaseModel
 from scout.config import ModelSpec, Provider, Purpose, get_llm, get_settings
 from scout.model_quota import Exhaustion, get_quota_ledger, quota_reset
 from scout.prompts.repair import build_repair_message
+from scout.trace import emit, timed
 
 logger = logging.getLogger(__name__)
 
@@ -178,6 +179,7 @@ def _blocked(spec: ModelSpec) -> Exhaustion | None:
         logger.warning("Model quota ledger unavailable (%s); trying %s anyway.", exc, spec.label)
         return None
     if exhaustion is not None and ledger.first_notice(_run_key(), spec.label):
+        emit("model_skip", f"Skipping {spec.label}: quota", model=spec.label)
         logger.warning("Skipping %s: %s", spec.label, exhaustion.describe())
     return exhaustion
 
@@ -272,12 +274,13 @@ def _attempt(
 ) -> SchemaT | None:
     """Run one paced attempt; a failure of any kind is logged and recorded, never raised."""
     try:
-        with get_pacer().slot(model.label):
+        with get_pacer().slot(model.label), timed("model", model.label, model=model.label):
             return _invoke_structured(get_llm(model.spec, model.quick), schema, messages, check)
     # Provider SDKs raise unrelated exception types for timeouts, rate limits and outages;
     # every one of them must become a recorded failure so the next attempt can run.
     except Exception as exc:
         attempts.failures.append(f"{model.label}: {_summarise(exc)}")
+        emit("model_failure", type(exc).__name__, model=model.label)
         attempts.last_error = exc
         logger.warning("%s call for %s failed: %s", model.label, schema.__name__, _summarise(exc))
         _note_quota(model.spec, exc)
@@ -298,6 +301,7 @@ def _with_repair(
     """
     result = _attempt(model, schema, messages, attempts, check)
     if result is None and isinstance(attempts.last_error, InvalidOutputError):
+        emit("retry", f"Repairing {schema.__name__}", model=model.label)
         repair = build_repair_message(schema.__name__, str(attempts.last_error))
         result = _attempt(model, schema, [*messages, repair], attempts, check)
     return result
@@ -403,12 +407,13 @@ def tool_turn(
     attempts = _Attempts()
     for model in _models(purpose, attempts):
         try:
-            with get_pacer().slot(model.label):
+            with get_pacer().slot(model.label), timed("model", model.label, model=model.label):
                 llm = get_llm(model.spec, model.quick)
                 reply = llm.bind_tools(list(tools)).invoke(list(messages))
         # As in _attempt: provider SDKs raise unrelated types for timeouts, limits and outages.
         except Exception as exc:
             attempts.failures.append(f"{model.label}: {_summarise(exc)}")
+            emit("model_failure", type(exc).__name__, model=model.label)
             logger.warning("%s tool turn failed: %s", model.label, _summarise(exc))
             _note_quota(model.spec, exc)
             continue

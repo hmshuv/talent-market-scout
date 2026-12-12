@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
+from scout.knowledge import normal, variants
 from scout.progress import report
 from scout.schemas import COUNTRY_SEARCH_NAMES, SearchPlan
 from scout.state import ScoutState
@@ -88,6 +89,11 @@ def broaden(state: ScoutState) -> dict[str, Any]:
     step = next_broadening(plan)
     if step is None:  # route_after_fetch only routes here when a step exists
         return {"broaden_attempts": attempts}
+    # Prioritise family matches on wider searches, without adding unapproved titles.
+    family = {normal(v) for v in variants(plan.title_variants[0])}
+    first, *rest = step.plan.title_variants
+    ordered = [first, *sorted(rest, key=lambda v: normal(v) not in family)]
+    step = step._replace(plan=step.plan.model_copy(update={"title_variants": ordered}))
     message = f"Only {count} relevant postings (target {ENOUGH_POSTINGS}): {step.note}."
     report("broaden", f"Broadening {attempts}/{MAX_BROADENS}: {step.note}")
     return {"plan": step.plan, "broaden_attempts": attempts, "warnings": [message]}

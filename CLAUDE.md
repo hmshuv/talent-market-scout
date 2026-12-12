@@ -44,6 +44,45 @@ If something falls short, fix it before handing back. Choose the robust solution
 unless the robust one adds complexity the assignment doesn't reward. A working core beats unfinished
 extras, so finish and polish each piece before starting the next.
 
+## Agent design
+
+**agentic inside nodes, deterministic between nodes.**
+
+The model may choose tools inside fetch. Conditional edges alone decide when to clarify,
+stop, broaden or fan out. Keep graph routes pure and test them without providers.
+
+- The CLI and app use `durable_graph`. The installed `langgraph-checkpoint-sqlite` 3.2.0
+  provides both `SqliteSaver` (.cache/threads.sqlite) and LangGraph `SqliteStore`
+  (.cache/memory.sqlite). Use independent connections because Store manages transactions.
+  Tests use InMemorySaver except when exercising persistence or the app itself.
+- `("prefs", user_id)` learns explicit country, seniority, mode, display currency and source
+  preferences from user text and answers. Never learn from model-rewritten raw text. Fill
+  only missing fields, document defaults in assumptions and never enable a disabled source.
+  `("clarifications", user_id)` suggests past answers while keeping the human interrupt.
+- `("runs", role_slug, location_slug)` stores dated aggregates keyed by profile and thread,
+  with a latest pointer per profile. The previous run folder points to its metrics and IDs.
+  Ground dated comparisons in the same FactSheet as ordinary insights. Keep comparisons
+  Low confidence because search coverage changes. The first sample has no comparison.
+- `src/scout/knowledge/` contains versioned JSON with source metadata. All entries are
+  hand-curated. No external labour, salary or public dataset was imported. The title index
+  informs planning and prioritises already approved synonyms during broadening. Location
+  aliases normalise neighbourhoods before cross-source dedupe. Use the skills file for
+  aliases and categories, and the glossary for local hiring terms.
+- Intake resolves known fields before the LLM. The cache key covers user, normalised text,
+  Q&A, prompt, response schema and knowledge files. Apply mutable memory after cache lookup.
+  Run `scout-eval-intake --repeat 3` with a one-model fast chain for uncached trials.
+  Flash-Lite 3.5 and Flash 3.8 use fixed sampling. Pin zero only on supported models.
+  ChatGroq 1.2.1 maps zero to 1e-8 during validation. Cache hits give stable repeats.
+- Fetch binds search_jobs, lookup_location, title_variants and recall_past_run. The three
+  read-only tools take no arguments and use the approved plan. Reserve the last slot for
+  search. Count executed calls including direct fallback against six steps across the run,
+  independently of source request budgets, so a lookup loop cannot spend the search quota.
+- Every node emits start and finish events, including interruptions. A journal survives
+  restarts and parallel batches. Render or stop publishes trace.json after its final event.
+  Record application-level retries, latencies, models, tool arguments and result summaries,
+  cache decisions, memory operations and reserved job API credits. Provider-internal HTTP
+  retries are opaque. Never log API headers, credentials, entire prompts or raw responses.
+
 ## Non-negotiable design rules
 1. **LLM extracts and writes. Python computes.** Every number in the brief (counts, medians,
    percentiles, shares) is computed in Python from postings. The LLM never invents or does arithmetic
@@ -72,6 +111,10 @@ pytest on every push. The green CI badge goes in the README.
 ```
 src/scout/
   config.py          # env loading, model chains per purpose, model factory, constants
+  durable.py         # checkpoint and store connections, ownership checks on resume
+  memory.py          # preferences, clarification suggestions and snapshots
+  trace.py           # custom events and thread journals
+  knowledge/         # versioned location, skill, title and glossary data
   model_quota.py     # sqlite ledger of quota-exhausted models and when each resets
   state.py           # ScoutState TypedDict + reducers  (DONE — do not change field names casually)
   schemas.py         # all Pydantic models               (DONE)
@@ -319,7 +362,7 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
   not_recorded), never that it ran. In replay mode, suggestions are recorded searches only.
 - The stepper reads the node history (progress events): steps that ran are done, the running
   or paused step is current, steps passed over or after a stop are skipped.
-- A run folder holds brief.md, brief.json, metrics.json, evidence.json and transcript.json; the UI
+- A run folder holds brief.md, brief.json, metrics.json, evidence.json, transcript.json and trace.json; the UI
   shows a finished run and a saved one through the same `RunRecord`.
 - No bare strings at module level in the app script: Streamlit's magic writes them on the page.
 - Tests: `tests/test_ui.py` (logic) and `tests/test_streamlit_app.py` (AppTest, scripted models).

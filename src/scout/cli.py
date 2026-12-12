@@ -10,13 +10,17 @@ Usage: scout "Data Analyst, Bangalore"   (or: uv run python cli.py "...")
 from __future__ import annotations
 
 import argparse
+import json
 import logging
+import sqlite3
 import sys
 from collections.abc import Callable, Mapping
+from pathlib import Path
 from typing import Any
 
 from scout.config import ConfigError, config_problems
-from scout.graph import build_graph, memory_checkpointer
+from scout.durable import durable_graph, restore
+from scout.memory import open_store, profile
 from scout.nodes.plan import describe_plan
 from scout.nodes.stop import format_stop_notice
 from scout.schemas import SearchPlan
@@ -122,18 +126,43 @@ def _summary(values: Mapping[str, Any]) -> list[str]:
     return lines
 
 
-def run(graph: Any, request_text: str, ask: Ask = input, say: Say = print) -> dict[str, Any]:
+def run(
+    graph: Any,
+    request_text: str,
+    ask: Ask = input,
+    say: Say = print,
+    *,
+    user: str = "local",
+    resume: str | None = None,
+) -> dict[str, Any]:
     """Drive one run to the end, answering every pause; returns the final state values."""
-    config = runner.new_run_config()
+    config = runner.new_run_config(user_id=user)
     payload: Any = runner.start(request_text)
+    if resume:
+        config["configurable"]["thread_id"] = resume
+        pause = restore(graph, config).pause
+        if pause:
+            payload = runner.answer(pause, answer(pause.payload, ask, say))
+
+    def compact(event: Mapping[str, Any]) -> None:
+        # Render timely progress and decisions. The full timings are in the trace file.
+        if event.get("event") in {"start", "finish", "tool_latency"}:
+            return
+        latency = event.get("latency_ms")
+        suffix = f" ({latency:g} ms)" if latency is not None else ""
+        say(f"  · {event['message']}{suffix}")
+
     while True:
-        done = runner.step(graph, payload, config, lambda event: say(f"  · {event['message']}"))
+        done = runner.step(graph, payload, config, compact)
         if done.pause is None:
             break
+        say(f"Thread {config['configurable']['thread_id']} (scout --resume to resume)")
         payload = runner.answer(done.pause, answer(done.pause.payload, ask, say))
     values = done.values
     for line in _summary(values):
         say(line)
+    if trace := values.get("trace_path"):
+        say(f"Trace: {trace}")
     for title, key in (("Caveats", "warnings"), ("Technical notes", "tech_notes")):
         if values.get(key):
             say(f"\n{title}:")
@@ -147,15 +176,34 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="scout", description="Talent market scout.")
     parser.add_argument("request", nargs="*", help='e.g. "Data Analyst, Bangalore"')
     parser.add_argument("-v", "--verbose", action="store_true", help="show debug logs")
+    parser.add_argument("--user", default="local", help="Local memory profile")
+    parser.add_argument("--resume", help="Paused thread ID")
+    parser.add_argument("--memory", choices=("show", "reset"))
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING)
+    if not args.user or "." in args.user or ":" in args.user:
+        print("Choose a non-empty profile without periods or colons.", file=sys.stderr)
+        return 2
+    if args.memory:
+        try:
+            store = open_store(Path(".cache/memory.sqlite"))
+            print(json.dumps(profile(store, args.user, args.memory == "reset"), indent=2))
+            return 0
+        except (OSError, sqlite3.Error) as exc:
+            print(f"Memory unavailable: {exc}", file=sys.stderr)
+            return 2
     problems = config_problems()
     if problems:
         print(ConfigError(problems), file=sys.stderr)
         return 2
     try:
-        text = " ".join(args.request) or input("What role and city should I research? > ")
-        run(build_graph(checkpointer=memory_checkpointer()), text)
+        text = " ".join(args.request)
+        if not args.resume and not text:
+            text = input("What role and location should I research? > ")
+        run(durable_graph(), text, user=args.user, resume=args.resume)
+    except (ValueError, sqlite3.Error, OSError) as exc:
+        print(f"Unable to run: {exc}", file=sys.stderr)
+        return 2
     except (KeyboardInterrupt, EOFError):
         print("\nCancelled.", file=sys.stderr)
         return 130

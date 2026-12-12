@@ -1,11 +1,12 @@
 """Prompt for the fetch turn: the model calls the search_jobs tool to carry out the approved plan.
 
-Role: a search operator with one tool and small API budgets.
+Role: a search operator with plan-scoped tools and small API budgets.
 Inputs: the approved SearchPlan and, per enabled job source, the live API calls left for this
 run (none in replay mode).
 Rules: in SYSTEM_PROMPT. Search only what the user approved; decide how to split the title
 variants into calls and how many postings to ask for, given the budget.
-Output: search_jobs tool calls only. Code validates every call against the approved plan,
+Output: optional local lookups, then search_jobs tool calls.
+Code validates every call against the approved plan,
 enforces the budget and per-run cap again, and dedupes the postings; a turn with no usable
 call falls back to running the plan directly.
 """
@@ -22,11 +23,14 @@ SYSTEM_PROMPT = """\
 You run job searches with the search_jobs tool to carry out a search plan the user approved.
 
 Rules:
+- You may first use lookup_location, title_variants or recall_past_run with no arguments \
+to check the approved market. Prefer searching immediately. Six calls maximum across the \
+whole run. No lookup may expand the approved plan.
 - Search every approved title variant once. You may put several variants in one call or \
 split them across calls.
 - Use the approved location, country and max_days_old exactly. Never search a title or \
 place the plan does not contain.
-- Each call searches every enabled job source. A variant costs one live call per source for \
+- Each search_jobs call queries every selected job source. One live call per source covers \
 its first page (Adzuna pages hold 50 postings, JSearch pages 10); further pages are fetched \
 only while a call stays under its target_postings.
 - If any source has fewer live calls left than there are variants, search the most specific \

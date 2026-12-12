@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "source": "Hand-curated project vocabulary and common aliases. No external dataset.",
+  "entries": {
+    "intern": [
+      "intern",
+      "interns",
+      "internship",
+      "internships",
+      "fresher",
+      "freshers",
+      "trainee",
+      "trainees"
+    ],
+    "PPO": [
+      "PPO",
+      "PPOs",
+      "pre-placement offer",
+      "pre-placement offers",
+      "preplacement offer",
+      "full-time conversion",
+      "conversion to full-time",
+      "convert to full-time",
+      "converted to full-time",
+      "full-time offer on completion"
+    ],
+    "WFH": [
+      "WFH",
+      "remote",
+      "work from home"
+    ],
+    "LPA": [
+      "lakhs per annum"
+    ],
+    "CTC": [
+      "cost to company"
+    ],
+    "SDE-1": [
+      "junior"
+    ],
+    "SDE-2": [
+      "mid"
+    ],
+    "SDE-3": [
+      "senior"
+    ]
+  }
+}

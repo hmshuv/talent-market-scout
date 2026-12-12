@@ -13,6 +13,7 @@ import logging
 import sqlite3
 import uuid
 from collections.abc import Callable, Sequence
+from contextvars import ContextVar
 from typing import Annotated
 
 from langchain_core.tools import InjectedToolArg, tool
@@ -25,6 +26,7 @@ from scout.sources.base import Country, JobSource, SearchQuery, SourceResult
 from scout.sources.jsearch import get_jsearch_source
 
 logger = logging.getLogger(__name__)
+preferred: ContextVar[tuple[str, ...]] = ContextVar("preferred", default=())
 
 PROCESS_RUN_ID = uuid.uuid4().hex
 """Default run id: one run per process. Long-lived hosts (Streamlit) pass the graph thread id."""
@@ -66,6 +68,8 @@ def enabled_sources() -> tuple[list[JobSource], list[str]]:
     sources: list[JobSource] = []
     warnings: list[str] = []
     for name in get_source_settings().sources:
+        if preferred.get() and name not in preferred.get():
+            continue
         try:
             sources.append(FACTORIES[name]())
         except (ConfigError, sqlite3.Error, OSError) as exc:

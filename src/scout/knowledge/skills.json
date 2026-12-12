@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "source": "Hand-curated project vocabulary and common aliases. No external dataset.",
+  "entries": {
+    "PostgreSQL": {
+      "aliases": [
+        "postgres",
+        "psql"
+      ],
+      "category": "Databases"
+    },
+    "Microsoft SQL Server": {
+      "aliases": [
+        "sql server",
+        "mssql",
+        "ms sql"
+      ],
+      "category": "Databases"
+    },
+    "Power BI": {
+      "aliases": [
+        "powerbi",
+        "power-bi"
+      ],
+      "category": "Analytics"
+    },
+    "Microsoft Excel": {
+      "aliases": [
+        "excel",
+        "ms excel",
+        "advanced excel"
+      ],
+      "category": "Analytics"
+    },
+    "Google Sheets": {
+      "aliases": [
+        "gsheets",
+        "google spreadsheets"
+      ],
+      "category": "Analytics"
+    },
+    "Looker Studio": {
+      "aliases": [
+        "google data studio",
+        "data studio"
+      ],
+      "category": "Analytics"
+    },
+    "Google Analytics": {
+      "aliases": [
+        "ga4"
+      ],
+      "category": "Analytics"
+    },
+    "Amazon Web Services": {
+      "aliases": [
+        "aws"
+      ],
+      "category": "Cloud"
+    },
+    "Google Cloud Platform": {
+      "aliases": [
+        "gcp",
+        "google cloud"
+      ],
+      "category": "Cloud"
+    },
+    "Microsoft Azure": {
+      "aliases": [
+        "azure"
+      ],
+      "category": "Cloud"
+    },
+    "Kubernetes": {
+      "aliases": [
+        "k8s"
+      ],
+      "category": "Cloud"
+    },
+    "JavaScript": {
+      "aliases": [
+        "js"
+      ],
+      "category": "Programming"
+    },
+    "Node.js": {
+      "aliases": [
+        "nodejs"
+      ],
+      "category": "Programming"
+    },
+    "React": {
+      "aliases": [
+        "react.js",
+        "reactjs"
+      ],
+      "category": "Programming"
+    },
+    "scikit-learn": {
+      "aliases": [
+        "sklearn",
+        "scikit learn"
+      ],
+      "category": "Machine learning"
+    },
+    "Machine Learning": {
+      "aliases": [
+        "ml"
+      ],
+      "category": "Machine learning"
+    },
+    "Natural Language Processing": {
+      "aliases": [
+        "nlp"
+      ],
+      "category": "Machine learning"
+    },
+    "Artificial Intelligence": {
+      "aliases": [
+        "ai"
+      ],
+      "category": "Machine learning"
+    },
+    "ETL": {
+      "aliases": [
+        "extract, transform, load",
+        "extract transform load"
+      ],
+      "category": "Analytics"
+    },
+    "SQL": {
+      "aliases": [],
+      "category": "Databases"
+    },
+    "Python": {
+      "aliases": [],
+      "category": "Programming"
+    },
+    "Tableau": {
+      "aliases": [],
+      "category": "Analytics"
+    }
+  }
+}

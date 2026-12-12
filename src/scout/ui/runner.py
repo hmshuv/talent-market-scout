@@ -57,6 +57,8 @@ def step(graph: Any, payload: Any, config: RunnableConfig, on_event: OnEvent) ->
     """Run until the next pause or the end, calling on_event for each progress event."""
     pause: Pause | None = None
     events: list[ProgressEvent] = []
+    if isinstance(payload, dict) and "request" in payload:
+        payload = {**payload, "owner": config.get("configurable", {}).get("user_id", "")}
     for mode, chunk in graph.stream(payload, config, stream_mode=["custom", "updates"]):
         if mode == "custom":
             events.append(chunk)

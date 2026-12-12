@@ -69,7 +69,7 @@ def test_stop_notice_and_run_notes_are_shown(
     install_models([VAGUE, VAGUE, VAGUE])
     fake_search()
     ask, said = scripted(["no idea", "still no idea"])
-    cli.run(build_graph(checkpointer=memory_checkpointer()), "analyst", ask, said.append)
+    cli.run(build_graph(checkpointer=memory_checkpointer()), "data analyst", ask, said.append)
     output = "\n".join(said)
     assert "What is still missing:" in output
     assert '  - "Data Analyst, Bangalore"' in output

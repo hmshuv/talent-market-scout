@@ -521,6 +521,9 @@ class AdTip(BaseModel):
 
 
 class Recommendations(BaseModel):
+    skill_categories: dict[str, str] = Field(
+        default_factory=dict, description="Curated categories of the selected lead skills."
+    )
     suggested_title: str = Field(description="With the client's level, if the request gave one.")
     title_note: str = Field(
         "", description="Set when the level tip fired but the request named no level."
@@ -573,6 +576,9 @@ class TechnicalNotes(BaseModel):
 class RunNotes(BaseModel):
     """What a client needs to trust the brief; the technical record sits in ``technical``."""
 
+    display_currency: str | None = Field(
+        None, description="Preferred ISO display, no currency conversion."
+    )
     questions_asked: list[QA] = Field(default_factory=list)
     plan_edits: list[str] = Field(default_factory=list)
     postings_fetched: int = 0
@@ -816,9 +822,20 @@ CoverageKey = Literal[
 ]
 
 
+class Comparison(BaseModel):
+    """Prior sample identity and counts. The prior run supplies its own evidence file."""
+
+    date: datetime
+    run: str
+    count: int = Field(ge=0)
+    employers: int = Field(ge=0)
+    disclosure: float = Field(ge=0, le=1)
+
+
 class MarketMetrics(BaseModel):
     """Everything compute_metrics produces; write_brief may only cite numbers from here."""
 
+    previous: Comparison | None = None
     demand: DemandMetrics
     pay: PayMetrics
     skills: SkillMetrics

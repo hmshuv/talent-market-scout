@@ -118,6 +118,7 @@ def run_notes(state: ScoutState, extra_notes: list[str], extra_models: list[str]
         extraction_cache_hits=state.get("extraction_cache_hits", 0),
     )
     return RunNotes(
+        display_currency=state.get("display_currency"),
         questions_asked=state.get("clarifications", []),
         plan_edits=state.get("plan_edits", []),
         postings_fetched=state.get("raw_fetched_count", 0),

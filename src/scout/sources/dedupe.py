@@ -15,21 +15,15 @@ from dataclasses import dataclass, field
 
 from rapidfuzz import fuzz
 
+from scout.knowledge import lookup_place
 from scout.schemas import Posting
 
 MIN_SIMILARITY = 92
 """token_sort_ratio of 'title company city'. 92 merges punctuation, case and word-order
 variants of one ad ('Data Analyst - Acme' / 'Acme Data Analyst') and keeps apart ads that
 differ by a level ('Senior Data Analyst' vs 'Data Analyst' at one employer scores ~89)."""
-CITY_ALIASES = {
-    "bengaluru": "bangalore",
-    "gurugram": "gurgaon",
-    "bombay": "mumbai",
-    "madras": "chennai",
-    "calcutta": "kolkata",
-    "new delhi": "delhi",
-}
-"""Official and common names of one city: providers disagree on which they use."""
+
+
 COMPANY_SUFFIX = re.compile(
     r"\b(private|pvt|limited|ltd|llp|llc|inc|plc|corp|corporation|gmbh|co)\b\.?", re.IGNORECASE
 )
@@ -42,9 +36,12 @@ def _normal(text: str | None) -> str:
 
 
 def _city(posting: Posting) -> str:
-    """The first part of the location ('Bangalore, Karnataka' -> 'bangalore'), aliased."""
-    city = _normal((posting.location or "").split(",")[0])
-    return CITY_ALIASES.get(city, city)
+    """Prefer a recognised city even after a neighbourhood prefix."""
+    location = posting.location or ""
+    place = lookup_place(location)
+    if place and place["scope"] == "city":
+        return _normal(place["name"])
+    return _normal(location.split(",")[0])
 
 
 def signature(posting: Posting) -> str:

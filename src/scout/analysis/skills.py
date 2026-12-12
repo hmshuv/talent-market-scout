@@ -13,26 +13,10 @@ from functools import lru_cache
 
 from rapidfuzz import fuzz
 
+from scout.knowledge import entries
+
 SKILL_ALIASES: dict[str, tuple[str, ...]] = {
-    "PostgreSQL": ("postgres", "psql"),
-    "Microsoft SQL Server": ("sql server", "mssql", "ms sql"),
-    "Power BI": ("powerbi", "power-bi"),
-    "Microsoft Excel": ("excel", "ms excel", "advanced excel"),
-    "Google Sheets": ("gsheets", "google spreadsheets"),
-    "Looker Studio": ("google data studio", "data studio"),
-    "Google Analytics": ("ga4",),
-    "Amazon Web Services": ("aws",),
-    "Google Cloud Platform": ("gcp", "google cloud"),
-    "Microsoft Azure": ("azure",),
-    "Kubernetes": ("k8s",),
-    "JavaScript": ("js",),
-    "Node.js": ("nodejs",),
-    "React": ("react.js", "reactjs"),
-    "scikit-learn": ("sklearn", "scikit learn"),
-    "Machine Learning": ("ml",),
-    "Natural Language Processing": ("nlp",),
-    "Artificial Intelligence": ("ai",),
-    "ETL": ("extract, transform, load", "extract transform load"),
+    k: tuple(v["aliases"]) for k, v in entries("skills").items()
 }
 """Canonical name -> other names used in postings. Kept small and hand-checked on purpose:
 an alias is a claim that two strings mean the same skill, so each one must be unambiguous."""

@@ -75,3 +75,18 @@ def test_a_mismatch_is_reported_in_the_table(install_models: InstallModels) -> N
     outcome = run_case(wrong)
     assert problems(outcome) == ["location_scope='region', expected 'city'"]
     assert "location_scope='region', expected 'city'" in table([outcome])
+
+
+def test_repeat_measures_independent_parses(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    install_models: InstallModels,
+) -> None:
+    from scout import eval_intake
+
+    case = next(c for c in CASES if c.request == "devops")
+    model, _ = install_models(replies(case) * 3)
+    monkeypatch.setattr(eval_intake, "load_cases", lambda path: [case])
+    assert eval_intake.main(["--repeat", "3"]) == 0
+    assert len(model.prompts) == 3
+    assert "3/3" in capsys.readouterr().out

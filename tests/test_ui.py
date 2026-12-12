@@ -209,7 +209,7 @@ def test_a_finished_run_loads_from_its_folder_with_every_download(
     assert record.brief == values["brief"]
     assert record.metrics == values["metrics"]
     assert sorted(record.files) == [
-        "brief.json", "brief.md", "evidence.json", "metrics.json", "transcript.json",
+        "brief.json", "brief.md", "evidence.json", "metrics.json", "trace.json", "transcript.json",
     ]  # fmt: skip
     cited = {pid for insight in record.brief.insights for pid in insight.evidence_ids}
     assert set(record.evidence) == cited

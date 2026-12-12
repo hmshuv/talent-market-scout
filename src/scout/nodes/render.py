@@ -6,19 +6,22 @@ the client, transcript.json for a reviewer (questions, answers, plan, edits and 
 technical record), metrics.json (every computed figure with its posting ids) and
 evidence.json (title, employer and link of each cited posting), so a saved run can be
 re-opened and charted in the UI exactly as it was. Rendering is deterministic templating;
-a disk error becomes a warning, and the brief stays in state.
+the trace wrapper adds trace.json after render finishes. On a disk error the brief stays in state.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import sqlite3
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from langchain_core.runnables import RunnableConfig
 
+from scout import memory
 from scout.brief.markdown import public_url, render_markdown
 from scout.progress import report
 from scout.schemas import MarketBrief, Posting
@@ -83,7 +86,12 @@ def render(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     markdown = render_markdown(brief, state.get("postings", {}), state["request"].raw_text)
     folder = run_folder(brief, _runs_dir(config))
     try:
-        folder.mkdir(parents=True, exist_ok=True)
+        # The same role can finish twice in one second. Never overwrite earlier evidence.
+        try:
+            folder.mkdir(parents=True)
+        except FileExistsError:
+            folder = folder.with_name(f"{folder.name}_{uuid4().hex[:12]}")
+            folder.mkdir()
         (folder / "brief.json").write_text(brief.model_dump_json(indent=2), encoding="utf-8")
         (folder / "brief.md").write_text(markdown, encoding="utf-8")
         _write_json(folder / "transcript.json", transcript(state, brief))
@@ -93,5 +101,15 @@ def render(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     except OSError as exc:
         report("render", f"Could not save the brief: {exc}")
         return {"brief_markdown": markdown, "warnings": [f"Could not save the brief: {exc}"]}
+    notes = []
+    if metrics is not None and "plan" in state:
+        try:
+            memory.snapshot(state["plan"], metrics, folder.name)
+        except (sqlite3.Error, OSError) as exc:
+            notes.append(f"Snapshot unavailable: {exc}")
     report("render", f"Saved the brief: {folder}")
-    return {"brief_markdown": markdown, "output_dir": str(folder)}
+    return {
+        "brief_markdown": markdown,
+        "output_dir": str(folder),
+        **({"tech_notes": notes} if notes else {}),
+    }

@@ -13,6 +13,7 @@ Exit code: 0 if every case matches, 1 if any differs, 2 for a configuration prob
 
 from __future__ import annotations
 
+import argparse
 import logging
 import sys
 from collections.abc import Sequence
@@ -23,7 +24,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, Field
 
-from scout.config import ConfigError, config_problems
+from scout.config import ConfigError, get_settings
 from scout.graph import route_after_intake
 from scout.nodes.clarify import pair_answers
 from scout.nodes.intake import intake
@@ -85,7 +86,7 @@ def run_case(case: Case) -> Outcome:
     outcome = Outcome(case)
     state: ScoutState = {"request": HiringRequest(raw_text=case.request)}
     for number in range(len(case.answers) + 1):
-        _apply(state, intake(state))
+        _apply(state, intake(state, use_cache=False))
         pending = state.get("pending_questions", [])
         if number == 0:
             outcome.asked = [question.about for question in pending]
@@ -183,13 +184,35 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     logging.basicConfig(level=logging.ERROR)
     try:
-        problems_found = config_problems()
+        get_settings()
+        problems_found: list[str] = []
     except ConfigError as exc:
         problems_found = exc.problems
     if problems_found:
         print(ConfigError(problems_found), file=sys.stderr)
         return 2
-    cases = load_cases(Path(args[0]) if args else CASES_PATH)
+
+    parser = argparse.ArgumentParser(
+        description="Independent intake evaluations, bypassing the parse cache"
+    )
+    parser.add_argument("path", nargs="?", type=Path, default=CASES_PATH)
+    parser.add_argument("--repeat", type=int, default=1)
+    options = parser.parse_args(args)
+    if options.repeat < 1:
+        parser.error("--repeat must be positive")
+    cases = load_cases(options.path)
+    if options.repeat > 1:
+        failed = False
+        for i, case in enumerate(cases, 1):
+            errors = [problems(run_case(case)) for _ in range(options.repeat)]
+            passes = sum(not issues for issues in errors)
+            failed |= passes != options.repeat
+            print(
+                f"{i} | {case.request} {case.answers} | {passes}/{options.repeat} | "
+                + " / ".join("; ".join(e) for e in errors if e),
+                flush=True,
+            )
+        return int(failed)
     outcomes = [run_case(case) for case in cases]
     print(table(outcomes))
     print()

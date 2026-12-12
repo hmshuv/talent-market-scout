@@ -11,20 +11,23 @@ ask for given each source's remaining budget). Code keeps every guarantee the mo
     its budget and per-run cap before every request; postings are deduped by id, then
     across sources by title, company and city (sources/dedupe.py);
   - if the model fails or makes no usable call, the approved plan is run directly.
-One model turn per fetch, not a loop: widening a thin search is the graph's broaden step.
+Lookup results can inform another turn. Only the graph may widen a thin search.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import sqlite3
 from dataclasses import dataclass, field
 from typing import Any
 
-from langchain_core.messages import ToolCall
+from langchain_core.messages import ToolCall, ToolMessage
 from langchain_core.runnables import RunnableConfig
-from pydantic import BaseModel, ValidationError
+from langchain_core.tools import BaseTool, tool
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from scout import knowledge, memory
 from scout.analysis.relevance import relevant_ids
 from scout.config import ConfigError
 from scout.llm import StructuredCallError, tool_turn
@@ -34,8 +37,15 @@ from scout.progress import report
 from scout.prompts.fetch import build_fetch_messages
 from scout.schemas import COUNTRY_SEARCH_NAMES, Country, Posting, SearchPlan, SearchScope
 from scout.sources.dedupe import remove_cross_source_duplicates
-from scout.sources.search import PROCESS_RUN_ID, SearchResult, live_calls_left, search_jobs
+from scout.sources.search import (
+    PROCESS_RUN_ID,
+    SearchResult,
+    live_calls_left,
+    preferred,
+    search_jobs,
+)
 from scout.state import ScoutState
+from scout.trace import emit, timed
 
 logger = logging.getLogger(__name__)
 
@@ -44,11 +54,12 @@ class SearchArgs(BaseModel):
     """The arguments the model may choose, plus the plan's scope and remote filter, which
     code sets after validating the call (run_id too, at execution)."""
 
-    title_variants: list[str]
+    model_config = ConfigDict(extra="forbid")
+    title_variants: list[str] = Field(min_length=1, max_length=3)
     location: str
     country: Country
     max_days_old: int = 30
-    target_postings: int = 100
+    target_postings: int = Field(100, ge=10, le=500)
     location_scope: SearchScope = "city"
     remote: bool = False
 
@@ -62,6 +73,7 @@ class SearchArgs(BaseModel):
 class _Collected:
     """Postings and notes gathered across this fetch's searches."""
 
+    steps: int = 0
     postings: dict[str, Posting] = field(default_factory=dict)
     raw_count: int = 0
     queries: list[str] = field(default_factory=list)
@@ -125,6 +137,8 @@ def _check_call(call: ToolCall, plan: SearchPlan) -> SearchArgs | str:
         return f"Ignored {_describe_call(args)}: it searches outside the approved plan."
     if args.country != plan.country_code or args.max_days_old != plan.max_days_old:
         return f"Ignored {_describe_call(args)}: country or recency differs from the plan."
+    if args.target_postings > plan.target_postings:
+        return "Ignored a tool call above the approved posting target."
     return args.pinned_to(plan)
 
 
@@ -157,12 +171,25 @@ def plain_search(variant: str, args: SearchArgs, found: dict[str, int | None]) -
 
 def _execute(args: SearchArgs, label: str, run_id: str, collected: _Collected) -> None:
     """Run one search for the variants not yet searched in this fetch, and collect it."""
-    fresh = [v for v in args.title_variants if _norm(v) not in collected.searched]
+    distinct = {_norm(v): v for v in args.title_variants}
+    fresh = [v for k, v in distinct.items() if k not in collected.searched]
     if not fresh:
+        emit(
+            "tool_skipped", "Variants already searched", tool="search_jobs", args=args.model_dump()
+        )
         return
     args = args.model_copy(update={"title_variants": fresh})
     collected.searched.update(_norm(variant) for variant in fresh)
-    result = _run_search(args, run_id)
+    collected.steps += 1
+    with timed("tool_latency", "search_jobs"):
+        result = _run_search(args, run_id)
+    emit(
+        "tool",
+        f"search_jobs: {len(result.postings)} postings",
+        tool="search_jobs",
+        args=args.model_dump(),
+        result={"postings": len(result.postings), "warnings": len(result.warnings)},
+    )
     collected.queries += [f"{label}: {_describe_call(args)}", *result.queries_run]
     collected.searches += [plain_search(v, args, result.found.get(v, {})) for v in fresh]
     collected.warnings += result.warnings
@@ -175,33 +202,92 @@ def _execute(args: SearchArgs, label: str, run_id: str, collected: _Collected) -
         collected.postings.setdefault(posting.id, posting)
 
 
-def _model_calls(plan: SearchPlan, run_id: str) -> tuple[list[ToolCall], list[str], list[str]]:
-    """Ask the model for search_jobs calls. Returns (calls, models used, warnings)."""
+MAX_STEPS = 6
+"""One run-wide allowance, including broadened searches and deterministic fallback."""
+
+
+def _lookups(plan: SearchPlan) -> dict[str, BaseTool]:
+    """Zero-argument tools close over the approved plan. No other market is accessible."""
+
+    @tool
+    def lookup_location() -> dict[str, Any]:
+        """Look up the approved place in the local geography index."""
+        return knowledge.lookup_place(plan.location) or {"location": plan.location}
+
+    @tool
+    def title_variants() -> list[str]:
+        """Return related titles that are also in the approved plan."""
+        related = {_norm(v) for v in knowledge.variants(plan.title_variants[0])}
+        return [t for t in plan.title_variants if _norm(t) in related]
+
+    @tool
+    def recall_past_run() -> dict[str, Any]:
+        """Recall the latest sample for this user and approved market, if available."""
+        return {k: v for k, v in memory.previous(plan).items() if k != "run"}
+
+    return {t.name: t for t in (lookup_location, title_variants, recall_past_run)}
+
+
+def _dispatch(
+    call: ToolCall, tools: dict[str, BaseTool], plan: SearchPlan, run_id: str, collected: _Collected
+) -> str:
+    """Only executed calls spend the allowance. Reserve the last step for search."""
+    name = call["name"]
+    if collected.steps >= MAX_STEPS:
+        warning = "Tool limit reached (6 steps)."
+    elif name in tools:
+        if call["args"]:
+            warning = f"Ignored arguments to plan-bound {name}."
+        elif collected.steps == MAX_STEPS - 1 and not collected.searched:
+            warning = "Last step reserved for search_jobs."
+        else:
+            collected.steps += 1
+            try:
+                with timed("tool_latency", name):
+                    result = tools[name].invoke({})
+                msg = json.dumps(result)
+            except (ValueError, sqlite3.Error, OSError) as exc:
+                msg = f"{name} unavailable: {type(exc).__name__}"
+                collected.warnings.append(msg)
+            emit("tool", f"{name}: {msg}", tool=name, args={}, result=msg)
+            return msg
+    else:
+        checked = _check_call(call, plan)
+        if not isinstance(checked, str):
+            _execute(checked, f"Model call {collected.steps + 1}", run_id, collected)
+            return f"{len(collected.postings)} postings collected"
+        warning = checked
+    collected.warnings.append(warning)
+    emit("tool_rejected", warning, tool=name)
+    return warning
+
+
+def _search_plan(plan: SearchPlan, run_id: str, steps: int = 0) -> tuple[_Collected, list[str]]:
+    """Let lookups inform the next model turn. Stop on search, no progress or the cap."""
+    collected = _Collected(steps=steps)
+    models: list[str] = []
+    tools = _lookups(plan)
     try:
-        calls_left = live_calls_left(run_id)
-    except (ConfigError, sqlite3.Error, OSError) as exc:
-        return [], [], [f"Could not read the API budget, so the plan was run directly: {exc}"]
-    try:
-        reply, model = tool_turn(
-            build_fetch_messages(plan, calls_left), [search_jobs], purpose="fast"
-        )
+        messages = build_fetch_messages(plan, live_calls_left(run_id))
+        while collected.steps < MAX_STEPS:
+            before = collected.steps
+            reply, model = tool_turn(messages, [search_jobs, *tools.values()], purpose="fast")
+            models.append(model)
+            messages.append(reply)
+            if reply.invalid_tool_calls:
+                collected.warnings.append("Ignored malformed tool arguments.")
+                emit("tool_rejected", "Malformed tool arguments")
+            for call in reply.tool_calls:
+                result = _dispatch(call, tools, plan, run_id, collected)
+                messages.append(ToolMessage(content=result, tool_call_id=call.get("id") or "call"))
+            if collected.searched or before == collected.steps or collected.steps >= MAX_STEPS - 1:
+                break
     except StructuredCallError as exc:
-        return [], [], [f"Search model failed, so the plan was run directly: {exc}"]
-    return list(reply.tool_calls), [model], []
-
-
-def _search_plan(plan: SearchPlan, run_id: str) -> tuple[_Collected, list[str]]:
-    """Run the model's valid calls, or the plan itself if there are none."""
-    collected = _Collected()
-    calls, models, warnings = _model_calls(plan, run_id)
-    collected.warnings += warnings
-    checked = [_check_call(call, plan) for call in calls]
-    collected.warnings += [outcome for outcome in checked if isinstance(outcome, str)]
-    valid = [outcome for outcome in checked if isinstance(outcome, SearchArgs)]
-    for number, args in enumerate(valid, start=1):
-        _execute(args, f"Model call {number}", run_id, collected)
-    if not valid:
-        if calls or not warnings:
+        collected.warnings.append(f"Search model failed, so the plan was run directly: {exc}")
+    except (ConfigError, sqlite3.Error, OSError) as exc:
+        collected.warnings.append(f"Cannot read source budget: {exc}")
+    if not collected.searched and collected.steps < MAX_STEPS:
+        if models:
             collected.warnings.append(
                 "The model made no usable search_jobs call, so the plan was run directly."
             )
@@ -211,16 +297,20 @@ def _search_plan(plan: SearchPlan, run_id: str) -> tuple[_Collected, list[str]]:
             target_postings=plan.target_postings,
         ).pinned_to(plan)  # fmt: skip
         _execute(plan_args, "Direct search (plan)", run_id, collected)
+    if not collected.searched:
+        collected.warnings.append("Tool limit reached (6 steps).")
     skipped = [v for v in plan.title_variants if _norm(v) not in collected.searched]
     if skipped:
         collected.warnings.append(f"The model chose not to search: {', '.join(skipped)}.")
     return collected, models
 
 
-def _thin_sample_warning(relevant: int, state: ScoutState) -> list[str]:
+def _thin_sample_warning(relevant: int, state: ScoutState, steps: int = 0) -> list[str]:
     """Warn once, when the sample is final: no broadening step will follow this fetch."""
     attempts = state.get("broaden_attempts", 0)
-    if relevant >= ENOUGH_POSTINGS or should_broaden(relevant, attempts, state["plan"]):
+    if relevant >= ENOUGH_POSTINGS or (
+        steps < MAX_STEPS and should_broaden(relevant, attempts, state["plan"])
+    ):
         return []
     return [
         f"Only {relevant} relevant postings after {attempts} of {MAX_BROADENS} broadening "
@@ -279,7 +369,11 @@ def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     before."""
     plan = state["plan"]
     report("fetch", f"Searching job sources: {describe_plan(plan)}")
-    collected, models = _search_plan(plan, _run_id(config))
+    token = preferred.set(tuple(state.get("preferred_sources", [])))
+    try:
+        collected, models = _search_plan(plan, _run_id(config), state.get("tool_steps", 0))
+    finally:
+        preferred.reset(token)
     known = state.get("postings", {})
     added = _cross_source(collected, known)
     new = added.postings
@@ -289,6 +383,7 @@ def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     market, market_notes = _market(plan, collected.totals, relevant)
     return {
         **market,
+        "tool_steps": collected.steps,
         "postings": new,
         "raw_fetched_count": state.get("raw_fetched_count", 0) + collected.raw_count,
         "relevant_count": relevant,
@@ -299,5 +394,5 @@ def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
         "searches": collected.searches,
         "models_used": models,
         "tech_notes": list(dict.fromkeys([*collected.warnings, *added.notes, *market_notes])),
-        "warnings": _thin_sample_warning(relevant, state),
+        "warnings": _thin_sample_warning(relevant, state, collected.steps),
     }

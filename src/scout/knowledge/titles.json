@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "source": "Hand-curated project vocabulary and common aliases. No external dataset.",
+  "entries": {
+    "Data Analyst": {
+      "aliases": [
+        "data analist"
+      ],
+      "related": [
+        "analytics analyst",
+        "business intelligence analyst"
+      ]
+    },
+    "AI Engineer": {
+      "aliases": [
+        "artificial intelligence engineer"
+      ],
+      "related": [
+        "machine learning engineer"
+      ]
+    },
+    "Content Writer": {
+      "aliases": [],
+      "related": [
+        "copywriter"
+      ]
+    },
+    "Data Scientist": {
+      "aliases": [],
+      "related": [
+        "applied scientist"
+      ]
+    },
+    "Software Development Engineer": {
+      "aliases": [
+        "SDE"
+      ],
+      "related": [
+        "software engineer"
+      ]
+    },
+    "Software Engineer": {
+      "aliases": [],
+      "related": [
+        "software developer"
+      ]
+    },
+    "Java Developer": {
+      "aliases": [],
+      "related": [
+        "java engineer"
+      ]
+    },
+    "Machine Learning Engineer": {
+      "aliases": [
+        "ML engineer"
+      ],
+      "related": [
+        "AI engineer"
+      ]
+    },
+    "Nurse": {
+      "aliases": [],
+      "related": [
+        "registered nurse"
+      ]
+    },
+    "Product Manager": {
+      "aliases": [],
+      "related": [
+        "product lead"
+      ]
+    },
+    "Backend Engineer": {
+      "aliases": [
+        "back-end engineer"
+      ],
+      "related": [
+        "backend developer"
+      ]
+    },
+    "DevOps Engineer": {
+      "aliases": [
+        "devops"
+      ],
+      "related": [
+        "site reliability engineer"
+      ]
+    },
+    "React Developer": {
+      "aliases": [
+        "React dev"
+      ],
+      "related": [
+        "react engineer"
+      ]
+    },
+    "Accountant": {
+      "aliases": [],
+      "related": [
+        "staff accountant"
+      ]
+    },
+    "Chartered Accountant": {
+      "aliases": [],
+      "related": [
+        "accountant"
+      ]
+    },
+    "Data Engineer": {
+      "aliases": [],
+      "related": [
+        "data platform engineer"
+      ]
+    },
+    "Python Developer": {
+      "aliases": [],
+      "related": [
+        "python engineer"
+      ]
+    },
+    "UX Designer": {
+      "aliases": [
+        "user experience designer"
+      ],
+      "related": [
+        "product designer"
+      ]
+    }
+  }
+}

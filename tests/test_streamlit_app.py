@@ -148,7 +148,7 @@ def test_two_vague_answers_end_in_the_stop_notice(
     install_models([VAGUE, VAGUE, VAGUE])
     searcher = fake_search()
     at = open_app()
-    at.text_input[0].input("analyst")
+    at.text_input[0].input("data analyst")
     submit(at, "Research")
     for _ in range(2):
         at.text_input[0].input("no idea")
@@ -167,9 +167,12 @@ def test_a_saved_run_opens_from_the_sidebar(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
     values = finished_run(install_models, fake_search)
+    sample = Path("samples") / "demo"
+    sample.parent.mkdir()
+    Path(values["output_dir"]).rename(sample)
     at = open_app()
-    assert at.sidebar.selectbox[0].value == Path(values["output_dir"])
-    at.sidebar.button[-1].click().run()
+    assert at.sidebar.selectbox[0].value == sample
+    next(b for b in at.sidebar.button if b.label == "Open").click().run()
     assert not at.exception, at.exception
     assert at.header[0].value == "Data Analyst, Bangalore"
     assert len(at.metric) == 4
@@ -249,3 +252,42 @@ def test_a_visitor_over_the_hourly_cap_is_offered_recorded_searches(
     assert "1 live search per visitor per hour" in at.info[0].value
     assert at.button(key="cap-Software Engineer, Bangalore").label == "Software Engineer, Bangalore"
     assert searcher.searches == []
+
+
+def test_browser_restores_only_its_own_paused_thread(install_models):
+    install_models([CLEAR, PLAN])
+    app = open_app()
+    app.text_input[0].input("Data Analyst, Bangalore")
+    submit(app, "Research")
+    key = app.session_state["profile_token"]
+    thread = app.session_state["run_config"]["configurable"]["thread_id"]
+    st.cache_resource.clear()
+    fresh = open_app()
+
+    def enter(label, value):
+        next(w for w in fresh.sidebar.text_input if w.label == label).input(value)
+
+    def click(label):
+        next(b for b in fresh.sidebar.button if b.label == label).click().run()
+        assert not fresh.exception
+
+    enter("Resume thread ID", thread)
+    click("Resume paused run")
+    assert "No paused run" in fresh.sidebar.error[0].value
+    enter("Restore profile key", key)
+    click("Restore profile")
+    enter("Resume thread ID", thread)
+    click("Resume paused run")
+    assert fresh.subheader[0].value == "Proposed search"
+    assert fresh.session_state["run_config"]["configurable"]["thread_id"] == thread
+
+
+def test_another_browser_does_not_list_my_transcript(install_models, fake_search):
+    install_models([CLEAR, PLAN, search(), *EXTRACTION])
+    fake_search(30)
+    app = open_app()
+    app.text_input[0].input("Data Analyst, Bangalore")
+    submit(app, "Research")
+    submit(app, "Approve and search")
+    assert app.sidebar.selectbox
+    assert not open_app().sidebar.selectbox

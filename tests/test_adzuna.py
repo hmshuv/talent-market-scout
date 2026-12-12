@@ -6,6 +6,7 @@ expect fails the test instead of reaching Adzuna.
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -585,3 +586,24 @@ def test_a_city_search_keeps_its_cache_key() -> None:
         "content-type": "application/json",
     }  # fmt: skip
     assert AdzunaQuery("x", "", "in", 30, 1).describe() == "'x' country-wide (in) page 1"
+
+
+def test_agent_trace_accounts_for_each_attempt(router, make_client, install_models, monkeypatch):
+    """One transient failure plus success costs two credits, even in a single tool call."""
+    from scout import cli
+    from scout.durable import durable_graph
+    from tests.test_graph import CLEAR, EXTRACTION, PLAN
+    from tests.test_graph import search as call
+
+    client = make_client()
+    monkeypatch.setitem(search.FACTORIES, "adzuna", lambda: AdzunaSource(client))
+    router.get(host=HOST, path=path(1)).mock(side_effect=[httpx.Response(429), ok(35)])
+    install_models([{}, CLEAR, PLAN, call(title_variants=["data analyst"]), *EXTRACTION])
+    state = cli.run(durable_graph(), "Data Analyst, Bangalore", lambda _: "")
+    data = (Path(state["output_dir"]) / "trace.json").read_text()
+    assert APP_ID not in data
+    assert APP_KEY not in data
+    rows = json.loads(data)
+    assert sum(row.get("credits", 0) for row in rows) == used(client) == 2
+    assert len([row for row in rows if row["event"] == "retry"]) == 2
+    assert any(row.get("served") == "live" for row in rows)

@@ -348,6 +348,13 @@ def test_groq_gpt_oss_uses_low_reasoning_effort(valid_env: dict[str, str]) -> No
     llm = get_llm(ModelSpec("groq", "openai/gpt-oss-120b"))
     assert isinstance(llm, ChatGroq)
     assert llm.reasoning_effort == "low"
+    # ChatGroq 1.2.1 normalises an explicit zero during model validation.
+    assert llm.temperature in (0, 1e-8)
+
+
+@pytest.mark.parametrize("model", ["gemini-3.5-flash-lite", "gemini-3.8-flash"])
+def test_fixed_sampling_models_omit_temperature(model: str) -> None:
+    assert not config.supports_temperature(ModelSpec("google", model))
 
 
 @pytest.mark.parametrize(

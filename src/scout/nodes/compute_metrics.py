@@ -6,8 +6,10 @@ pure functions in scout.analysis, assigns confidence by code and scores the hiri
 
 from __future__ import annotations
 
+import sqlite3
 from typing import Any
 
+from scout import memory
 from scout.analysis.conversion import conversion_assumptions, conversion_metrics
 from scout.analysis.coverage import MIN_POSTINGS_WITH_DATA, cap, metric_coverage
 from scout.analysis.demand import AGE_ASSUMPTION, demand_metrics, level_name
@@ -22,7 +24,7 @@ from scout.analysis.scoring import (
 from scout.analysis.skill_stats import skill_basis, skill_metrics, skills_assumption
 from scout.nodes.intake import CURRENCY_BY_COUNTRY
 from scout.progress import report
-from scout.schemas import DemandMetrics, MarketMetrics, MetricConfidence
+from scout.schemas import Comparison, DemandMetrics, MarketMetrics, MetricConfidence
 from scout.state import ScoutState
 
 
@@ -85,6 +87,24 @@ def compute_metrics(state: ScoutState) -> dict[str, Any]:
     """Compute and store the run's metrics; pay exclusions go to the run notes."""
     report("compute_metrics", "Computing demand, pay and skills figures")
     metrics, warnings = build_metrics(state)
+    tech = []
+    if memory.context()[0] is not None and "plan" in state:
+        try:
+            old = memory.previous(state["plan"])
+            if old:
+                metrics.previous = Comparison.model_validate(old)
+                tech.append(f"Prior sample evidence: {metrics.previous.run}/metrics.json")
+                report(
+                    "compute_metrics",
+                    f"Since {old['date'][:10]}: {old['count']} to "
+                    f"{metrics.demand.relevant_count} analysed postings, "
+                    f"{old['employers']} to {metrics.demand.unique_employers} employers",
+                )
+            else:
+                metrics.assumptions.append("no earlier run to compare")
+                report("compute_metrics", "no earlier run to compare")
+        except (ValueError, sqlite3.Error, OSError) as exc:
+            tech.append(f"Earlier snapshot unavailable: {exc}")
     label = metrics.outlook.label or "not scored"
     report("compute_metrics", f"Outlook: {label}; {metrics.pay.sample_size} salaries used")
-    return {"metrics": metrics, "warnings": warnings}
+    return {"metrics": metrics, "warnings": warnings, **({"tech_notes": tech} if tech else {})}

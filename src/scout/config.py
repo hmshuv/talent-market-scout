@@ -520,14 +520,27 @@ def _low_reasoning_kwargs(spec: ModelSpec) -> dict[str, Any]:
     return {}
 
 
+def supports_temperature(spec: ModelSpec) -> bool:
+    """Opt in only for configurable families. Flash-Lite 3.5 and Flash 3.8 are fixed."""
+    name = spec.model.lower().split("/")[-1]
+    return (
+        spec.provider == "groq"
+        or (spec.provider == "openai" and name.startswith(("gpt-4", "gpt-3.5")))
+        or (spec.provider == "anthropic" and name.startswith(("claude-3", "claude-sonnet-4-5")))
+        or (
+            spec.provider == "google"
+            and name.startswith(("gemini-2.0", "gemini-3.0", "gemini-3.1"))
+        )
+    )
+
+
 @lru_cache(maxsize=8)
 def get_llm(spec: ModelSpec, quick: bool = False) -> BaseChatModel:
     """Return the chat model for a spec, built from settings and cached per process.
 
     ``quick`` models hand over fast (HANDOVER_TIMEOUT_S, no SDK retries) because a later model
-    in their chain is their retry. Temperature is left at the provider default: some current
-    models reject any other value, and reproducibility comes from structured output plus
-    Python-computed numbers instead.
+    in their chain is their retry. Pin sampling only on models that accept it.
+    Leave reasoning-only providers that restrict sampling parameters at their defaults.
     """
     settings = get_settings()
     kwargs: dict[str, Any] = {
@@ -536,6 +549,8 @@ def get_llm(spec: ModelSpec, quick: bool = False) -> BaseChatModel:
         "timeout": HANDOVER_TIMEOUT_S if quick else LLM_TIMEOUT_S,
         "max_retries": 0 if quick else LLM_SDK_MAX_RETRIES,
     }
+    if supports_temperature(spec):
+        kwargs["temperature"] = 0
     kwargs |= _low_reasoning_kwargs(spec)
     return _chat_model_class(spec.provider)(**kwargs)
 

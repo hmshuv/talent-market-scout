@@ -35,7 +35,7 @@ CLEAR = reply(True, role="Data Analyst", location="Bangalore", country_code="in"
 VAGUE = reply(False, ["Which country: India, the US or the UK?"], role="Data Analyst")
 
 
-def state(raw: str = RAW, **extra: Any) -> ScoutState:
+def state(raw: str = "research jobs", **extra: Any) -> ScoutState:
     return ScoutState(request=HiringRequest(raw_text=raw), **extra)  # type: ignore[typeddict-item]
 
 
@@ -52,7 +52,7 @@ def answered(question: str, answer: str, about: str = "location") -> list[QA]:
 # ---------------------------------------------------------------------------
 def test_clear_request_is_parsed_with_code_owned_fields(install_models: InstallModels) -> None:
     install_models([CLEAR])
-    update = intake(state())
+    update = intake(state(RAW))
     request = update["request"]
     assert (request.role, request.location, request.country_code) == (
         "Data Analyst",

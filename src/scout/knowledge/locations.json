@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "source": "Hand-curated project vocabulary and common aliases. No external dataset.",
+  "entries": {
+    "India": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "country",
+      "region": null,
+      "aliases": [
+        "Bharat"
+      ]
+    },
+    "Karnataka": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "region",
+      "region": "Karnataka",
+      "aliases": []
+    },
+    "Maharashtra": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "region",
+      "region": "Maharashtra",
+      "aliases": []
+    },
+    "Tamil Nadu": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "region",
+      "region": "Tamil Nadu",
+      "aliases": []
+    },
+    "Telangana": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "region",
+      "region": "Telangana",
+      "aliases": []
+    },
+    "Haryana": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "region",
+      "region": "Haryana",
+      "aliases": []
+    },
+    "Bangalore": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Karnataka",
+      "aliases": [
+        "Bengaluru",
+        "Banglore"
+      ]
+    },
+    "Pune": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Maharashtra",
+      "aliases": []
+    },
+    "Mumbai": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Maharashtra",
+      "aliases": [
+        "Bombay"
+      ]
+    },
+    "Hyderabad": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Telangana",
+      "aliases": []
+    },
+    "Chennai": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Tamil Nadu",
+      "aliases": [
+        "Madras"
+      ]
+    },
+    "Gurgaon": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Haryana",
+      "aliases": [
+        "Gurugram"
+      ]
+    },
+    "Kolkata": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "West Bengal",
+      "aliases": [
+        "Calcutta"
+      ]
+    },
+    "Delhi": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Delhi",
+      "aliases": [
+        "New Delhi"
+      ]
+    },
+    "Noida": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Uttar Pradesh",
+      "aliases": []
+    },
+    "UK": {
+      "country": "gb",
+      "currency": "GBP",
+      "scope": "country",
+      "region": null,
+      "aliases": [
+        "United Kingdom",
+        "Britain",
+        "Great Britain"
+      ]
+    },
+    "England": {
+      "country": "gb",
+      "currency": "GBP",
+      "scope": "region",
+      "region": "England",
+      "aliases": []
+    },
+    "London": {
+      "country": "gb",
+      "currency": "GBP",
+      "scope": "city",
+      "region": "England",
+      "aliases": []
+    },
+    "Manchester": {
+      "country": "gb",
+      "currency": "GBP",
+      "scope": "city",
+      "region": "England",
+      "aliases": []
+    },
+    "US": {
+      "country": "us",
+      "currency": "USD",
+      "scope": "country",
+      "region": null,
+      "aliases": [
+        "USA",
+        "United States",
+        "United States of America"
+      ]
+    },
+    "Texas": {
+      "country": "us",
+      "currency": "USD",
+      "scope": "region",
+      "region": "Texas",
+      "aliases": []
+    },
+    "California": {
+      "country": "us",
+      "currency": "USD",
+      "scope": "region",
+      "region": "California",
+      "aliases": []
+    },
+    "New York": {
+      "country": "us",
+      "currency": "USD",
+      "scope": "city",
+      "region": "New York",
+      "aliases": [
+        "NYC",
+        "New York City"
+      ]
+    },
+    "Austin": {
+      "country": "us",
+      "currency": "USD",
+      "scope": "city",
+      "region": "Texas",
+      "aliases": []
+    },
+    "San Francisco": {
+      "country": "us",
+      "currency": "USD",
+      "scope": "city",
+      "region": "California",
+      "aliases": []
+    },
+    "Los Angeles": {
+      "country": "us",
+      "currency": "USD",
+      "scope": "city",
+      "region": "California",
+      "aliases": []
+    },
+    "Seattle": {
+      "country": "us",
+      "currency": "USD",
+      "scope": "city",
+      "region": "Washington",
+      "aliases": []
+    }
+  }
+}

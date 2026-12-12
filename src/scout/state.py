@@ -34,6 +34,16 @@ def merge_postings(left: dict[str, Posting], right: dict[str, Posting]) -> dict[
 
 class ScoutState(TypedDict, total=False):
     # --- Intake & clarification -------------------------------------------
+    trace_path: str
+    """Persisted event log, including runs that stop before a brief is available."""
+    owner: str
+    """Opaque profile id for checking access before resuming a paused run."""
+    tool_steps: int
+    """Cumulative count of fetch tool invocations across broadening, including fallback."""
+    display_currency: str | None
+    """Optional ISO label for local pay. Never used for exchange rate calculations."""
+    preferred_sources: list[str]
+    """Explicit source preferences can narrow but never extend the configured allowlist."""
     request: HiringRequest
     """Parsed request. Written by intake (re-parsed after each clarification). Read by plan."""
 

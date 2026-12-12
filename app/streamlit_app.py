@@ -13,12 +13,16 @@ live run needs a permit (sources/public.py) unless OWNER_MODE=true.
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import secrets
+import sqlite3
 from pathlib import Path
 from typing import Any
 
 import altair as alt
 import streamlit as st
+from langchain_core.runnables import RunnableConfig
 
 from scout.brief.markdown import (
     ADZUNA_ATTRIBUTION,
@@ -27,7 +31,8 @@ from scout.brief.markdown import (
     technical_lines,
 )
 from scout.config import ConfigError, SourceMode, config_problems, get_settings
-from scout.graph import build_graph, memory_checkpointer
+from scout.durable import durable_graph, restore
+from scout.memory import profile
 from scout.model_quota import get_quota_ledger
 from scout.nodes.plan import describe_plan
 from scout.nodes.stop import COUNTRY_NAMES
@@ -60,7 +65,7 @@ st.set_page_config(
 @st.cache_resource
 def get_graph() -> Any:
     """One compiled graph per process; runs are kept apart by their thread ids."""
-    return build_graph(checkpointer=memory_checkpointer())
+    return durable_graph()
 
 
 # ---------------------------------------------------------------------------
@@ -108,7 +113,7 @@ def start_run(text: str, edits: dict[str, Any] | None = None) -> None:
     reset_run()
     if not text.strip():
         return
-    config = runner.new_run_config()
+    config = browser_config()
     if edits is None and current_mode() == "live":
         refusal = admit_live_run(config["configurable"]["thread_id"], visitor_ip())
         if refusal is not None:
@@ -190,12 +195,16 @@ def examples() -> None:
 
 
 def saved_runs() -> None:
-    runs = list_runs()
+    runs = list_runs((Path("samples"), profile_runs()))
     if not runs:
         st.caption("No saved runs yet: finished runs appear here.")
         return
     folder = st.selectbox(
-        "Open a sample run", runs, format_func=lambda p: f"{p.parent.name}/{p.name}"
+        "Open a sample run",
+        runs,
+        format_func=lambda p: (
+            f"{'samples' if p.parent.name == 'samples' else 'your runs'}/{p.name}"
+        ),
     )
     if st.button("Open", width="stretch", disabled=folder is None):
         reset_run()
@@ -203,7 +212,59 @@ def saved_runs() -> None:
         st.rerun()
 
 
+def profile_id() -> str:
+    """Only a high-entropy private recovery key unlocks a browser profile."""
+    return hashlib.sha256(str(st.session_state.profile_token).encode()).hexdigest()
+
+
+def profile_runs() -> Path:
+    """Private browser transcripts must not appear in other visitors' saved runs."""
+    return Path("runs") / profile_id()
+
+
+def browser_config() -> RunnableConfig:
+    return runner.new_run_config(user_id=profile_id(), runs_dir=str(profile_runs()))
+
+
+def memory_panel() -> None:
+    state = st.session_state
+    with st.expander("Memory and resume"):
+        st.caption("Save this private recovery key to restore your profile after restart.")
+        if st.button("Show private recovery key"):
+            st.code(state.profile_token)
+        key = st.text_input("Restore profile key", type="password")
+        if st.button("Restore profile"):
+            if len(key) != 43:
+                st.error("Enter the saved recovery key.")
+            else:
+                reset_run()
+                state.profile_token = key
+                st.rerun()
+        try:
+            graph = get_graph()
+            details = profile(graph.store, profile_id(), st.button("Reset preferences"))
+            st.json(details)
+            if state.get("pause"):
+                st.caption("Paused thread ID")
+                st.code(state.run_config["configurable"]["thread_id"])
+            thread = st.text_input("Resume thread ID")
+            if st.button("Resume paused run"):
+                config = browser_config()
+                config["configurable"]["thread_id"] = thread
+                step = restore(graph, config)
+                reset_run()
+                state.run_config = config
+                state.run_values = step.values
+                state.request_text = step.values["request"].raw_text
+                state.pause = step.pause
+                st.rerun()
+        except (ValueError, sqlite3.Error, OSError) as exc:
+            st.error(f"Memory unavailable: {exc}")
+
+
 def sidebar() -> None:
+    if "profile_token" not in st.session_state:
+        st.session_state.profile_token = secrets.token_urlsafe(32)
     with st.sidebar:
         st.title("Talent Market Scout")
         if st.button("New run", type="primary", width="stretch"):
@@ -216,6 +277,7 @@ def sidebar() -> None:
         examples()
         st.divider()
         saved_runs()
+        memory_panel()
 
 
 # ---------------------------------------------------------------------------

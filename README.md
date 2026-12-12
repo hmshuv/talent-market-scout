@@ -25,12 +25,45 @@ To use only one provider, remove the other's models from `FAST_MODELS` and `QUAL
 The run asks any clarifying questions, shows the search plan for approval (press Enter to approve),
 then writes `runs/<timestamp>_<role>-<city>/`: `brief.md` (for the client), `brief.json`,
 `metrics.json` (every computed figure), `evidence.json` (the cited postings) and `transcript.json`
-(questions, plan, searches and model calls).
+(questions, plan, searches and model calls). `trace.json` records the execution.
 
 By default every job source runs in **replay** mode: it serves recorded responses and never touches
 the network. A fresh clone has small synthetic recordings for "data analyst" in Bangalore only (see
 [Data sources and compliance](#data-sources-and-compliance)), so other requests stop with a clear
 "no postings" notice until you record real data in live mode.
+
+## Resume, inspect and repeat a search
+
+The CLI and browser use the same LangGraph graph. SQLite saves progress at each pause.
+Press Ctrl-D at a CLI question to leave it pending. Use the thread ID printed above the question.
+
+```bash
+uv run scout --user demo "Data Analyst, Bangalore"
+uv run scout --user demo --resume THREAD_ID
+uv run scout --user demo --memory show
+uv run scout --user demo --memory reset
+```
+
+Omit `--user` for the local profile. In the browser, open **Memory and resume**. Save the
+private recovery key and the paused thread ID before restarting. Restore the key first and
+then enter the thread ID. Anyone with the key can use that profile. Keep the database files
+private and use persistent storage if the app restarts in a container.
+
+- A stated country, level or work mode can fill a gap in a later request. Try “Senior Data
+  Analyst, India, WFH, display INR, use JSearch”. Explicit values override previous choices.
+  A preferred source can only narrow `SOURCES`. A currency preference adds the matching ISO
+  label. Scout has no FX feed and never converts or relabels pay. Clarification answers can
+  suggest a meaning for “Engineer”, but you still choose it.
+- Reset clears defaults and remembered answers. It leaves checkpoints, cached parses and
+  historical reports intact. CLI profile names are local labels, not an authentication system.
+- Approve the same search twice to see the previous sample date, posting counts, employer
+  counts and pay disclosure. The technical notes identify the prior metrics file. These
+  comparisons describe samples. In replay, equal values mean you may be reading the same ads.
+- The CLI prints decisions and timing. Download `trace.json` for individual tool arguments,
+  result summaries, retries, cache decisions, memory operations and job API credits. Traces
+  can include search terms. Keep `runs/` and `.cache/` private.
+- Four tools are available inside fetch. A run can execute six calls in total across all
+  broadening steps. A single search can fetch multiple pages, each independently budgeted.
 
 ## Web UI
 
@@ -42,7 +75,7 @@ The same compiled graph as the CLI, with its pauses as cards: answer the clarify
 approve or edit the search plan, then read the brief: the hiring outlook, four headline figures,
 charts, recommendations, and each insight with the postings behind it. The sidebar lists every
 recorded search (one click replays it, with no API call), the API budgets, the model chains and
-saved runs (`samples/` and `runs/`), and every run folder can be downloaded. A Graph tab draws the
+samples and runs from your private browser profile, and every run folder can be downloaded. A Graph tab draws the
 agent's graph.
 
 **Replay mode is honest about what it has.** Replay serves only the exact searches that were
@@ -106,9 +139,18 @@ assumption written in the run notes, never another question.
   the posting ids.
 
 `uv run scout-eval-intake` runs only the intake step live on the 24 messy requests in
-[tests/robustness/requests.yaml](tests/robustness/requests.yaml): Flash-Lite calls only, no job-API
+[tests/robustness/requests.yaml](tests/robustness/requests.yaml): fast-chain calls only, no job-API
 calls. It prints each parse, the questions asked and any mismatch. The same cases replay offline
 with a mocked model in `tests/test_robustness.py`.
+
+```bash
+FAST_MODELS=google:gemini-3.5-flash-lite uv run scout-eval-intake --repeat 3
+```
+
+This checks each case three independent times without reading or warming the parse cache.
+It checks the route, question topics and expected fields, prints failures per case and exits
+nonzero on a mismatch. A clarification consumes another model call. Only the configured fast
+chain is used, so the command above pins Flash-Lite for this process only.
 
 The design rules and every threshold, with the reason for each, are in [CLAUDE.md](CLAUDE.md).
 
@@ -159,8 +201,8 @@ All tests run offline: HTTP is mocked with respx, or replayed from the synthetic
   directional when coverage is thin. Adzuna's predicted salaries are excluded by design.
 - **Supply is not observable.** The hiring outlook reflects employer demand and competition between
   employers, not how many candidates exist. Every brief says so.
-- **Cross-source matching is fuzzy.** A location written as a district ("Richmond Town, Bangalore")
-  is not matched to the same ad listed under the city name, so a few duplicates can survive.
+- **Cross-source matching is fuzzy.** The local index resolves “Richmond Town, Bangalore” to Bangalore.
+  An unfamiliar district with no city in the text can still leave a duplicate.
 - **Free quotas are small.** Adzuna's key allows 25 calls in total and JSearch 150 requests a month.
   Responses are cached, and the guards stop live calls before a budget is exceeded.
 - **Countries:** India, the US and the UK only.
@@ -172,5 +214,6 @@ All tests run offline: HTTP is mocked with respx, or replayed from the synthetic
 - **Models mangle currency signs when copying a salary quote.** The check ignores currency signs, but
   a quote with a garbled sign in place of the amount's first characters is dropped (3 of 10 stated
   stipends in the first live intern run).
-- **Intake is a model call, so a borderline request can read differently between runs.** On the
-  robustness set, one-word "devops" sometimes also gets a role question (1 of 3 live runs).
+- **Cold parses can vary.** Flash-Lite uses fixed sampling. The versioned local dictionary
+  resolves familiar terms first, and the parse cache stabilises repeats. An unfamiliar title or
+  place still relies on structured model output. Always review the proposed plan.

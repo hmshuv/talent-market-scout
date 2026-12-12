@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
+from scout.knowledge import variants
 from scout.schemas import MAX_TITLE_VARIANTS, HiringRequest
 
 SYSTEM_PROMPT = f"""\
@@ -52,4 +53,9 @@ def build_plan_messages(request: HiringRequest) -> list[BaseMessage]:
         f'location_scope="{request.location_scope}", country_code="{request.country_code}", '
         f'seniority="{request.seniority}", work_mode="{request.work_mode}"'
     )
-    return [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=f"Request: {fields}")]
+    return [
+        SystemMessage(content=SYSTEM_PROMPT),
+        HumanMessage(
+            content=f"Request: {fields}\nRelated titles to consider: {variants(request.role or '')}"
+        ),
+    ]

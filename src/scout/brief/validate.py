@@ -94,6 +94,13 @@ def _insight_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
     problems = []
     for i, insight in enumerate(draft.insights, start=1):
         problems += _key_problems(i, insight, rules.facts)
+        for key in insight.metric_keys:
+            if (
+                key.startswith("trend.")
+                and key in rules.facts
+                and insight.statement != rules.facts[key].text
+            ):
+                problems.append(f"Insight {i}: omit {key}. Code supplies the dated comparison.")
         problems += _figure_problems(f"Insight {i}", insight.statement, rules.allowed_numbers)
         if not figure_values(insight.statement):
             problems.append(f"Insight {i} names no figure; state its number and posting count.")

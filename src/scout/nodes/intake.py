@@ -14,8 +14,10 @@ The LLM parses and writes questions; code owns what decides the search:
 from __future__ import annotations
 
 import logging
+import sqlite3
 from typing import Any
 
+from scout import memory
 from scout.analysis.hiring_terms import (
     PPO_PREFERENCE,
     is_vague_place,
@@ -23,6 +25,7 @@ from scout.analysis.hiring_terms import (
     names_intern_level,
     without_conversion_terms,
 )
+from scout.knowledge import hints
 from scout.llm import StructuredCallError, structured_call
 from scout.progress import report
 from scout.prompts.intake import build_intake_messages
@@ -36,6 +39,8 @@ from scout.schemas import (
     HiringRequest,
 )
 from scout.state import ScoutState
+from scout.tools import intake_cache
+from scout.trace import emit
 
 logger = logging.getLogger(__name__)
 
@@ -172,15 +177,54 @@ def _out_of_rounds_warning(request: HiringRequest, ambiguities: list[str]) -> st
     return f"Stopped: no usable {missing} after {rounds}."
 
 
-def intake(state: ScoutState) -> dict[str, Any]:
+def _parse(
+    raw: str, answers: list[QA], known: dict[str, Any], notes: list[str], use_cache: bool
+) -> tuple[ClarityAssessment, list[str]]:
+    """Only the neutral, validated parse is cached. User defaults are reapplied on every hit."""
+    identity = intake_cache.key(raw, answers, memory.context()[1]) if use_cache else ""
+    if use_cache:
+        try:
+            cached = intake_cache.lookup(identity)
+            emit(
+                "cache", "Intake hit" if cached else "Intake miss", cache="intake", hit=bool(cached)
+            )
+            if cached:
+                return cached, []
+        except (OSError, sqlite3.Error) as exc:
+            notes.append(f"Intake cache unavailable: {exc}")
+    messages = build_intake_messages(raw, answers, known)
+    assessment, model = structured_call(ClarityAssessment, messages, purpose="fast")
+    if use_cache:
+        try:
+            assessment = intake_cache.lookup(identity, assessment) or assessment
+        except (OSError, sqlite3.Error) as exc:
+            notes.append(f"Cannot save intake parse: {exc}")
+    return assessment, [model]
+
+
+def _resolved(raw: str, answers: list[QA]) -> dict[str, Any]:
+    """Later answers take precedence over the original wording."""
+    known = hints(raw)
+    for answer in answers:
+        if answer.about == "role" and known.get("role") is None:
+            known.pop("role", None)
+        if answer.about == "location" and known.get("country_code") is None:
+            for key in ("location", "location_scope", "country_code"):
+                known.pop(key, None)
+        known.update(hints(answer.answer))
+    return known
+
+
+def intake(state: ScoutState, *, use_cache: bool = True) -> dict[str, Any]:
     """Parse the request (plus any answers) and decide what the user must still be asked."""
     request = state["request"]
     rounds = state.get("clarify_rounds", 0)
     clarifications = state.get("clarifications", [])
-    messages = build_intake_messages(request.raw_text, clarifications)
+    known = _resolved(request.raw_text, clarifications)
+    notes: list[str] = []
     report("intake", "Reading the request" if not rounds else "Reading your answers")
     try:
-        assessment, model = structured_call(ClarityAssessment, messages, purpose="fast")
+        assessment, models = _parse(request.raw_text, clarifications, known, notes, use_cache)
     except StructuredCallError as exc:
         logger.warning("Intake failed: %s", exc)
         return {
@@ -189,13 +233,36 @@ def intake(state: ScoutState) -> dict[str, Any]:
             "tech_notes": [f"Intake model failed: {exc}"],
         }
 
-    parsed, assumptions = finalise(assessment.parsed, request.raw_text, clarifications)
+    fields = {
+        k: v for k, v in known.items() if k in HiringRequest.model_fields and k != "preferences"
+    }
+    # The model cannot add preferences by rewriting the user's own words.
+    parsed = assessment.parsed.model_copy(update={**fields, "raw_text": request.raw_text})
+    currency = None
+    sources: list[str] = []
+    used: list[str] = []
+    try:
+        parsed, used, sources, currency = memory.defaults(
+            parsed, clarifications, blocked="country_code" in known or bool(parsed.location)
+        )
+    except (sqlite3.Error, OSError) as exc:
+        notes.append(f"Preferences unavailable: {exc}")
+    parsed, assumptions = finalise(parsed, request.raw_text, clarifications)
     questions = questions_to_ask(assessment, parsed)
+    if known.get("role"):
+        questions = [q for q in questions if q.about != "role"]
+    try:
+        questions = memory.suggest(request.raw_text, clarifications, questions)
+    except (sqlite3.Error, OSError) as exc:
+        notes.append(f"Clarification memory unavailable: {exc}")
     update: dict[str, Any] = {
         "request": parsed,
-        "models_used": [model],
+        "models_used": models,
+        "preferred_sources": sources,
+        "display_currency": currency,
+        **({"tech_notes": notes} if notes else {}),
         "pending_questions": [],
-        "assumptions": assumptions,
+        "assumptions": [*used, *assumptions],
     }
     if questions and rounds < MAX_CLARIFY_ROUNDS:
         update["pending_questions"] = questions

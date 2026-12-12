@@ -31,6 +31,7 @@ from scout.sources.base import (
 )
 from scout.sources.public import PublicLive
 from scout.sources.store import BudgetExceededError, FixtureError, FixtureStore, ResponseCache
+from scout.trace import emit, timed
 
 logger = logging.getLogger(__name__)
 
@@ -298,6 +299,9 @@ class GuardedClient(ABC, Generic[Q]):
         retrying = Retrying(
             stop=stop_after_attempt(MAX_TRIES),
             wait=self._wait,
+            before_sleep=lambda s: emit(
+                "retry", f"{self.guard.label} retry", attempt=s.attempt_number + 1
+            ),
             retry=retry_if_exception(is_transient),
             reraise=True,
         )
@@ -323,7 +327,14 @@ class GuardedClient(ABC, Generic[Q]):
             per_run_cap=self.per_run_cap,
         )
         try:
-            response = self._send(query)
+            with timed(
+                "credit",
+                f"{self.guard.label} request",
+                source=self.guard.source,
+                credits=1,
+                remaining=status.remaining,
+            ):
+                response = self._send(query)
         finally:
             logger.info(
                 "%s live call %d/%d for %s; %d remaining",
@@ -393,6 +404,14 @@ def _fetch(
     client: GuardedClient[Q], query: Q, variant: str, run_id: str, collected: _Collector
 ) -> PageResult[Q]:
     page = client.fetch_page(query, run_id)
+    emit(
+        "cache",
+        f"{client.guard.label} page {query.page}: {page.served}",
+        cache=client.guard.source,
+        served=page.served,
+        key=query.key,
+        hit=page.served in ("cache", "fixture", "stale-cache"),
+    )
     collected.add(page, client.parse(page, variant) if page.body else Parsed([]), variant)
     if page.body is not None and query.page == 1:
         total = client.total(page.body)

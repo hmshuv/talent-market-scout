@@ -15,7 +15,9 @@ vague answer, a state, and a bare job family.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
+from typing import Any
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
@@ -99,9 +101,12 @@ def _format_clarifications(clarifications: Sequence[QA]) -> str:
     )
 
 
-def build_intake_messages(raw_text: str, clarifications: Sequence[QA]) -> list[BaseMessage]:
+def build_intake_messages(
+    raw_text: str, clarifications: Sequence[QA], known: dict[str, Any] | None = None
+) -> list[BaseMessage]:
     """The intake conversation: fixed instructions, then the request and answers so far."""
     request = (
+        f"Local vocabulary (resolved fields, fill gaps only): {json.dumps(known or {})}\n"
         f"Original request: {raw_text}\n\n"
         f"Clarifications so far:\n{_format_clarifications(clarifications)}"
     )

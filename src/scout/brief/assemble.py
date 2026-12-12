@@ -16,6 +16,7 @@ from scout.brief.ad_tips import LEVEL_TIP, display_title, titled
 from scout.brief.facts import Fact
 from scout.brief.money import format_money, percent
 from scout.brief.validate import DraftRules, canonical
+from scout.knowledge import entries
 from scout.schemas import (
     BriefDraft,
     Confidence,
@@ -126,6 +127,11 @@ def _recommendations(context: BriefContext, title: str, skills: list[str]) -> Re
         title_note=note,
         salary_band=salary_band(context.metrics),
         lead_skills=skills,
+        skill_categories={
+            name: entries("skills")[name]["category"]
+            for name in skills
+            if name in entries("skills")
+        },
         lead_skills_confidence=confidence.level if skills else None,
         lead_skills_reason=confidence.reason if skills else "",
         ad_tips=list(context.rules.tips.values()),
@@ -150,6 +156,10 @@ def _brief(
     recommendations: Recommendations,
     outlook_reason: str,
 ) -> MarketBrief:
+    # Comparisons must keep both denominators and the date, even after a model fallback.
+    for key, trend in context.rules.facts.items():
+        if key.startswith("trend."):
+            insights.append(insight_from([trend], trend.text))
     return MarketBrief(
         role=context.role,
         location=context.location,
@@ -183,6 +193,7 @@ def assemble(draft: BriefDraft, context: BriefContext) -> MarketBrief:
     insights = [
         insight_from([rules.facts[key] for key in _cited(i.metric_keys, rules)], i.statement)
         for i in draft.insights
+        if not any(key.startswith("trend.") for key in i.metric_keys)
     ]
     skills = [canonical(skill, rules.skills) for skill in draft.lead_skills]
     title = " ".join(draft.suggested_title.split())  # checked against the allowed titles

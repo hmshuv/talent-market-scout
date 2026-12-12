@@ -15,22 +15,16 @@ import re
 from collections.abc import Iterable
 
 from scout.analysis.skills import skill_key, whole_word_pattern
+from scout.knowledge import entries
 
-INTERN_TERMS = (
-    "intern", "interns", "internship", "internships",
-    "fresher", "freshers", "trainee", "trainees",
-)  # fmt: skip
+INTERN_TERMS = tuple(entries("glossary")["intern"])
 """Words that make a request or a posting title intern-level."""
 _ZERO_TO_ONE_YEAR = re.compile(
     r"(?<![\d.])0\s*(?:-|\u2013|\u2014|to)\s*1\s*(?:years?|yrs?)\b", re.IGNORECASE
 )
 """'0-1 years', '0 to 1 yr', or with an en or em dash: the experience band of a fresher."""
 
-CONVERSION_TERMS = (
-    "PPO", "PPOs", "pre-placement offer", "pre-placement offers", "preplacement offer",
-    "full-time conversion", "conversion to full-time", "convert to full-time",
-    "converted to full-time", "full-time offer on completion",
-)  # fmt: skip
+CONVERSION_TERMS = tuple(entries("glossary")["PPO"])
 """Phrases that promise or mention a full-time job after the internship. Kept explicit and
 short: each one is a claim that an ad mentions conversion, so each must be unambiguous."""
 PPO_PREFERENCE = "pre-placement offer (PPO)"

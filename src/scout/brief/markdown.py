@@ -105,8 +105,9 @@ def _pay_line(recommendations: Recommendations, notes: RunNotes) -> str:
         gap = next((g for g in notes.data_gaps if g.startswith("pay")), "too few stated salaries")
         return f"Not reported: {gap}. See run notes."
     low, mid, high = (format_money(v, band.currency) for v in (band.p25, band.median, band.p75))
+    display = f"{band.currency} " if notes.display_currency == band.currency else ""
     return (
-        f"median {mid}; middle half {low} to {high}; from {band.sample_size} stated "
+        f"{display}median {mid}; middle half {low} to {high}; from {band.sample_size} stated "
         f"salaries ({percent(band.disclosure_rate)} of postings state pay). "
         f"{_confidence(band.confidence, band.confidence_reason)}"
     )
@@ -130,6 +131,11 @@ def recommendation_lines(brief: MarketBrief) -> list[str]:
         + (f"; {recs.title_note}" if recs.title_note else ""),
         f"- **Salary band (annual):** {_pay_line(recs, brief.run_notes)}",
         f"- **Lead skills:** {_skills_line(recs)}",
+        *(
+            ["- **Skill areas:** " + ", ".join(dict.fromkeys(recs.skill_categories.values()))]
+            if recs.skill_categories
+            else []
+        ),
         *(["- **Job ad tips:**", *tips] if tips else []),
     ]
 

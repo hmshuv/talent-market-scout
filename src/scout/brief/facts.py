@@ -327,6 +327,47 @@ def quotable_texts(facts: FactSheet) -> list[str]:
     return texts + [fact.complement for fact in facts.values() if fact.complement]
 
 
+def _trends(sheet: _Sheet, metrics: MarketMetrics) -> None:
+    """Ground a descriptive comparison of two samples without claiming a market change."""
+    previous = metrics.previous
+    if previous is None:
+        return
+    demand = metrics.demand
+    since = previous.date.date().isoformat()
+    confidence = MetricConfidence(
+        level="Low", reason="Two search samples. Coverage can change between runs."
+    )
+    sheet.add(
+        Fact(
+            key="trend.sample",
+            group="trend_sample",
+            dimension="demand",
+            text=(
+                f"Sample comparison since {since}: analysed postings "
+                f"{previous.count} to {demand.relevant_count}, unique employers "
+                f"{previous.employers} to {demand.unique_employers}."
+            ),
+            evidence_ids=demand.evidence_ids,
+            confidence=confidence,
+        )
+    )
+    if min(previous.count, demand.relevant_count) >= MIN_POSTINGS_WITH_DATA:
+        sheet.add(
+            Fact(
+                key="trend.disclosure",
+                group="trend_disclosure",
+                dimension="compensation",
+                text=(
+                    f"Pay disclosure since {since}: {percent(previous.disclosure)} of "
+                    f"{previous.count} postings in the previous sample and "
+                    f"{percent(metrics.pay.disclosure_rate)} of {demand.relevant_count} now."
+                ),
+                evidence_ids=demand.evidence_ids,
+                confidence=confidence,
+            )
+        )
+
+
 def build_facts(metrics: MarketMetrics) -> FactSheet:
     """Every quotable fact whose metric clears its coverage floor, keyed by metric_key."""
     sheet = _Sheet(metrics)
@@ -348,6 +389,7 @@ def build_facts(metrics: MarketMetrics) -> FactSheet:
         _skills(sheet, metrics.skills)
     if metrics.conversion is not None:
         _conversion(sheet, metrics.conversion)
+    _trends(sheet, metrics)
     return {fact.key: fact for fact in sheet.facts}
 
 

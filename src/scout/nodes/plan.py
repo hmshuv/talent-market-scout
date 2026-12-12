@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from scout.analysis.hiring_terms import names_intern_level
+from scout.analysis.hiring_terms import names_intern_level, without_conversion_terms
 from scout.llm import StructuredCallError, structured_call
 from scout.progress import report
 from scout.prompts.plan import build_plan_messages
@@ -58,7 +58,10 @@ def pin_to_request(plan: SearchPlan, request: HiringRequest) -> SearchPlan:
     return SearchPlan.model_validate(
         {
             **plan.model_dump(),
-            "title_variants": [searched_role(request), *plan.title_variants],
+            "title_variants": [
+                searched_role(request),
+                *[without_conversion_terms(title) for title in plan.title_variants],
+            ],
             **_where(request),
         }
     )

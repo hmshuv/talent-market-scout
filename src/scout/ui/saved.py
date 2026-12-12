@@ -20,7 +20,14 @@ from scout.state import ScoutState
 
 SAMPLES_DIR = Path("samples")
 RUNS_DIR = Path("runs")
-DOWNLOADS = ("brief.md", "brief.json", "transcript.json", "metrics.json", "evidence.json")
+DOWNLOADS = (
+    "trace.json",
+    "brief.md",
+    "brief.json",
+    "transcript.json",
+    "metrics.json",
+    "evidence.json",
+)
 
 
 class SavedRunError(Exception):

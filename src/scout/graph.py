@@ -29,7 +29,7 @@ from scout.nodes.approve_plan import approve_plan
 from scout.nodes.broaden import broaden, should_broaden
 from scout.nodes.clarify import clarify
 from scout.nodes.compute_metrics import compute_metrics
-from scout.nodes.fetch import fetch
+from scout.nodes.fetch import MAX_STEPS, fetch
 from scout.nodes.intake import intake, is_searchable
 from scout.nodes.merge import merge
 from scout.nodes.plan import plan
@@ -38,6 +38,7 @@ from scout.nodes.stop import stop
 from scout.nodes.write_brief import write_brief
 from scout.prompts.analyse_batch import INTERN_LEVEL
 from scout.state import ScoutState
+from scout.trace import traced
 
 AfterIntake = Literal["clarify", "plan", "stop"]
 
@@ -84,7 +85,9 @@ def route_after_fetch(
     broadening is used up: a brief of zeros helps no one."""
     relevant = state.get("relevant_count", 0)
     attempts = state.get("broaden_attempts", 0)
-    broaden = should_broaden(relevant, attempts, state["plan"])
+    broaden = state.get("tool_steps", 0) < MAX_STEPS and should_broaden(
+        relevant, attempts, state["plan"]
+    )
     if not state.get("postings") and (not state.get("sources_answered") or not broaden):
         return "stop"
     if broaden:
@@ -109,7 +112,7 @@ def checkpoint_serializer() -> JsonPlusSerializer:
 
 
 def memory_checkpointer() -> InMemorySaver:
-    """In-process checkpoints for the CLI and tests; pauses survive within one process."""
+    """In-process checkpoints for tests; pauses survive within one process."""
     return InMemorySaver(serde=checkpoint_serializer())
 
 
@@ -125,18 +128,18 @@ def build_graph(
     """
     size = batch_size or get_settings().extract_batch_size
     graph = StateGraph(ScoutState)
-    graph.add_node("intake", intake)
-    graph.add_node("clarify", clarify)
-    graph.add_node("stop", stop)
-    graph.add_node("plan", plan)
-    graph.add_node("approve_plan", approve_plan)
-    graph.add_node("fetch", fetch)
-    graph.add_node("broaden", broaden)
-    graph.add_node("analyse_batch", analyse_batch, input_schema=BatchTask)
-    graph.add_node("merge", merge)
-    graph.add_node("compute_metrics", compute_metrics)
-    graph.add_node("write_brief", write_brief)
-    graph.add_node("render", render)
+    graph.add_node("intake", traced(intake))
+    graph.add_node("clarify", traced(clarify))
+    graph.add_node("stop", traced(stop))
+    graph.add_node("plan", traced(plan))
+    graph.add_node("approve_plan", traced(approve_plan))
+    graph.add_node("fetch", traced(fetch))
+    graph.add_node("broaden", traced(broaden))
+    graph.add_node("analyse_batch", traced(analyse_batch), input_schema=BatchTask)
+    graph.add_node("merge", traced(merge))
+    graph.add_node("compute_metrics", traced(compute_metrics))
+    graph.add_node("write_brief", traced(write_brief))
+    graph.add_node("render", traced(render))
 
     graph.add_edge(START, "intake")
     graph.add_conditional_edges("intake", route_after_intake)
