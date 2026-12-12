@@ -18,6 +18,7 @@ from scout.schemas import (
     MarketBrief,
     Posting,
     SearchPlan,
+    StopNotice,
 )
 
 
@@ -41,6 +42,10 @@ class ScoutState(TypedDict, total=False):
 
     clarify_rounds: int
     """How many times we paused to ask. Caps the loop at 2 so a vague user can't loop forever."""
+
+    stop_notice: StopNotice
+    """Why the run ended without searching, what was understood and what is missing.
+    Written by stop; read by the CLI and the UI. Absent on runs that produce a brief."""
 
     # --- Planning ----------------------------------------------------------
     plan: SearchPlan

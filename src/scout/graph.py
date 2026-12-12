@@ -12,7 +12,7 @@ from typing import Literal
 from scout.nodes.intake import is_searchable
 from scout.state import ScoutState
 
-AfterIntake = Literal["clarify", "plan", "end"]
+AfterIntake = Literal["clarify", "plan", "stop"]
 
 
 def route_after_intake(state: ScoutState) -> AfterIntake:
@@ -20,4 +20,4 @@ def route_after_intake(state: ScoutState) -> AfterIntake:
     if state.get("pending_questions"):
         return "clarify"
     request = state.get("request")
-    return "plan" if request is not None and is_searchable(request) else "end"
+    return "plan" if request is not None and is_searchable(request) else "stop"

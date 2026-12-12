@@ -12,6 +12,7 @@ from typing import Any
 from langgraph.types import interrupt
 
 from scout.nodes.intake import MAX_CLARIFY_ROUNDS
+from scout.progress import report
 from scout.schemas import QA
 from scout.state import ScoutState
 
@@ -48,6 +49,8 @@ def clarify(state: ScoutState) -> dict[str, Any]:
             "max_rounds": MAX_CLARIFY_ROUNDS,
         }
     )
+    # Reported after interrupt() returns: code before it re-runs on resume and would repeat.
+    report("clarify", f"Answers received (round {rounds} of {MAX_CLARIFY_ROUNDS})")
     return {
         "clarifications": pair_answers(questions, raw),
         "clarify_rounds": rounds,

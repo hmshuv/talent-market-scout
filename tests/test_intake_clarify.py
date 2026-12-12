@@ -15,6 +15,7 @@ from langgraph.types import Command
 from scout.graph import route_after_intake
 from scout.nodes.clarify import NO_ANSWER, clarify, pair_answers
 from scout.nodes.intake import LOCATION_QUESTION, MAX_CLARIFY_ROUNDS, ROLE_QUESTION, intake
+from scout.nodes.stop import stop
 from scout.prompts.intake import SYSTEM_PROMPT, build_intake_messages
 from scout.schemas import QA, HiringRequest
 from scout.state import ScoutState
@@ -98,7 +99,7 @@ def test_out_of_rounds_without_location_stops_with_a_warning(install_models: Ins
     install_models([VAGUE])
     update = intake(state(clarify_rounds=MAX_CLARIFY_ROUNDS))
     assert update["warnings"] == ["Stopped: no usable location after 2 clarification rounds."]
-    assert route_after_intake({**state(), **update}) == "end"  # type: ignore[typeddict-item]
+    assert route_after_intake({**state(), **update}) == "stop"  # type: ignore[typeddict-item]
 
 
 def test_llm_failure_is_a_warning_and_ends_the_run(install_models: InstallModels) -> None:
@@ -108,7 +109,7 @@ def test_llm_failure_is_a_warning_and_ends_the_run(install_models: InstallModels
     assert update["warnings"][0].startswith(
         "Could not interpret the request: No valid ClarityAssessment"
     )
-    assert route_after_intake({**state(), **update}) == "end"  # type: ignore[typeddict-item]
+    assert route_after_intake({**state(), **update}) == "stop"  # type: ignore[typeddict-item]
 
 
 def test_intake_sends_previous_answers_to_the_llm(install_models: InstallModels) -> None:
@@ -148,8 +149,8 @@ def test_answers_are_paired_with_questions(
             {"request": HiringRequest(raw_text=RAW, role="DA", location="Pune", country_code="in")},
             "plan",
         ),
-        ({"request": HiringRequest(raw_text=RAW, role="DA", location="Pune")}, "end"),
-        ({}, "end"),
+        ({"request": HiringRequest(raw_text=RAW, role="DA", location="Pune")}, "stop"),
+        ({}, "stop"),
     ],
 )
 def test_route_after_intake(update: dict[str, Any], route: str) -> None:
@@ -171,12 +172,14 @@ def build_test_graph() -> Any:
     graph.add_node("intake", intake)
     graph.add_node("clarify", clarify)
     graph.add_node("plan", lambda s: {"warnings": ["reached plan"]})
+    graph.add_node("stop", stop)
     graph.add_edge(START, "intake")
     graph.add_conditional_edges(
-        "intake", route_after_intake, {"clarify": "clarify", "plan": "plan", "end": END}
+        "intake", route_after_intake, {"clarify": "clarify", "plan": "plan", "stop": "stop"}
     )
     graph.add_edge("clarify", "intake")
     graph.add_edge("plan", END)
+    graph.add_edge("stop", END)
     return graph.compile(checkpointer=InMemorySaver())
 
 
@@ -223,6 +226,7 @@ def test_graph_vague_answers_stop_after_two_rounds(install_models: InstallModels
     assert result["clarify_rounds"] == MAX_CLARIFY_ROUNDS
     assert [qa.answer for qa in result["clarifications"]] == ["not sure", NO_ANSWER]
     assert result["warnings"] == ["Stopped: no usable location after 2 clarification rounds."]
+    assert result["stop_notice"].reason == "still_unclear"
 
 
 def test_graph_with_llm_down_ends_with_a_warning(install_models: InstallModels) -> None:
@@ -230,3 +234,4 @@ def test_graph_with_llm_down_ends_with_a_warning(install_models: InstallModels) 
     result = start(build_test_graph())
     assert "__interrupt__" not in result
     assert result["warnings"][0].startswith("Could not interpret the request")
+    assert result["stop_notice"].reason == "not_understood"

@@ -11,6 +11,7 @@ import logging
 from typing import Any
 
 from scout.llm import StructuredCallError, structured_call
+from scout.progress import report
 from scout.prompts.intake import build_intake_messages
 from scout.schemas import ClarityAssessment, HiringRequest
 from scout.state import ScoutState
@@ -72,6 +73,7 @@ def intake(state: ScoutState) -> dict[str, Any]:
     request = state["request"]
     rounds = state.get("clarify_rounds", 0)
     messages = build_intake_messages(request.raw_text, state.get("clarifications", []))
+    report("intake", "Reading the request" if not rounds else "Reading your answers")
     try:
         assessment, model = structured_call(ClarityAssessment, messages, purpose="fast")
     except StructuredCallError as exc:
@@ -83,6 +85,9 @@ def intake(state: ScoutState) -> dict[str, Any]:
     update: dict[str, Any] = {"request": parsed, "models_used": [model], "pending_questions": []}
     if questions and rounds < MAX_CLARIFY_ROUNDS:
         update["pending_questions"] = questions
+        report("intake", f"Need {len(questions)} answer(s) before searching")
     elif questions:
         update["warnings"] = [_out_of_rounds_warning(parsed, assessment.ambiguities)]
+    else:
+        report("intake", f"Request understood: {parsed.role} in {parsed.location}")
     return update

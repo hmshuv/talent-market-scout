@@ -102,6 +102,27 @@ class ClarityAssessment(BaseModel):
         return self
 
 
+StopReason = Literal["still_unclear", "not_understood"]
+
+
+class StopNotice(BaseModel):
+    """The run's final message when no search can be made. Built by code, never by the LLM.
+
+    Why: a run that ends without a brief must still tell the user what it understood, what it
+    still needs and how to ask, instead of ending silently.
+    """
+
+    reason: StopReason = Field(
+        description="still_unclear: questions ran out; not_understood: intake failed."
+    )
+    message: str = Field(description="One-sentence summary of why no search was run.")
+    understood: list[str] = Field(default_factory=list, description="e.g. 'Role: Data Analyst'.")
+    missing: list[str] = Field(min_length=1, description="What a search still needs.")
+    example_requests: list[str] = Field(
+        min_length=2, max_length=2, description="Two requests that would work as typed."
+    )
+
+
 class SearchPlan(BaseModel):
     """How we will query Adzuna. Shown to the user for approval before fetching."""
 
