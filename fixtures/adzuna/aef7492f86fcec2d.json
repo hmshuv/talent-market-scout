@@ -1,0 +1,1035 @@
+{
+  "synthetic": "Shape of a real Adzuna response (dates, salary figures, generic titles, employer-count pattern, total); every id, employer, URL and description is invented.",
+  "query": {
+    "content-type": "application/json",
+    "country": "in",
+    "max_days_old": 30,
+    "page": 1,
+    "results_per_page": 50,
+    "sort_by": "relevance",
+    "what": "data analyst",
+    "where": "bangalore"
+  },
+  "recorded_at": "2026-12-12T15:11:17.351759+00:00",
+  "response": {
+    "count": 211,
+    "results": [
+      {
+        "id": "8000000001",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "Lumenics GSC IT DC"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Lumenics GSC IT DC is looking for a Data Analyst to join its team in Bangalore. You will maintain sample records in LIMS and reconcile them with the ERP. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-18T06:48:50Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000001"
+      },
+      {
+        "id": "8000000002",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "Pinery Detection"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Pinery Detection is looking for a Data Analyst to join its team in Bangalore. You will build dashboards in Power BI with DAX and Power Query, and write SQL against the warehouse. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-01T07:05:49Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000002"
+      },
+      {
+        "id": "8000000003",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "Asha’s Online Academy"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Asha’s Online Academy is looking for a Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-04T22:07:50Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000003"
+      },
+      {
+        "id": "8000000004",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "brightpath"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "brightpath is looking for a Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-03T09:43:44Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000004"
+      },
+      {
+        "id": "8000000005",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "Kavya Learning"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Kavya Learning is looking for a Data Analyst to join its team in Bangalore. You will design and query relational databases for course analytics. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-20T09:33:51Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000005"
+      },
+      {
+        "id": "8000000006",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "Orb"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Orb is looking for a Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-29T09:41:51Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000006"
+      },
+      {
+        "id": "8000000007",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "Orb"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Orb is looking for a Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-29T12:43:51Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000007"
+      },
+      {
+        "id": "8000000008",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "Fintrail"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Fintrail is looking for a Data Analyst to join its team in Bangalore. Our app lets people make payments through UPI; you will study how they use it. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-13T22:20:16Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000008"
+      },
+      {
+        "id": "8000000009",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "Cloudnest"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Cloudnest is looking for a Data Analyst to join its team in Bangalore. Daily work spans SQL, PL/SQL, Python, SAS and PySpark. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-12T12:46:17Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000009"
+      },
+      {
+        "id": "8000000010",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "Vistara Tech Consulting Private Limited"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Vistara Tech Consulting Private Limited is looking for a Data Analyst to join its team in Bangalore. You will move finance data from SAP into Databricks. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-20T09:41:04Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000010"
+      },
+      {
+        "id": "8000000011",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "Medwell Devices"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Medwell Devices is looking for a Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-26T12:42:37Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000011"
+      },
+      {
+        "id": "8000000012",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "Helix Instruments Corporation"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Helix Instruments Corporation is looking for a Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-09T12:44:10Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000012"
+      },
+      {
+        "id": "8000000013",
+        "title": "Data Analyst",
+        "company": {
+          "display_name": "Talentbridge Global"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Talentbridge Global is looking for a Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-12T12:46:12Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000013"
+      },
+      {
+        "id": "8000000014",
+        "title": "Senior Data Analyst",
+        "company": {
+          "display_name": "Pinery Detection"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Pinery Detection is looking for a Senior Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-10T07:20:23Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000014"
+      },
+      {
+        "id": "8000000015",
+        "title": "Sr. Data Analyst",
+        "company": {
+          "display_name": "Quickstep Consulting"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Quickstep Consulting is looking for a Sr. Data Analyst to join its team in Bangalore. You will model expected credit losses under Ind AS 109. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-03T09:40:21Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000015",
+        "salary_min": 1200000,
+        "salary_max": 2000000
+      },
+      {
+        "id": "8000000016",
+        "title": "Senior Data Analyst",
+        "company": {
+          "display_name": "Lumenics GSC IT DC"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Lumenics GSC IT DC is looking for a Senior Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-04T07:24:41Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000016"
+      },
+      {
+        "id": "8000000017",
+        "title": "Data Analyst II",
+        "company": {
+          "display_name": "AdPulse"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "AdPulse is looking for a Data Analyst II to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-09T22:13:58Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000017"
+      },
+      {
+        "id": "8000000018",
+        "title": "Senior Data Analyst",
+        "company": {
+          "display_name": "Savewise"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore",
+            "Richmond Town"
+          ],
+          "display_name": "Richmond Town, Bangalore"
+        },
+        "description": "Savewise is looking for a Senior Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-10T20:50:04Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000018",
+        "salary_min": 1100000,
+        "salary_max": 1800000
+      },
+      {
+        "id": "8000000019",
+        "title": "Data Analyst- Finance",
+        "company": {
+          "display_name": "Rupeeflow"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Rupeeflow is looking for a Data Analyst- Finance to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-05T22:11:21Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000019"
+      },
+      {
+        "id": "8000000020",
+        "title": "(Senior) Data Analyst",
+        "company": {
+          "display_name": "Marketsense"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Marketsense is looking for a (Senior) Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-02T18:18:10Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000020"
+      },
+      {
+        "id": "8000000021",
+        "title": "Senior Data Analyst",
+        "company": {
+          "display_name": "Sehat Health"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore",
+            "Indiranagar"
+          ],
+          "display_name": "Indiranagar, Bangalore"
+        },
+        "description": "Sehat Health is looking for a Senior Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-18T22:11:44Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000021"
+      },
+      {
+        "id": "8000000022",
+        "title": "Senior Data Analyst",
+        "company": {
+          "display_name": "QuickMart Global Solutions"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "QuickMart Global Solutions is looking for a Senior Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-08T18:22:15Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000022"
+      },
+      {
+        "id": "8000000023",
+        "title": "AI Data Analyst",
+        "company": {
+          "display_name": "Ironworks Automation"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Ironworks Automation is looking for a AI Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-20T22:34:58Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000023"
+      },
+      {
+        "id": "8000000024",
+        "title": "Senior Data Analyst",
+        "company": {
+          "display_name": "Signal Marketing"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore",
+            "Ramakrishna Hegde Nagar"
+          ],
+          "display_name": "Ramakrishna Hegde Nagar, Bangalore"
+        },
+        "description": "Signal Marketing is looking for a Senior Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-05T12:41:12Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000024"
+      },
+      {
+        "id": "8000000025",
+        "title": "Senior Data Analyst",
+        "company": {
+          "display_name": "Brightcart Retail"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Brightcart Retail is looking for a Senior Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-03T12:43:48Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000025"
+      },
+      {
+        "id": "8000000026",
+        "title": "Clinical Data Analyst",
+        "company": {
+          "display_name": "NovaHR"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "NovaHR is looking for a Clinical Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-13T18:33:17Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000026",
+        "salary_min": 700000,
+        "salary_max": 1500000
+      },
+      {
+        "id": "8000000027",
+        "title": "DATA ANALYST L3",
+        "company": {
+          "display_name": "Infowave Services"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Infowave Services is looking for a DATA ANALYST L3 to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-30T18:17:20Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000027"
+      },
+      {
+        "id": "8000000028",
+        "title": "Clinical Data Analyst II",
+        "company": {
+          "display_name": "ClinicaLab"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "ClinicaLab is looking for a Clinical Data Analyst II to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-12T12:46:18Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000028"
+      },
+      {
+        "id": "8000000029",
+        "title": "Blockchain Reference Data Analyst",
+        "company": {
+          "display_name": "Ledgerline"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Ledgerline is looking for a Blockchain Reference Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-22T22:25:15Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000029"
+      },
+      {
+        "id": "8000000030",
+        "title": "Senior Clinical Data Analyst",
+        "company": {
+          "display_name": "NovaHR"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "NovaHR is looking for a Senior Clinical Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-12T18:32:49Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000030",
+        "salary_min": 700000,
+        "salary_max": 1500000
+      },
+      {
+        "id": "8000000031",
+        "title": "Finance and Strategy Data Analyst",
+        "company": {
+          "display_name": "Paygrid"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Paygrid is looking for a Finance and Strategy Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-13T22:28:07Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000031"
+      },
+      {
+        "id": "8000000032",
+        "title": "Data Analyst -Technical Lead",
+        "company": {
+          "display_name": "RGX Systems"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "RGX Systems is looking for a Data Analyst -Technical Lead to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-12T22:20:31Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000032"
+      },
+      {
+        "id": "8000000033",
+        "title": "BI/Data Analyst - Power Platform",
+        "company": {
+          "display_name": "Lumenics GSC IT DC"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Lumenics GSC IT DC is looking for a BI/Data Analyst - Power Platform to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-04T07:24:41Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000033"
+      },
+      {
+        "id": "8000000034",
+        "title": "Data Analyst-IDI-CSR COE",
+        "company": {
+          "display_name": "Samarth Consulting"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Samarth Consulting is looking for a Data Analyst-IDI-CSR COE to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-07T22:08:56Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000034"
+      },
+      {
+        "id": "8000000035",
+        "title": "Business Analyst Data Analyst JobID SY0000035",
+        "company": {
+          "display_name": "WorldJobs Placement LLP"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "WorldJobs Placement LLP is looking for a Business Analyst Data Analyst JobID SY0000035 to join its team in Bangalore. Reports run on Azure. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-16T22:16:20Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000035",
+        "salary_min": 600000,
+        "salary_max": 600000
+      },
+      {
+        "id": "8000000036",
+        "title": "Lead, Digital Governance and IT Data Analyst",
+        "company": {
+          "display_name": "Voltaire Electric"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Voltaire Electric is looking for a Lead, Digital Governance and IT Data Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-10T09:55:36Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000036"
+      },
+      {
+        "id": "8000000037",
+        "title": "Data Operation Analyst",
+        "company": {
+          "display_name": "Brightwater Services Private Limited"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore",
+            "Richmond Town"
+          ],
+          "display_name": "Richmond Town, Bangalore"
+        },
+        "description": "Brightwater Services Private Limited is looking for a Data Operation Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-08T00:28:53Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000037",
+        "salary_min": 1900000,
+        "salary_max": 2000000
+      },
+      {
+        "id": "8000000038",
+        "title": "Data Analyst and Auditor Support - Environment Health and Safety",
+        "company": {
+          "display_name": "Northstar Materials"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Northstar Materials is looking for a Data Analyst and Auditor Support - Environment Health and Safety to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-20T12:35:39Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000038"
+      },
+      {
+        "id": "8000000039",
+        "title": "Data Science Analyst",
+        "company": {
+          "display_name": "Bazaar Online"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Bazaar Online is looking for a Data Science Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-18T22:33:07Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000039"
+      },
+      {
+        "id": "8000000040",
+        "title": "Data Management Analyst",
+        "company": {
+          "display_name": "Weekline AI"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Weekline AI is looking for a Data Management Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-03T18:19:12Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000040"
+      },
+      {
+        "id": "8000000041",
+        "title": "Data Visualization - Analyst",
+        "company": {
+          "display_name": "Meridian Bank"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Meridian Bank is looking for a Data Visualization - Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-02T22:25:57Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000041"
+      },
+      {
+        "id": "8000000042",
+        "title": "Data Management Analyst",
+        "company": {
+          "display_name": "Weekline"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Weekline is looking for a Data Management Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders. Pay: ₹12,00,000 - ₹18,00,000 a year.",
+        "created": "2026-12-04T22:10:07Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000042"
+      },
+      {
+        "id": "8000000043",
+        "title": "Senior Data Analyst, Ingredients (6 Months Fixed Contract)",
+        "company": {
+          "display_name": "Marketsense"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Marketsense is looking for a Senior Data Analyst, Ingredients (6 Months Fixed Contract) to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-07T18:20:57Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000043"
+      },
+      {
+        "id": "8000000044",
+        "title": "Salesforce Data & Reporting Analyst",
+        "company": {
+          "display_name": "Harbor & Field Realty"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Harbor & Field Realty is looking for a Salesforce Data & Reporting Analyst to join its team in Bangalore. You will report on pipeline data held in Salesforce. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-09T22:16:01Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000044"
+      },
+      {
+        "id": "8000000045",
+        "title": "Senior Data Governance Analyst",
+        "company": {
+          "display_name": "Fintek Technology"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Fintek Technology is looking for a Senior Data Governance Analyst to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-03T22:12:52Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000045"
+      },
+      {
+        "id": "8000000046",
+        "title": "Product Development Data Analyst and Client Reporting Specialist, Assistant Vice President",
+        "company": {
+          "display_name": "Harbour Street Bank"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Harbour Street Bank is looking for a Product Development Data Analyst and Client Reporting Specialist, Assistant Vice President to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-01T22:41:19Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000046"
+      },
+      {
+        "id": "8000000047",
+        "title": "Data Science Analyst - Carewell Healthcare",
+        "company": {
+          "display_name": "The Carewell Group"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "The Carewell Group is looking for a Data Science Analyst - Carewell Healthcare to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-02T12:45:09Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000047"
+      },
+      {
+        "id": "8000000048",
+        "title": "Sr. Data Research Analyst II",
+        "company": {
+          "display_name": "Lexora INC"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Lexora INC is looking for a Sr. Data Research Analyst II to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-14T12:32:14Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000048"
+      },
+      {
+        "id": "8000000049",
+        "title": "Analyst - Data Engineer",
+        "company": {
+          "display_name": "Novagen Pharma"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Novagen Pharma is looking for a Analyst - Data Engineer to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-11-25T22:34:38Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000049"
+      },
+      {
+        "id": "8000000050",
+        "title": "ANALYST DATA & INSIGHTS",
+        "company": {
+          "display_name": "Linkwire Connectivity"
+        },
+        "location": {
+          "__CLASS__": "Adzuna::API::Response::Location",
+          "area": [
+            "India",
+            "Karnataka",
+            "Bangalore"
+          ],
+          "display_name": "Bangalore, Karnataka"
+        },
+        "description": "Linkwire Connectivity is looking for a ANALYST DATA & INSIGHTS to join its team in Bangalore. You will turn business questions into clear analysis. You will work with stakeholders across the business and present findings to leaders.",
+        "created": "2026-12-08T12:45:59Z",
+        "salary_is_predicted": "0",
+        "redirect_url": "https://example.com/synthetic/adzuna/8000000050"
+      }
+    ]
+  }
+}

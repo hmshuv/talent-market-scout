@@ -37,6 +37,7 @@ logger = logging.getLogger(__name__)
 
 Provider = Literal["anthropic", "openai", "google"]
 Role = Literal["primary", "fallback"]
+AdzunaMode = Literal["live", "replay"]
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
 
 LLM_TIMEOUT_S = 60.0
@@ -58,7 +59,20 @@ _FAILURE_TEXT_CHARS = 300
 
 
 class ConfigError(Exception):
-    """Settings are missing or invalid. The message is written for the user, shown as-is."""
+    """Settings are missing or invalid. The message is written for the user, shown as-is.
+
+    Carries the individual problems so callers that load several settings classes can
+    merge them into one message.
+    """
+
+    def __init__(self, problems: list[str]) -> None:
+        self.problems = problems
+        lines = "\n".join(f"  - {problem}" for problem in problems)
+        super().__init__(f"Configuration problem. Fix these in .env (see .env.example):\n{lines}")
+
+    @classmethod
+    def from_validation(cls, exc: ValidationError) -> ConfigError:
+        return cls([_describe_error(error) for error in exc.errors()])
 
 
 class InvalidOutputError(Exception):
@@ -87,24 +101,24 @@ class ModelSpec:
         return f"{self.provider}:{self.model}"
 
 
+_ENV_CONFIG = SettingsConfigDict(
+    env_file=".env",
+    env_file_encoding="utf-8",
+    # "KEY=" (as copied from .env.example) means unset, so it reads as missing.
+    env_ignore_empty=True,
+    # Each settings class reads only its own variables; the rest of .env is not an error.
+    extra="ignore",
+)
+
+
 class Settings(BaseSettings):
-    """Everything the agent reads from the environment or a ``.env`` file in the working dir.
+    """LLM settings, read from the environment or a ``.env`` file in the working directory.
 
     Field order matters: providers are declared before API keys so the key validator can see
     which providers are in use and report every missing key in the same error message.
     """
 
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        # "KEY=" (as copied from .env.example) means unset, so it reads as missing.
-        env_ignore_empty=True,
-        # Unrelated variables in .env (e.g. LANGSMITH_ENDPOINT) are not our concern.
-        extra="ignore",
-    )
-
-    adzuna_app_id: SecretStr = Field(description="Adzuna application id.")
-    adzuna_app_key: SecretStr = Field(description="Adzuna application key.")
+    model_config = _ENV_CONFIG
 
     llm_provider: Provider = Field(description="Provider of the primary model.")
     primary_model: str = Field(min_length=1, description="Model used for every LLM call.")
@@ -170,8 +184,52 @@ class Settings(BaseSettings):
         """The key for a provider in use. Validators guarantee it is present."""
         key: SecretStr | None = getattr(self, f"{provider}_api_key")
         if key is None:
-            raise ConfigError(f"{provider.upper()} API key is missing, see .env.example")
+            raise ConfigError([f"{provider.upper()}_API_KEY is missing"])
         return key
+
+
+class AdzunaSettings(BaseSettings):
+    """Adzuna access and the guards around its small free quota.
+
+    Separate from Settings so replay runs need no Adzuna keys and the budget command needs no
+    LLM keys. adzuna_mode is declared before the keys so their validator can see it.
+    """
+
+    model_config = _ENV_CONFIG
+
+    adzuna_mode: AdzunaMode = Field(
+        "replay",
+        description="replay serves recorded fixtures only and never touches the network; "
+        "live may call the API. Live must be chosen explicitly so no run spends quota by accident.",
+    )
+    adzuna_app_id: SecretStr | None = Field(None, validate_default=True)
+    adzuna_app_key: SecretStr | None = Field(None, validate_default=True)
+    adzuna_call_budget: int = Field(
+        25, ge=0, description="Lifetime live calls allowed: the free key's total quota."
+    )
+    adzuna_max_calls_per_run: int = Field(
+        6, ge=0, description="3 title variants x 2 pages; stops one run draining the budget."
+    )
+    adzuna_cache_ttl_hours: float = Field(
+        168, ge=0, description="7 days: market data moves slowly and the quota is tiny."
+    )
+
+    @field_validator("adzuna_app_id", "adzuna_app_key")
+    @classmethod
+    def _keys_required_in_live_mode(
+        cls, value: SecretStr | None, info: ValidationInfo
+    ) -> SecretStr | None:
+        """Replay never calls the API, so keys are only needed in live mode."""
+        if value is None and info.data.get("adzuna_mode") == "live":
+            variable = str(info.field_name).upper()
+            raise ValueError(f"{variable} is missing (required because ADZUNA_MODE=live)")
+        return value
+
+    @property
+    def secrets(self) -> list[str]:
+        """Key values to scrub from anything written to disk."""
+        keys = (self.adzuna_app_id, self.adzuna_app_key)
+        return [key.get_secret_value() for key in keys if key is not None]
 
 
 # ---------------------------------------------------------------------------
@@ -185,12 +243,6 @@ def _describe_error(error: ErrorDetails) -> str:
     if error["type"] == "value_error":
         return str(error.get("ctx", {}).get("error", error["msg"]))
     return f"{variable}: {error['msg']}" if variable else error["msg"]
-
-
-def format_config_error(exc: ValidationError) -> str:
-    """Turn a settings ValidationError into the message shown to the user."""
-    problems = "\n".join(f"  - {_describe_error(error)}" for error in exc.errors())
-    return f"Configuration problem. Fix these in .env (see .env.example):\n{problems}"
 
 
 def _export_tracing_env(settings: Settings) -> None:
@@ -210,9 +262,18 @@ def get_settings() -> Settings:
     try:
         settings = Settings()
     except ValidationError as exc:
-        raise ConfigError(format_config_error(exc)) from None
+        raise ConfigError.from_validation(exc) from None
     _export_tracing_env(settings)
     return settings
+
+
+@lru_cache(maxsize=1)
+def get_adzuna_settings() -> AdzunaSettings:
+    """Load and validate Adzuna settings once per process. Raises ConfigError."""
+    try:
+        return AdzunaSettings()
+    except ValidationError as exc:
+        raise ConfigError.from_validation(exc) from None
 
 
 # ---------------------------------------------------------------------------
@@ -244,8 +305,7 @@ def get_llm(role: Role = "primary") -> BaseChatModel:
     spec = settings.primary if role == "primary" else settings.fallback
     if spec is None:
         raise ConfigError(
-            "No fallback model configured: set FALLBACK_PROVIDER and FALLBACK_MODEL "
-            "(see .env.example)"
+            ["No fallback model configured: set FALLBACK_PROVIDER and FALLBACK_MODEL"]
         )
     kwargs: dict[str, Any] = {
         "model": spec.model,
@@ -340,14 +400,22 @@ def structured_call(
 # Setup check (command-line entry point, so printing is intended here)
 # ---------------------------------------------------------------------------
 def main() -> int:
-    """Validate the configuration and print the result. Exit code 2 means a config problem."""
-    try:
-        settings = get_settings()
-    except ConfigError as exc:
-        print(exc, file=sys.stderr)
+    """Validate every setting and print the result. Exit code 2 means a config problem."""
+    problems: list[str] = []
+    for load in (get_settings, get_adzuna_settings):
+        try:
+            load()
+        except ConfigError as exc:
+            problems.extend(exc.problems)
+    if problems:
+        print(ConfigError(problems), file=sys.stderr)
         return 2
+    settings, adzuna = get_settings(), get_adzuna_settings()
     fallback = settings.fallback.label if settings.fallback else "none"
-    print(f"Configuration OK. Primary model: {settings.primary.label}. Fallback: {fallback}.")
+    print(
+        f"Configuration OK. Primary model: {settings.primary.label}. Fallback: {fallback}. "
+        f"Adzuna mode: {adzuna.adzuna_mode}."
+    )
     return 0
 
 

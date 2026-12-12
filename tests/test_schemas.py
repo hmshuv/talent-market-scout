@@ -13,6 +13,7 @@ from pydantic import ValidationError
 
 from scout.schemas import (
     MAX_CLARIFY_QUESTIONS,
+    MAX_TITLE_VARIANTS,
     BriefDraft,
     ClarityAssessment,
     HiringOutlook,
@@ -181,10 +182,30 @@ def test_search_plan_defaults() -> None:
     assert (plan.max_days_old, plan.target_postings) == (30, 100)
 
 
-@pytest.mark.parametrize("variants", [[], ["a", "b", "c", "d", "e", "f"]])
-def test_search_plan_rejects_title_variant_count_outside_1_to_5(variants: list[str]) -> None:
+@pytest.mark.parametrize("variants", [[], ["", "   "]])
+def test_search_plan_needs_at_least_one_non_blank_variant(variants: list[str]) -> None:
     with pytest.raises(ValidationError, match="title_variants"):
         make_plan(title_variants=variants)
+
+
+def test_search_plan_trims_variants_to_three_most_specific_first() -> None:
+    """Each variant costs Adzuna calls: extras are trimmed, not rejected (no LLM retry)."""
+    plan = make_plan(title_variants=["data analyst", "bi analyst", "sql analyst", "analyst"])
+    assert plan.title_variants == ["data analyst", "bi analyst", "sql analyst"]
+    assert len(plan.title_variants) == MAX_TITLE_VARIANTS
+
+
+def test_search_plan_drops_blank_and_duplicate_variants_before_trimming() -> None:
+    """Tricky case: a duplicate must not use up one of the three slots."""
+    plan = make_plan(
+        title_variants=[" Data Analyst ", "data analyst", "", "BI Analyst", "SQL analyst", "x"]
+    )
+    assert plan.title_variants == ["Data Analyst", "BI Analyst", "SQL analyst"]
+
+
+def test_search_plan_variant_limit_is_not_in_llm_schema() -> None:
+    schema = SearchPlan.model_json_schema()
+    assert "maxItems" not in schema["properties"]["title_variants"]
 
 
 @pytest.mark.parametrize(("days", "ok"), [(0, False), (1, True), (180, True), (181, False)])

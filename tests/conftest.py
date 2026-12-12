@@ -10,11 +10,14 @@ from unittest import mock
 import pytest
 
 from scout import config
+from scout.tools import adzuna
 from tests.fakes import InstallModels, Reply, ScriptedChatModel
 
 # Tracing variables are scrubbed too: a developer's global LANGSMITH_TRACING=true must not
 # make tests send traces over the network.
-_SCRUBBED_ENV = [name.upper() for name in config.Settings.model_fields] + [
+_SCRUBBED_ENV = [
+    name.upper() for cls in (config.Settings, config.AdzunaSettings) for name in cls.model_fields
+] + [
     "LANGCHAIN_TRACING_V2",
     "LANGCHAIN_API_KEY",
 ]
@@ -44,7 +47,12 @@ def isolated_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator
             os.environ.pop(name, None)
         # Hold the real cached functions: a test may monkeypatch config.get_llm, and that
         # patch is still in place when this teardown runs.
-        caches = (config.get_settings, config.get_llm)
+        caches = (
+            config.get_settings,
+            config.get_adzuna_settings,
+            config.get_llm,
+            adzuna.get_adzuna_client,
+        )
         for cached in caches:
             cached.cache_clear()
         yield

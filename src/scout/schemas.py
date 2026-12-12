@@ -30,6 +30,9 @@ PayPeriod = Literal["annual", "monthly", "hourly"]
 MAX_CLARIFY_QUESTIONS = 3
 """More than 3 questions per round reads as an interrogation; users answer fewer well."""
 
+MAX_TITLE_VARIANTS = 3
+"""Each variant costs 1-2 Adzuna calls; 3 variants x 2 pages fits the 6-call per-run cap."""
+
 # A sentence ends at '.', '!' or '?' followed by whitespace or the end of the text, so
 # figures such as "8.5 LPA" or "₹12.5L" never end a sentence.
 _SENTENCE_END = re.compile(r"[.!?]+(?=\s|$)")
@@ -101,9 +104,8 @@ class SearchPlan(BaseModel):
 
     title_variants: list[str] = Field(
         min_length=1,
-        max_length=5,
         description=(
-            "Search phrases, most specific first, e.g. ['data analyst', 'business analyst']."
+            "1-3 search phrases, most specific first, e.g. ['data analyst', 'business analyst']."
         ),
     )
     location: str
@@ -111,6 +113,20 @@ class SearchPlan(BaseModel):
     max_days_old: int = Field(30, ge=1, le=180, description="Only postings newer than this.")
     target_postings: int = Field(100, ge=10, le=500)
     rationale: str = Field(description="One sentence on why these variants.")
+
+    @model_validator(mode="after")
+    def distinct_variants_within_cap(self) -> SearchPlan:
+        """Every variant spends API quota, so blanks and case-insensitive duplicates are
+        dropped and the list is trimmed to MAX_TITLE_VARIANTS, most specific first. As with
+        clarifying questions, repairing over-generation is cheaper than an LLM retry."""
+        distinct: dict[str, str] = {}
+        for variant in (v.strip() for v in self.title_variants):
+            if variant:
+                distinct.setdefault(variant.casefold(), variant)
+        if not distinct:
+            raise ValueError("title_variants must contain at least one non-blank phrase.")
+        self.title_variants = list(distinct.values())[:MAX_TITLE_VARIANTS]
+        return self
 
 
 # ---------------------------------------------------------------------------

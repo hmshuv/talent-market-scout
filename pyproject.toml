@@ -17,6 +17,9 @@ dependencies = [
     "tenacity>=9.1.4",
 ]
 
+[project.scripts]
+scout-budget = "scout.budget_cli:main"
+
 [project.optional-dependencies]
 # Streamlit pulls in pandas/pyarrow; kept optional so the CLI and CI stay lean.
 ui = [

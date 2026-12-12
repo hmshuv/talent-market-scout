@@ -25,6 +25,7 @@ from scout.config import (
     LLM_TIMEOUT_S,
     ConfigError,
     StructuredCallError,
+    get_adzuna_settings,
     get_llm,
     get_settings,
     structured_call,
@@ -48,7 +49,6 @@ def test_valid_environment_loads(valid_env: dict[str, str]) -> None:
     assert settings.primary.label == "anthropic:primary-model"
     assert settings.fallback is not None
     assert settings.fallback.label == "openai:fallback-model"
-    assert settings.adzuna_app_key.get_secret_value() == "test-adzuna-key"
 
 
 def test_settings_are_cached(valid_env: dict[str, str]) -> None:
@@ -57,21 +57,21 @@ def test_settings_are_cached(valid_env: dict[str, str]) -> None:
 
 def test_empty_environment_names_every_required_variable() -> None:
     message = config_error_message()
-    for variable in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY", "LLM_PROVIDER", "PRIMARY_MODEL"):
+    for variable in ("LLM_PROVIDER", "PRIMARY_MODEL"):
         assert f"{variable} is missing" in message
     assert ".env.example" in message
 
 
-@pytest.mark.parametrize("variable", ["ADZUNA_APP_ID", "ADZUNA_APP_KEY", "PRIMARY_MODEL"])
+@pytest.mark.parametrize("variable", ["LLM_PROVIDER", "PRIMARY_MODEL"])
 def test_each_missing_variable_is_named(valid_env: dict[str, str], variable: str) -> None:
     del os.environ[variable]
     assert f"{variable} is missing" in config_error_message()
 
 
 def test_blank_value_counts_as_missing(valid_env: dict[str, str]) -> None:
-    """Copying .env.example leaves 'ADZUNA_APP_ID=' lines; those must read as missing."""
-    os.environ["ADZUNA_APP_ID"] = ""
-    assert "ADZUNA_APP_ID is missing" in config_error_message()
+    """Copying .env.example leaves 'KEY=' lines; those must read as missing."""
+    os.environ["PRIMARY_MODEL"] = ""
+    assert "PRIMARY_MODEL is missing" in config_error_message()
 
 
 def test_missing_key_for_primary_provider_is_named_with_reason(valid_env: dict[str, str]) -> None:
@@ -88,10 +88,10 @@ def test_missing_key_for_fallback_provider_is_named_with_reason(valid_env: dict[
 
 def test_all_problems_are_reported_in_one_message(valid_env: dict[str, str]) -> None:
     """A stranger with a half-filled .env should see every problem at once, not one per run."""
-    del os.environ["ADZUNA_APP_ID"]
+    del os.environ["PRIMARY_MODEL"]
     del os.environ["ANTHROPIC_API_KEY"]
     message = config_error_message()
-    assert "ADZUNA_APP_ID is missing" in message
+    assert "PRIMARY_MODEL is missing" in message
     assert "ANTHROPIC_API_KEY is missing" in message
 
 
@@ -130,7 +130,7 @@ def test_secrets_never_appear_in_errors_or_repr(valid_env: dict[str, str]) -> No
     os.environ["LLM_PROVIDER"] = "anthropic"
     get_settings.cache_clear()
     shown = message + repr(get_settings())
-    for secret in ("test-adzuna-id", "test-adzuna-key", "sk-ant-test-secret"):
+    for secret in ("sk-ant-test-secret", "sk-openai-test-secret"):
         assert secret not in shown
 
 
@@ -178,6 +178,53 @@ def test_tracing_is_not_exported_when_disabled(valid_env: dict[str, str]) -> Non
 
 
 # ---------------------------------------------------------------------------
+# AdzunaSettings
+# ---------------------------------------------------------------------------
+
+
+def test_adzuna_defaults_are_safe_for_a_25_call_key() -> None:
+    """Replay by default: no run spends quota unless live mode is chosen explicitly."""
+    adzuna = get_adzuna_settings()
+    assert adzuna.adzuna_mode == "replay"
+    assert (adzuna.adzuna_call_budget, adzuna.adzuna_max_calls_per_run) == (25, 6)
+    assert adzuna.adzuna_cache_ttl_hours == 168
+    assert adzuna.secrets == []
+
+
+def test_live_mode_requires_both_adzuna_keys() -> None:
+    os.environ["ADZUNA_MODE"] = "live"
+    with pytest.raises(ConfigError) as info:
+        get_adzuna_settings()
+    for variable in ("ADZUNA_APP_ID", "ADZUNA_APP_KEY"):
+        assert f"{variable} is missing (required because ADZUNA_MODE=live)" in str(info.value)
+
+
+def test_live_mode_with_keys_exposes_secrets_for_scrubbing() -> None:
+    os.environ |= {"ADZUNA_MODE": "live", "ADZUNA_APP_ID": "id-1", "ADZUNA_APP_KEY": "key-1"}
+    assert get_adzuna_settings().secrets == ["id-1", "key-1"]
+
+
+@pytest.mark.parametrize(
+    ("variable", "value"),
+    [
+        ("ADZUNA_MODE", "record"),
+        ("ADZUNA_CALL_BUDGET", "-1"),
+        ("ADZUNA_MAX_CALLS_PER_RUN", "-1"),
+        ("ADZUNA_CACHE_TTL_HOURS", "-5"),
+    ],
+)
+def test_invalid_adzuna_setting_is_named(variable: str, value: str) -> None:
+    os.environ[variable] = value
+    with pytest.raises(ConfigError, match=f"{variable}:"):
+        get_adzuna_settings()
+
+
+def test_adzuna_settings_do_not_need_llm_keys() -> None:
+    """scout-budget and replay runs must work before any LLM key is configured."""
+    assert get_adzuna_settings().adzuna_mode == "replay"
+
+
+# ---------------------------------------------------------------------------
 # Setup check: python -m scout.config
 # ---------------------------------------------------------------------------
 
@@ -189,10 +236,21 @@ def test_main_reports_ok(valid_env: dict[str, str], capsys: pytest.CaptureFixtur
     assert "anthropic:primary-model" in out
 
 
+def test_main_merges_problems_from_every_settings_class(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    os.environ["ADZUNA_MODE"] = "live"
+    assert config.main() == 2
+    err = capsys.readouterr().err
+    assert "LLM_PROVIDER is missing" in err
+    assert "ADZUNA_APP_KEY is missing" in err
+    assert err.count("Configuration problem") == 1
+
+
 def test_main_prints_problem_and_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
     assert config.main() == 2
     err = capsys.readouterr().err
-    assert "ADZUNA_APP_ID is missing" in err
+    assert "LLM_PROVIDER is missing" in err
     assert ".env.example" in err
 
 
@@ -208,7 +266,7 @@ def test_module_entry_point_prints_message_not_traceback(tmp_path: Path) -> None
         check=False,
     )
     assert result.returncode == 2
-    assert "ADZUNA_APP_ID is missing" in result.stderr
+    assert "LLM_PROVIDER is missing" in result.stderr
     assert "Traceback" not in result.stderr
 
 
@@ -261,8 +319,10 @@ def test_get_llm_fallback_without_configuration_is_a_config_error(
     valid_env: dict[str, str],
 ) -> None:
     del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
-    with pytest.raises(ConfigError, match=r"FALLBACK_PROVIDER and FALLBACK_MODEL.*\.env\.example"):
+    with pytest.raises(ConfigError) as info:
         get_llm("fallback")
+    assert "set FALLBACK_PROVIDER and FALLBACK_MODEL" in str(info.value)
+    assert ".env.example" in str(info.value)
 
 
 def test_get_llm_is_cached_per_role(valid_env: dict[str, str]) -> None:
