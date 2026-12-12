@@ -12,7 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from scout.brief.facts import Fact, FactSheet, signal_value
+from scout.brief.ad_tips import LEVEL_TIP, titled
+from scout.brief.facts import Fact, signal_value
 from scout.brief.money import format_money, percent
 from scout.brief.validate import DraftRules, canonical
 from scout.schemas import (
@@ -25,19 +26,21 @@ from scout.schemas import (
     Recommendations,
     RunNotes,
     SalaryBand,
+    Seniority,
 )
 
-TEMPLATE_INSIGHT_KEYS = (
-    ("demand.market_total", "demand.relevant_count"),
-    ("demand.posted_last_14_days",),
-    ("demand.top5_employer_share",),
-    ("demand.dominant_seniority",),
-    ("salary.median",),
-    ("salary.disclosure",),
-    ("skills.top[0]",),
+TEMPLATE_GROUPS = (
+    "volume",
+    "freshness",
+    "employers",
+    "seniority",
+    "pay_level",
+    "pay_disclosure",
+    "skills",
 )
-"""The template brief's insights, in order: per slot, the first fact the run has (one per
-metric group). Demand, then pay, then the leading skill: plainer than a written brief."""
+"""The template brief's insights, one per metric group, in brief order: demand, pay, skills.
+Work mode is left to its ad tip. A group with required facts is worded by their sentences
+(brief.required), so the template meets the same coverage rule as a written draft."""
 TEMPLATE_LEAD_SKILLS = 5
 CONFIDENCE_ORDER: tuple[Confidence, ...] = ("Low", "Medium", "High")
 
@@ -52,6 +55,8 @@ class BriefContext:
     metrics: MarketMetrics
     rules: DraftRules
     run_notes: RunNotes
+    seniority: Seniority = "any"
+    """The level the client asked for; the title and the level tip both follow it."""
 
 
 def insight_from(facts: list[Fact], statement: str) -> Insight:
@@ -95,10 +100,26 @@ def salary_band(metrics: MarketMetrics) -> SalaryBand | None:
     )
 
 
+def _title(context: BriefContext, title: str) -> tuple[str, str]:
+    """The title to advertise and a note, agreeing with the level tip.
+
+    With a requested level the title carries it ('Senior Data Analyst'), as the tip's example
+    does. Without one, when the tip fired, the title stays bare and the note asks for the
+    level, rather than the title quietly contradicting the tip.
+    """
+    if context.seniority != "any":
+        return titled(title, context.seniority), ""
+    if LEVEL_TIP in context.rules.tips:
+        return title, "add the level you are hiring for (see the job ad tips)"
+    return title, ""
+
+
 def _recommendations(context: BriefContext, title: str, skills: list[str]) -> Recommendations:
     confidence = context.metrics.confidence["skills"]
+    shown, note = _title(context, title)
     return Recommendations(
-        suggested_title=title,
+        suggested_title=shown,
+        title_note=note,
         salary_band=salary_band(context.metrics),
         lead_skills=skills,
         lead_skills_confidence=confidence.level if skills else None,
@@ -137,11 +158,26 @@ def _brief(
     )
 
 
+def _cited(keys: list[str], rules: DraftRules) -> list[str]:
+    """The draft's keys, plus every key of a list it names (employers, skills).
+
+    A statement naming five employers must carry all five evidence sets, but a draft may
+    cite at most four keys, so code completes the list rather than trusting the model to.
+    """
+    extra = [
+        key
+        for requirement in rules.required
+        if requirement.names and set(keys) & set(requirement.keys)
+        for key in requirement.keys
+    ]
+    return list(dict.fromkeys([*keys, *extra]))
+
+
 def assemble(draft: BriefDraft, context: BriefContext) -> MarketBrief:
     """The brief from a draft that passed draft_problems."""
     rules = context.rules
     insights = [
-        insight_from([rules.facts[key] for key in i.metric_keys], i.statement)
+        insight_from([rules.facts[key] for key in _cited(i.metric_keys, rules)], i.statement)
         for i in draft.insights
     ]
     skills = [canonical(skill, rules.skills) for skill in draft.lead_skills]
@@ -162,9 +198,17 @@ def _sentence(text: str) -> str:
     return f"{text[:1].upper()}{text[1:]}."
 
 
-def _template_insights(facts: FactSheet) -> list[Insight]:
-    chosen = [next((facts[k] for k in slot if k in facts), None) for slot in TEMPLATE_INSIGHT_KEYS]
-    return [insight_from([fact], _sentence(fact.text)) for fact in chosen if fact is not None]
+def _template_insights(rules: DraftRules) -> list[Insight]:
+    facts, insights = rules.facts, []
+    for group in TEMPLATE_GROUPS:
+        in_group = [fact for fact in facts.values() if fact.group == group]
+        required = [r for r in rules.required if any(fact.key in r.keys for fact in in_group)]
+        if required:
+            cited = [fact for fact in in_group if any(fact.key in r.keys for r in required)]
+            insights.append(insight_from(cited, " ".join(r.statement for r in required)))
+        elif in_group:
+            insights.append(insight_from(in_group[:1], _sentence(in_group[0].text)))
+    return insights
 
 
 def _size_and_pace(context: BriefContext) -> str:
@@ -225,7 +269,7 @@ def template_brief(context: BriefContext) -> MarketBrief:
     return _brief(
         context,
         _template_summary(context),
-        _template_insights(context.rules.facts),
+        _template_insights(context.rules),
         _recommendations(context, context.role, skills),
         _template_outlook_reason(context.metrics),
     )

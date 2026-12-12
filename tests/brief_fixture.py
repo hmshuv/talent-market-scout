@@ -9,6 +9,7 @@ from typing import Any
 from scout.brief.ad_tips import ad_tips
 from scout.brief.facts import build_facts, outlook_lines, ranked_skills
 from scout.brief.grounding import allowed_values
+from scout.brief.required import required_facts
 from scout.brief.validate import DraftRules
 from scout.nodes.compute_metrics import build_metrics
 from scout.schemas import HiringRequest, PostingExtraction, SearchPlan
@@ -86,4 +87,5 @@ def rules_for(state: ScoutState) -> DraftRules:
         skills=tuple(item.label for item in ranked_skills(metrics.skills)),
         tips=tips,
         score="0.59",
+        required=required_facts(facts, metrics),
     )

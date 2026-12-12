@@ -6,13 +6,17 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+import pytest
 from langchain_core.messages import BaseMessage
 
 from scout.brief.assemble import BriefContext, template_brief
-from scout.brief.facts import Fact, build_facts, outlook_lines
+from scout.brief.facts import build_facts, outlook_lines
 from scout.brief.grounding import ungrounded_figures
+from scout.brief.required import required_lines
+from scout.nodes.compute_metrics import build_metrics
 from scout.nodes.write_brief import run_notes, write_brief
 from scout.prompts.write_brief import SYSTEM_PROMPT, build_write_brief_messages
+from scout.schemas import Seniority
 from tests.brief_fixture import fixture_state, rules_for
 from tests.fakes import InstallModels, draft_from_prompt
 
@@ -28,14 +32,13 @@ def test_write_brief_assembles_evidence_and_confidence_from_the_facts(
     brief = update["brief"]
     assert update["models_used"] == [QUALITY]
     facts = build_facts(state["metrics"])
-    first_per_group: dict[str, Fact] = {}
-    for fact in facts.values():
-        first_per_group.setdefault(fact.group, fact)
-    for insight, fact in zip(brief.insights, list(first_per_group.values())[:3], strict=True):
-        assert insight.evidence_ids == fact.evidence_ids
-        assert insight.confidence == fact.confidence.level
+    volume = brief.insights[0]
+    pay = next(i for i in brief.insights if "median" in i.statement.casefold())
+    assert set(volume.evidence_ids) == set(facts["demand.relevant_count"].evidence_ids)
+    assert (volume.confidence, volume.source, volume.market_total) == ("High", "api_count", 211)
+    assert (pay.confidence, pay.posting_count) == ("Low", 7), "weakest confidence of its facts"
     assert brief.run_notes.warnings == ["An earlier warning."]
-    assert brief.run_notes.models_used == ["anthropic:fast-model", QUALITY]
+    assert brief.run_notes.technical.models_used == ["anthropic:fast-model", QUALITY]
 
 
 def test_thin_pay_gives_a_low_confidence_band_with_its_caveat(
@@ -49,7 +52,10 @@ def test_thin_pay_gives_a_low_confidence_band_with_its_caveat(
     band = recs.salary_band
     assert band is not None
     assert (band.sample_size, band.confidence) == (7, "Low")
-    assert band.confidence_reason.endswith("directional: based on 7 of 50 postings")
+    assert band.confidence_reason.endswith(
+        "directional: based on 7 of 50 postings; "
+        "skewed toward senior roles (16 of 21 that state a level)"
+    )
     assert recs.lead_skills == ["SQL", "Power BI"], "the computed label's spelling"
     assert recs.lead_skills_confidence == "Low"
     assert recs.lead_skills_reason.endswith("directional: based on 11 of 50 postings")
@@ -89,18 +95,28 @@ def test_both_models_failing_gives_a_template_brief_and_a_warning(
     install_models([ConnectionError("down")], [ConnectionError("down")])
     update = write_brief(fixture_state())
     brief = update["brief"]
-    assert update["warnings"][0].startswith(
-        "Brief built from templates because the brief writer failed (No valid BriefDraft"
-    )
-    assert brief.run_notes.warnings[-1] == update["warnings"][0]
-    statements = [i.statement for i in brief.insights]
-    assert statements[:4] == [
-        "211 ads listed on Adzuna; 50 analysed.",
-        "Posted in the last 14 days: 33 of 50 dated postings (66%).",
-        "The top 5 employers hold 11 of 50 postings (22%).",
-        "Senior level: 16 of 21 postings that state a level (76%).",
+    assert "warnings" not in update, "a template brief is a technical note, not a client caveat"
+    assert update["tech_notes"] == [
+        "Brief built from templates because no model wrote a valid brief; figures are unaffected.",
+        "Attempt: anthropic:quality-model: ConnectionError: down",
+        "Attempt: openai:fallback-model: ConnectionError: down",
     ]
-    assert statements[-1] == "SQL: in 4 of 11 postings that list skills (36%)."
+    assert brief.run_notes.technical.notes[-3:] == update["tech_notes"]
+    statements = [i.statement for i in brief.insights]
+    assert statements == [
+        "Adzuna lists 211 ads for this search; 50 relevant postings were analysed.",
+        "33 of 50 dated postings (66%) went up in the last 14 days.",
+        "The top hiring employers are Lumenics GSC IT DC (3), Marketsense (2), NovaHR (2), "
+        "Orb (2) and Pinery Detection (2).",
+        "Senior level: 16 of 21 postings that state a level (76%).",
+        "Median stated pay is ₹14.5 LPA, from 7 salaries. "
+        "The middle 50% of stated salaries run from ₹11 LPA to ₹15.5 LPA.",
+        "7 of 50 postings (14%) state a salary.",
+        "The most requested skills are SQL (4), Power BI (3) and Python (2), "
+        "of 11 postings that list skills.",
+    ]
+    employers = brief.insights[2]
+    assert employers.posting_count == 11, "all five employers' postings back the sentence"
     first, second, third = brief.summary.split(". ", 2)
     assert first == (
         "211 Data Analyst ads are listed on Adzuna in Bangalore, and 33 of the 50 analysed "
@@ -113,6 +129,7 @@ def test_both_models_failing_gives_a_template_brief_and_a_warning(
     assert "score" not in brief.summary.casefold()
 
 
+@pytest.mark.usefixtures("valid_env")
 def test_template_brief_passes_its_own_grounding() -> None:
     """The fallback quotes the fact sheet, tips and outlook, so it cannot invent a figure."""
     state = fixture_state()
@@ -139,19 +156,23 @@ def test_suggested_title_keeps_the_drafts_title_case(install_models: InstallMode
     assert brief.recommendations.suggested_title == "Data Analyst"
 
 
-def test_a_brief_from_the_fallback_model_says_so(install_models: InstallModels) -> None:
+def test_a_brief_from_a_later_model_says_so(install_models: InstallModels) -> None:
     install_models([ConnectionError("504")], [draft_from_prompt])
     update = write_brief(fixture_state())
-    note = "The brief was worded by the fallback model (openai:fallback-model): the primary failed."
-    assert update["warnings"] == [note]
-    assert update["brief"].run_notes.warnings[-1] == note
+    note = (
+        "The brief was worded by openai:fallback-model: "
+        "anthropic:quality-model failed or was out of quota."
+    )
+    assert update["tech_notes"] == [note]
+    assert update["brief"].run_notes.technical.notes[-1] == note
+    assert note not in update["brief"].run_notes.warnings
 
 
 def test_cache_hits_reach_the_run_notes(install_models: InstallModels) -> None:
     install_models([draft_from_prompt])
     state = fixture_state()
     state["extraction_cache_hits"] = 50
-    assert write_brief(state)["brief"].run_notes.extraction_cache_hits == 50
+    assert write_brief(state)["brief"].run_notes.technical.extraction_cache_hits == 50
 
 
 # ---------------------------------------------------------------------------
@@ -172,11 +193,95 @@ def test_prompt_contains_the_fact_sheet_and_tips_and_no_raw_postings() -> None:
     state = fixture_state()
     rules = rules_for(state)
     messages = build_write_brief_messages(
-        state["request"], [], rules.facts, outlook_lines(state["metrics"]), [], [],
-        ["data analyst"], list(rules.tips.values()),
-    )  # fmt: skip
+        state["request"], [], rules, outlook_lines(state["metrics"]), [], []
+    )
     prompt = str(messages[-1].content)
     for key, fact in rules.facts.items():
         assert f"- {key} [{fact.group}]: {fact.text} [" in prompt
     assert all(f"- {key}: {tip.text}" in prompt for key, tip in rules.tips.items())
     assert "8000000042" not in prompt, "no posting ids or raw postings reach the model"
+
+
+def test_a_list_insight_carries_every_listed_employers_evidence(
+    install_models: InstallModels,
+) -> None:
+    """A draft may cite four keys at most; code adds the rest of the list it names."""
+
+    def one_key(messages: list[BaseMessage]) -> dict[str, Any]:
+        draft = draft_from_prompt(messages)
+        for insight in draft["insights"]:
+            if "demand.top_employers[0]" in insight["metric_keys"]:
+                insight["metric_keys"] = ["demand.top_employers[0]"]
+        return draft
+
+    install_models([one_key])
+    brief = write_brief(fixture_state())["brief"]
+    employers = next(i for i in brief.insights if "Lumenics" in i.statement)
+    assert employers.posting_count == 11
+
+
+def test_the_prompt_lists_the_required_facts() -> None:
+    state = fixture_state()
+    rules = rules_for(state)
+    messages = build_write_brief_messages(state["request"], [], rules, [], [], [])
+    prompt = str(messages[-1].content)
+    assert "REQUIRED (one insight per line, stating every figure and name on it)" in prompt
+    assert (
+        "- [employers] the top hiring employers with their counts: Lumenics GSC IT DC (3), "
+        "Marketsense (2), NovaHR (2), Orb (2), Pinery Detection (2) "
+        "| metric_keys: demand.top_employers[0]"
+    ) in prompt
+    assert "Each REQUIRED line is one insight" in SYSTEM_PROMPT
+
+
+def test_required_facts_of_one_group_share_a_line_within_the_key_limit() -> None:
+    """A real Flash-Lite draft split pay across groups; Groq cited 5 employer keys (max 4)."""
+    lines = required_lines(rules_for(fixture_state()).required)
+    assert [line.split("]")[0] for line in lines] == [
+        "- [volume",
+        "- [freshness",
+        "- [employers",
+        "- [pay_level",
+        "- [pay_disclosure",
+        "- [skills",
+    ]
+    assert lines[3] == (
+        "- [pay_level] the median pay: ₹14.5 LPA + the middle 50% of pay: ₹11 LPA to ₹15.5 LPA "
+        "| metric_keys: salary.median, salary.range"
+    )
+    for line in lines:
+        assert len(line.split("metric_keys: ")[1].split(", ")) <= 4
+
+
+@pytest.mark.parametrize(
+    ("level", "title", "note", "example"),
+    [
+        ("any", "Data Analyst", "add the level you are hiring for (see the job ad tips)",
+         "(e.g. 'Senior Data Analyst' or 'Data Analyst II')"),
+        ("senior", "Senior Data Analyst", "", "(e.g. 'Senior Data Analyst')"),
+        ("junior", "Junior Data Analyst", "", "(e.g. 'Junior Data Analyst')"),
+    ],
+)  # fmt: skip
+def test_the_title_and_the_level_tip_agree(
+    install_models: InstallModels, level: Seniority, title: str, note: str, example: str
+) -> None:
+    """The tip says 'make the level explicit'; a bare title beside it would contradict it."""
+
+    def titled(messages: list[BaseMessage]) -> dict[str, Any]:
+        return draft_from_prompt(messages) | {"suggested_title": "Data Analyst"}
+
+    install_models([titled])
+    state = fixture_state()
+    state["request"] = state["request"].model_copy(update={"seniority": level})
+    recs = write_brief(state)["brief"].recommendations
+    tip = next(t for t in recs.ad_tips if t.key == "tip.level_in_title")
+    assert (recs.suggested_title, recs.title_note) == (title, note)
+    assert example in tip.text
+
+
+def test_pay_is_not_called_skewed_without_a_dominant_level() -> None:
+    state = fixture_state()
+    for pid, item in state["extractions"].items():
+        state["extractions"][pid] = item.model_copy(update={"seniority": "any"})
+    reason = build_metrics(state)[0].confidence["compensation"].reason
+    assert "skewed" not in reason

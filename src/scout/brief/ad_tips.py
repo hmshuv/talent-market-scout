@@ -9,8 +9,9 @@ reword a tip but cannot add one (scout.brief.validate checks the tip keys and th
 from __future__ import annotations
 
 from scout.analysis.coverage import MIN_POSTINGS_WITH_DATA
+from scout.analysis.demand import level_name
 from scout.brief.money import percent
-from scout.schemas import AdTip, Counted, MarketMetrics
+from scout.schemas import AdTip, Counted, MarketMetrics, Seniority
 
 SHOW_SALARY_BELOW = 0.40
 """If fewer than 40% of competing ads state pay, a stated range is a differentiator."""
@@ -21,7 +22,7 @@ LEVEL_IN_TITLE_FROM = 0.60
 FRESH_ABOVE = 0.50
 """Over half the ads posted in 14 days means new ads keep arriving and push older ones down."""
 FRESH_WINDOW = "last 14 days"
-LEVEL_WORDS = {"mid": "Mid-level"}
+LEVEL_TIP = "tip.level_in_title"
 
 
 def _tip(key: str, text: str, ids: list[str]) -> AdTip:
@@ -56,16 +57,32 @@ def _state_work_mode(metrics: MarketMetrics) -> AdTip | None:
     )
 
 
-def _level_in_title(metrics: MarketMetrics, role: str) -> AdTip | None:
+def titled(role: str, level: str) -> str:
+    """'Data Analyst' at 'senior' -> 'Senior Data Analyst'; unchanged if it already says so."""
+    word = level_name(level)
+    return role if word.casefold() in role.casefold() else f"{word} {role}"
+
+
+def _title_examples(role: str, dominant: str, requested: Seniority) -> str:
+    """The client's own level when the request gave one, so the tip never suggests a level
+    the client is not hiring for; otherwise the market's level and its numbered form."""
+    if requested != "any":
+        return f"'{titled(role, requested)}'"
+    first = f"'{titled(role, dominant)}'"
+    return f"{first} or '{role} II'" if dominant == "senior" else first
+
+
+def _level_in_title(metrics: MarketMetrics, role: str, requested: Seniority) -> AdTip | None:
     top: Counted | None = metrics.demand.dominant_seniority
     stated = sum(i.count for i in metrics.demand.seniority_mix if i.label != "any")
     if top is None or top.share < LEVEL_IN_TITLE_FROM or stated < MIN_POSTINGS_WITH_DATA:
         return None
-    level = LEVEL_WORDS.get(top.label, top.label.capitalize())
+    examples = _title_examples(role, top.label, requested)
     return _tip(
-        "tip.level_in_title",
-        f"Put the level in the title, e.g. '{level} {role}': {top.label} roles are "
-        f"{percent(top.share)} of the postings that state a level ({top.count} of {stated}).",
+        LEVEL_TIP,
+        f"Make the level explicit in the title (e.g. {examples}); {percent(top.share)} of "
+        f"postings that state a level are {top.label} ({top.count} of {stated}), so an ad "
+        "without a level competes with them.",
         top.evidence_ids,
     )
 
@@ -86,12 +103,16 @@ def _post_soon(metrics: MarketMetrics) -> AdTip | None:
     )
 
 
-def ad_tips(metrics: MarketMetrics, role: str) -> list[AdTip]:
-    """Every tip whose rule fires, in a fixed order: pay, work mode, title, timing."""
+def ad_tips(metrics: MarketMetrics, role: str, requested: Seniority = "any") -> list[AdTip]:
+    """Every tip whose rule fires, in a fixed order: pay, work mode, title, timing.
+
+    ``requested`` is the level the client asked for ('any' if none), so the title tip's
+    example matches the title the brief recommends.
+    """
     tips = [
         _show_salary(metrics),
         _state_work_mode(metrics),
-        _level_in_title(metrics, role),
+        _level_in_title(metrics, role, requested),
         _post_soon(metrics),
     ]
     return [tip for tip in tips if tip is not None]

@@ -9,7 +9,7 @@ from unittest import mock
 
 import pytest
 
-from scout import config, llm
+from scout import config, llm, model_quota
 from scout.nodes import fetch
 from scout.tools import adzuna, extraction_cache
 from tests.fakes import FakeSearch, InstallModels, InstallSearch, Reply, ScriptedChatModel
@@ -26,11 +26,8 @@ _SCRUBBED_ENV = [
 VALID_ENV = {
     "ADZUNA_APP_ID": "test-adzuna-id",
     "ADZUNA_APP_KEY": "test-adzuna-key",
-    "LLM_PROVIDER": "anthropic",
-    "FAST_MODEL": "fast-model",
-    "QUALITY_MODEL": "quality-model",
-    "FALLBACK_PROVIDER": "openai",
-    "FALLBACK_MODEL": "fallback-model",
+    "FAST_MODELS": "anthropic:fast-model,openai:fallback-model",
+    "QUALITY_MODELS": "anthropic:quality-model,openai:fallback-model",
     "ANTHROPIC_API_KEY": "sk-ant-test-secret",
     "OPENAI_API_KEY": "sk-openai-test-secret",
     # Pacing is tested with a fake clock; real sleeps would only slow the suite.
@@ -58,6 +55,7 @@ def isolated_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator
             llm.get_pacer,
             adzuna.get_adzuna_client,
             extraction_cache.get_extraction_cache,
+            model_quota.get_quota_ledger,
         )
         for cached in caches:
             cached.cache_clear()
@@ -68,24 +66,34 @@ def isolated_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator
 
 @pytest.fixture
 def valid_env() -> dict[str, str]:
-    """A complete configuration: Anthropic primary, OpenAI fallback."""
+    """A complete configuration: Anthropic first in each chain, then OpenAI."""
     os.environ.update(VALID_ENV)
     return dict(VALID_ENV)
 
 
 @pytest.fixture
 def install_models(monkeypatch: pytest.MonkeyPatch, valid_env: dict[str, str]) -> InstallModels:
-    """Replace get_llm with scripted primary and fallback models; returns both for assertions."""
+    """Replace get_llm with one scripted model per chain position; returns them in order.
+
+    Position, not name: the first model of either chain plays the first replies, and so on,
+    so a test scripts "the first model fails, the second answers" for any purpose. A third
+    list of replies needs a three-model chain in the environment.
+    """
 
     def install(
-        primary: list[Reply], fallback: list[Reply] | None = None
-    ) -> tuple[ScriptedChatModel, ScriptedChatModel]:
-        models = {
-            "primary": ScriptedChatModel(replies=list(primary)),
-            "fallback": ScriptedChatModel(replies=list(fallback or [])),
-        }
-        monkeypatch.setattr(llm, "get_llm", lambda purpose, role="primary": models[role])
-        return models["primary"], models["fallback"]
+        first: list[Reply], second: list[Reply] | None = None, *more: list[Reply]
+    ) -> tuple[ScriptedChatModel, ...]:
+        models = [ScriptedChatModel(replies=list(r or [])) for r in (first, second, *more)]
+
+        def scripted(spec: config.ModelSpec, quick: bool = False) -> ScriptedChatModel:
+            settings = config.get_settings()
+            for chain in (settings.fast_models, settings.quality_models):
+                if spec in chain:
+                    return models[chain.index(spec)]
+            raise AssertionError(f"{spec.label} is in no chain")
+
+        monkeypatch.setattr(llm, "get_llm", scripted)
+        return tuple(models)
 
     return install
 

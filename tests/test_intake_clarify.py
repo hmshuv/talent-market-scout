@@ -99,9 +99,8 @@ def test_llm_failure_is_a_warning_and_ends_the_run(install_models: InstallModels
     install_models([TimeoutError("slow")], [ConnectionError("down")])
     update = intake(state())
     assert update["pending_questions"] == []
-    assert update["warnings"][0].startswith(
-        "Could not interpret the request: No valid ClarityAssessment"
-    )
+    assert update["warnings"] == ["The request could not be read automatically."]
+    assert update["tech_notes"][0].startswith("Intake model failed: No valid ClarityAssessment")
     assert route_after_intake({**state(), **update}) == "stop"  # type: ignore[typeddict-item]
 
 

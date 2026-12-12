@@ -23,6 +23,7 @@ from scout.schemas import (
     RunNotes,
     SalaryBand,
     SearchPlan,
+    TechnicalNotes,
 )
 from scout.state import ScoutState
 
@@ -120,13 +121,18 @@ def fixed_brief() -> MarketBrief:
             postings_after_dedupe=5,
             postings_relevant_by_title=5,
             postings_analysed=5,
-            extraction_cache_hits=5,
             market_total=211,
             data_gaps=["work mode not stated in 96% of postings (48 of 50)"],
-            queries_run=["'data analyst' in bangalore (in) page 1: 5 postings [fixture]"],
+            searches=["'data analyst' in Bangalore, India, posted in the last 30 days: 5 postings"],
             assumptions=["Ages are counted from the newest posting."],
-            warnings=["Batch 1/1: 1 posting(s) not analysed (timeout)"],
-            models_used=["google:fast", "google:fast", "google:quality"],
+            warnings=["1 posting could not be analysed and is left out of the figures."],
+            technical=TechnicalNotes(
+                notes=["Batch 1/1: 1 posting(s) not analysed (timeout)"],
+                queries_run=["'data analyst' in bangalore (in) page 1: 5 postings [fixture]"],
+                models_used=["google:fast", "google:quality"],
+                models_out_of_quota=["google:big: quota used up until 13 Dec 2026 08:00 UTC"],
+                extraction_cache_hits=5,
+            ),
         ),
     )
 
@@ -171,7 +177,8 @@ def state(brief: MarketBrief) -> ScoutState:
             title_variants=["data analyst"], location="Bangalore", country_code="in", rationale="r"
         ),
         "plan_edits": brief.run_notes.plan_edits,
-        "queries_run": brief.run_notes.queries_run,
+        "queries_run": brief.run_notes.technical.queries_run,
+        "searches": brief.run_notes.searches,
     }
 
 
@@ -187,6 +194,19 @@ def test_render_writes_json_markdown_and_transcript(tmp_path: Path) -> None:
     assert transcript["questions"] == [{"question": "Which city?", "answer": "Bangalore"}]
     assert transcript["plan_edits"] == ["max_days_old: 30 -> 60"]
     assert transcript["approved_plan"]["title_variants"] == ["data analyst"]
+    assert transcript["searches"] == brief.run_notes.searches
+    assert transcript["technical"]["notes"] == brief.run_notes.technical.notes
+    assert transcript["technical"]["extraction_cache_hits"] == 5
+
+
+def test_technical_notes_are_folded_below_the_client_notes() -> None:
+    markdown = render_markdown(fixed_brief(), postings(), "Data Analyst, Bangalore")
+    client, technical = markdown.split("<details>")
+    assert "Searches run" in client
+    assert "1 posting could not be analysed" in client
+    for line in ("[fixture]", "not analysed (timeout)", "google:quality", "cache: 5"):
+        assert line not in client
+        assert line in technical
 
 
 def test_a_disk_error_is_a_warning_and_the_markdown_is_kept(tmp_path: Path) -> None:

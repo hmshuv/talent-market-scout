@@ -21,6 +21,7 @@ from scout.brief.grounding import (
     matches,
     ungrounded_figures,
 )
+from scout.brief.required import Requirement, required_problems
 from scout.schemas import AdTip, BriefDraft, InsightDraft, Posting, count_sentences
 
 SCORE_WORD = re.compile(r"\bscore", re.IGNORECASE)
@@ -38,6 +39,7 @@ class DraftRules:
     skills: tuple[str, ...]
     tips: Mapping[str, AdTip] = field(default_factory=dict)
     score: str | None = None  # the outlook score as shown; the summary may not quote it
+    required: tuple[Requirement, ...] = ()  # facts the insights must state (brief.required)
 
 
 def allowed_titles(variants: Collection[str], postings: Mapping[str, Posting]) -> tuple[str, ...]:
@@ -152,6 +154,7 @@ def draft_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
     problems = _insight_problems(draft, rules) + _summary_problems(draft.summary, rules)
     problems += _figure_problems("outlook_reason", draft.outlook_reason, rules.allowed_numbers)
     problems += _tip_problems(draft, rules)
+    problems += required_problems(draft.insights, rules.required)
     unknown = [s for s in draft.lead_skills if _match(s, rules.skills) is None]
     if unknown:
         allowed = ", ".join(rules.skills) or "none (leave lead_skills empty)"

@@ -66,7 +66,11 @@ def merge(state: ScoutState) -> dict[str, Any]:
             f"{len(irrelevant)} posting(s) judged to be a different role were excluded "
             f"(postings {', '.join(irrelevant)})."
         )
-    if (dropped := dropped_skills_warning(state.get("dropped_skills", []))) is not None:
-        warnings.append(dropped)
+    dropped = dropped_skills_warning(state.get("dropped_skills", []))
     report("merge", f"{len(relevant)} relevant postings of {len(postings)} fetched")
-    return {"extractions": relevant, "irrelevant_ids": irrelevant, "warnings": warnings}
+    return {
+        "extractions": relevant,
+        "irrelevant_ids": irrelevant,
+        "warnings": warnings,
+        "tech_notes": [dropped] if dropped is not None else [],
+    }

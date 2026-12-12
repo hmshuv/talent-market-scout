@@ -413,7 +413,10 @@ class AdTip(BaseModel):
 
 
 class Recommendations(BaseModel):
-    suggested_title: str
+    suggested_title: str = Field(description="With the client's level, if the request gave one.")
+    title_note: str = Field(
+        "", description="Set when the level tip fired but the request named no level."
+    )
     salary_band: SalaryBand | None = Field(
         None, description="None when too few real salaries; run notes explain why."
     )
@@ -448,25 +451,40 @@ class QA(BaseModel):
     answer: str
 
 
+class TechnicalNotes(BaseModel):
+    """How the run was served: for a reviewer, folded away below the client's run notes."""
+
+    notes: list[str] = Field(
+        default_factory=list, description="Replay fixtures, model failovers, cache and checks."
+    )
+    queries_run: list[str] = Field(default_factory=list, description="Tool calls and API pages.")
+    models_used: list[str] = Field(default_factory=list)
+    models_out_of_quota: list[str] = Field(
+        default_factory=list, description="Models skipped until their quota resets."
+    )
+    extraction_cache_hits: int = Field(
+        0, ge=0, description="Postings whose extraction came from the cache (no LLM call)."
+    )
+
+
 class RunNotes(BaseModel):
+    """What a client needs to trust the brief; the technical record sits in ``technical``."""
+
     questions_asked: list[QA] = Field(default_factory=list)
     plan_edits: list[str] = Field(default_factory=list)
     postings_fetched: int = 0
     postings_after_dedupe: int = 0
     postings_relevant_by_title: int = 0
     postings_analysed: int = Field(0, description="Postings the model judged to be this role.")
-    extraction_cache_hits: int = Field(
-        0, ge=0, description="Postings whose extraction came from the cache (no LLM call)."
-    )
     market_total: int | None = Field(None, description="Adzuna's own count for the main title.")
     data_gaps: list[str] = Field(
         default_factory=list, description="Metrics left out because too few postings had data."
     )
     broaden_attempts: int = 0
-    queries_run: list[str] = Field(default_factory=list)
+    searches: list[str] = Field(default_factory=list, description="In plain words.")
     assumptions: list[str] = Field(default_factory=list)
-    warnings: list[str] = Field(default_factory=list)
-    models_used: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list, description="Caveats for the client.")
+    technical: TechnicalNotes = Field(default_factory=TechnicalNotes)
 
 
 class MarketBrief(BaseModel):
@@ -656,7 +674,9 @@ class Coverage(BaseModel):
     gap_note: str | None = Field(None, description="Run-notes line when not eligible.")
 
 
-CoverageKey = Literal["pay", "skills", "seniority", "work_mode", "posting_age", "employer"]
+CoverageKey = Literal[
+    "pay", "skills", "seniority", "work_mode", "posting_age", "employer", "top_employers"
+]
 
 
 class MarketMetrics(BaseModel):

@@ -25,6 +25,13 @@ TOP_EMPLOYERS = 5
 """Five names fit in one sentence of the brief and show whether a few firms dominate."""
 DOMINANT_LEVEL_SHARE = 0.60
 """A level held by 60%+ of postings that state one shapes the pay median enough to mention."""
+LEVEL_NAMES = {"mid": "Mid-level"}
+"""Title words for levels whose label is not one; the rest are capitalised ('Senior')."""
+
+
+def level_name(label: str) -> str:
+    """The word a job title uses for a level: 'senior' -> 'Senior', 'mid' -> 'Mid-level'."""
+    return LEVEL_NAMES.get(label, label.capitalize())
 
 
 def share(part: int, whole: int) -> float:

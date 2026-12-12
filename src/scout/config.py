@@ -14,7 +14,7 @@ import os
 import sys
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Any, Literal
+from typing import Annotated, Any, Literal, get_args
 
 from langchain_core.language_models import BaseChatModel
 from pydantic import (
@@ -23,15 +23,14 @@ from pydantic import (
     ValidationError,
     ValidationInfo,
     field_validator,
-    model_validator,
 )
 from pydantic_core import ErrorDetails
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
 
 Provider = Literal["anthropic", "openai", "google", "groq"]
-Role = Literal["primary", "fallback"]
+PROVIDERS: tuple[Provider, ...] = get_args(Provider)
 Purpose = Literal["fast", "quality"]
 AdzunaMode = Literal["live", "replay"]
 
@@ -45,13 +44,13 @@ quality loss against batches of 10 or 25. One batch per Adzuna page keeps calls 
 
 LLM_SDK_MAX_RETRIES = 2
 """Transport retries inside the provider SDK (429, 5xx, dropped connections, with backoff).
-structured_call adds the validation retry and the fallback model on top of these."""
+structured_call adds the repair retry and the next model in the chain on top of these."""
 
-QUALITY_PRIMARY_TIMEOUT_S = 50.0
-"""write_brief's primary call, with no SDK retries: a hung or 504ing Flash hands over to the
-fallback within about a minute instead of 3 x 120s. google-genai sends this as the server
-deadline, so Flash answers 504 at ~51s (two replay runs, 12 Dec 2026); the fallback then wrote
-a valid brief in 8s, one repair retry included."""
+HANDOVER_TIMEOUT_S = 50.0
+"""A quality-chain model that has a successor gets this deadline and no SDK retries: the next
+model is its retry, so a hung or 504ing Flash hands over within about a minute instead of
+3 x 120s. google-genai sends it as the server deadline, so Flash answers 504 at ~51s (two
+replay runs, 12 Dec 2026); the next model then wrote a valid brief in 8s, repair included."""
 
 _KEY_FIELD_PROVIDER: dict[str, Provider] = {
     "anthropic_api_key": "anthropic",
@@ -91,6 +90,36 @@ class ModelSpec:
         return f"{self.provider}:{self.model}"
 
 
+def parse_chain(value: object, variable: str) -> object:
+    """'google:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b' -> ModelSpecs, in order.
+
+    Split on the first colon only: Groq model names contain a slash and could contain a colon.
+    Anything but a string (already parsed) is passed on for pydantic to check.
+    """
+    if not isinstance(value, str):
+        return value
+    specs: list[ModelSpec] = []
+    for entry in (part.strip() for part in value.split(",") if part.strip()):
+        provider, colon, model = (piece.strip() for piece in entry.partition(":"))
+        if not colon or not model:
+            raise ValueError(
+                f"{variable}: '{entry}' must be provider:model, e.g. google:gemini-3.5-flash-lite"
+            )
+        if provider not in PROVIDERS:
+            raise ValueError(
+                f"{variable}: unknown provider '{provider}' in '{entry}' "
+                "(use anthropic, openai, google or groq)"
+            )
+        specs.append(ModelSpec(provider, model))
+    if len(set(specs)) != len(specs):
+        raise ValueError(f"{variable}: a model is listed twice")
+    return tuple(specs)
+
+
+ModelChain = Annotated[tuple[ModelSpec, ...], NoDecode]
+"""Read from a comma-separated env value by parse_chain, not as JSON."""
+
+
 _ENV_CONFIG = SettingsConfigDict(
     env_file=".env",
     env_file_encoding="utf-8",
@@ -104,26 +133,23 @@ _ENV_CONFIG = SettingsConfigDict(
 class Settings(BaseSettings):
     """LLM settings, read from the environment or a ``.env`` file in the working directory.
 
-    Field order matters: providers are declared before API keys so the key validator can see
-    which providers are in use and report every missing key in the same error message.
+    Field order matters: model chains are declared before API keys so the key validator can
+    see which providers are in use and report every missing key in the same error message.
     """
 
     model_config = _ENV_CONFIG
 
-    llm_provider: Provider = Field(description="Provider of both primary models.")
-    fast_model: str = Field(
+    fast_models: ModelChain = Field(
         min_length=1,
-        description="Intake, plan and extraction: interactive or parallel calls, so latency "
-        "matters. Measured: Flash-Lite 1-10s per intake turn and 10s per 50-posting batch, "
-        "same quality as Flash, which took 22-81s.",
+        description="Intake, plan, fetch and extraction, tried in order: interactive or "
+        "parallel calls, so latency matters. Measured: Flash-Lite 1-10s per intake turn and 10s "
+        "per 50-posting batch, same quality as Flash, which took 22-81s.",
     )
-    quality_model: str = Field(
+    quality_models: ModelChain = Field(
         min_length=1,
-        description="write_brief only: one client-facing call per run, where prose quality "
-        "is worth the latency.",
+        description="write_brief only, tried in order: one client-facing call per run, where "
+        "prose quality is worth the latency.",
     )
-    fallback_provider: Provider | None = Field(None, description="Provider of the fallback.")
-    fallback_model: str | None = Field(None, description="Used when the primary fails.")
 
     anthropic_api_key: SecretStr | None = Field(None, validate_default=True)
     openai_api_key: SecretStr | None = Field(None, validate_default=True)
@@ -145,28 +171,35 @@ class Settings(BaseSettings):
         le=50,
         description="Postings per extraction call; batches run in parallel within the semaphore.",
     )
-    fallback_max_batch_tokens: int = Field(
+    groq_max_request_tokens: int = Field(
         6000,
         ge=500,
-        description="Max estimated prompt tokens per fallback request. Groq's free tier allows "
-        "~8K tokens/minute including the reply, so 6K leaves room for the answer.",
+        description="Max estimated prompt tokens per Groq request; larger extraction batches "
+        "are split. Groq's free tier allows ~8K tokens/minute including the reply, so 6K "
+        "leaves room for the answer.",
     )
 
     langsmith_tracing: bool = Field(False, description="Send traces to LangSmith.")
     langsmith_api_key: SecretStr | None = Field(None, validate_default=True)
+
+    @field_validator("fast_models", "quality_models", mode="before")
+    @classmethod
+    def _parse_chain(cls, value: object, info: ValidationInfo) -> object:
+        return parse_chain(value, str(info.field_name).upper())
 
     @field_validator(*_KEY_FIELD_PROVIDER)
     @classmethod
     def _key_present_for_used_provider(
         cls, value: SecretStr | None, info: ValidationInfo
     ) -> SecretStr | None:
-        """A provider's key is required only if that provider is primary or fallback."""
+        """A provider's key is required only if a model chain uses that provider."""
         provider = _KEY_FIELD_PROVIDER[str(info.field_name)]
-        for setting in ("llm_provider", "fallback_provider"):
-            if value is None and info.data.get(setting) == provider:
+        for setting in ("fast_models", "quality_models"):
+            chain: tuple[ModelSpec, ...] = info.data.get(setting) or ()
+            if value is None and any(spec.provider == provider for spec in chain):
                 variable = str(info.field_name).upper()
                 raise ValueError(
-                    f"{variable} is missing (required because {setting.upper()}={provider})"
+                    f"{variable} is missing (required because {setting.upper()} uses {provider})"
                 )
         return value
 
@@ -182,26 +215,9 @@ class Settings(BaseSettings):
             )
         return value
 
-    @model_validator(mode="after")
-    def _fallback_is_complete(self) -> Settings:
-        """Half a fallback is a typo, not a choice; fail loudly instead of silently ignoring it."""
-        if (self.fallback_provider is None) != (self.fallback_model is None):
-            raise ValueError(
-                "FALLBACK_PROVIDER and FALLBACK_MODEL must be set together, or both left blank"
-            )
-        return self
-
-    def primary_for(self, purpose: Purpose) -> ModelSpec:
-        """The model a call for this purpose tries first."""
-        model = self.fast_model if purpose == "fast" else self.quality_model
-        return ModelSpec(self.llm_provider, model)
-
-    @property
-    def fallback(self) -> ModelSpec | None:
-        """The model tried last, or None when no fallback is configured."""
-        if self.fallback_provider is None or self.fallback_model is None:
-            return None
-        return ModelSpec(self.fallback_provider, self.fallback_model)
+    def chain(self, purpose: Purpose) -> tuple[ModelSpec, ...]:
+        """The models a call for this purpose tries, in order."""
+        return self.fast_models if purpose == "fast" else self.quality_models
 
     def api_key_for(self, provider: Provider) -> SecretStr:
         """The key for a provider in use. Validators guarantee it is present."""
@@ -303,7 +319,7 @@ def get_adzuna_settings() -> AdzunaSettings:
 # Model factory
 # ---------------------------------------------------------------------------
 def _chat_model_class(provider: Provider) -> type[BaseChatModel]:
-    """Import lazily: each provider SDK is heavy and a run needs at most two of them."""
+    """Import lazily: each provider SDK is heavy and a run needs only the ones it uses."""
     if provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
 
@@ -336,24 +352,20 @@ def _low_reasoning_kwargs(spec: ModelSpec) -> dict[str, Any]:
     return {}
 
 
-@lru_cache(maxsize=4)
-def get_llm(purpose: Purpose, role: Role = "primary") -> BaseChatModel:
-    """Return the chat model for a role, built from settings and cached per process.
+@lru_cache(maxsize=8)
+def get_llm(spec: ModelSpec, quick: bool = False) -> BaseChatModel:
+    """Return the chat model for a spec, built from settings and cached per process.
 
-    Temperature is left at the provider default: some current models reject any other value,
-    and reproducibility comes from structured output plus Python-computed numbers instead.
+    ``quick`` models hand over fast (HANDOVER_TIMEOUT_S, no SDK retries) because a later model
+    in their chain is their retry. Temperature is left at the provider default: some current
+    models reject any other value, and reproducibility comes from structured output plus
+    Python-computed numbers instead.
     """
     settings = get_settings()
-    spec = settings.primary_for(purpose) if role == "primary" else settings.fallback
-    if spec is None:
-        raise ConfigError(
-            ["No fallback model configured: set FALLBACK_PROVIDER and FALLBACK_MODEL"]
-        )
-    quick = purpose == "quality" and role == "primary"  # the fallback is its retry
     kwargs: dict[str, Any] = {
         "model": spec.model,
         "api_key": settings.api_key_for(spec.provider),
-        "timeout": QUALITY_PRIMARY_TIMEOUT_S if quick else LLM_TIMEOUT_S,
+        "timeout": HANDOVER_TIMEOUT_S if quick else LLM_TIMEOUT_S,
         "max_retries": 0 if quick else LLM_SDK_MAX_RETRIES,
     }
     kwargs |= _low_reasoning_kwargs(spec)
@@ -381,12 +393,10 @@ def main() -> int:
         print(ConfigError(problems), file=sys.stderr)
         return 2
     settings, adzuna = get_settings(), get_adzuna_settings()
-    fallback = settings.fallback.label if settings.fallback else "none"
+    fast, quality = (" > ".join(s.label for s in settings.chain(p)) for p in ("fast", "quality"))
     print(
-        f"Configuration OK. Fast: {settings.primary_for('fast').label} "
-        f"(extraction batches of {settings.extract_batch_size}). "
-        f"Quality: {settings.primary_for('quality').label}. Fallback: {fallback}. "
-        f"Adzuna mode: {adzuna.adzuna_mode}."
+        f"Configuration OK. Fast: {fast} (extraction batches of {settings.extract_batch_size}). "
+        f"Quality: {quality}. Adzuna mode: {adzuna.adzuna_mode}."
     )
     return 0
 

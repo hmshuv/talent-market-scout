@@ -24,8 +24,11 @@ from scout.analysis.scoring import (
     skills_confidence,
 )
 from scout.analysis.skill_stats import cluster_keys, skill_metrics
+from scout.brief.facts import build_facts
+from scout.nodes.compute_metrics import build_metrics
 from scout.schemas import MetricConfidence, PayMetrics, Posting, PostingExtraction
 from scout.tools.adzuna import parse_postings
+from tests.brief_fixture import fixture_state
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "adzuna" / "aef7492f86fcec2d.json"
 NOW = datetime(2026, 12, 12, tzinfo=UTC)
@@ -398,6 +401,7 @@ def test_metric_coverage_counts_stated_values_only() -> None:
     result = metric_coverage(demand, pay, skill_metrics(extractions))
     assert {key: c.with_data for key, c in result.items()} == {
         "pay": 0, "skills": 5, "seniority": 2, "work_mode": 0, "posting_age": 10, "employer": 9,
+        "top_employers": 9,
     }  # fmt: skip
     assert [key for key, c in result.items() if not c.eligible] == ["pay", "seniority", "work_mode"]
 
@@ -406,3 +410,22 @@ def test_capping_twice_does_not_repeat_the_caveat() -> None:
     thin = coverage("pay", 7, 50)
     once = cap(MetricConfidence(level="Medium", reason="7 salaries"), thin)
     assert cap(once, thin) == once
+
+
+def test_with_no_repeat_employer_there_are_no_top_employers_and_a_gap_says_so() -> None:
+    """One ad each means every employer ties; naming five of them would mean nothing."""
+    postings = {f"p{i}": posting(f"p{i}", company=f"Firm {i}") for i in range(10)}
+    extractions = {pid: ex(pid) for pid in postings}
+    demand = demand_metrics(postings, extractions)
+    pay, _ = pay_metrics(postings, extractions, "INR")
+    top = metric_coverage(demand, pay, skill_metrics(extractions))["top_employers"]
+    assert not top.eligible
+    assert top.gap_note == (
+        "no employer posted more than one of the 10 postings; no top employers to name"
+    )
+    state = fixture_state()
+    for pid, posting_ in state["postings"].items():
+        state["postings"][pid] = posting_.model_copy(update={"company": f"Firm {pid}"})
+    facts = build_facts(build_metrics(state)[0])
+    assert not any(key.startswith("demand.top_employers") for key in facts)
+    assert "demand.unique_employers" in facts

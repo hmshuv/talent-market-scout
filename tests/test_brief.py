@@ -3,6 +3,7 @@ draft checks. Built on the real recorded Bangalore postings (tests/brief_fixture
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -12,7 +13,8 @@ from scout.brief.assemble import insight_from
 from scout.brief.facts import build_facts, outlook_lines
 from scout.brief.grounding import allowed_values, ungrounded_figures
 from scout.brief.money import format_money, indian_grouping, score_text
-from scout.brief.validate import allowed_titles, draft_problems
+from scout.brief.required import names_in, required_problems
+from scout.brief.validate import DraftRules, allowed_titles, draft_problems
 from scout.nodes.compute_metrics import build_metrics
 from scout.schemas import AdTipDraft, BriefDraft, InsightDraft, Posting, PostingExtraction
 from tests.brief_fixture import QUERY, fixture_state, rules_for
@@ -95,7 +97,10 @@ def test_thin_pay_and_skills_are_shown_at_low_confidence_with_their_caveat() -> 
     facts = build_facts(fixture_state()["metrics"])
     median = facts["salary.median"]
     assert median.confidence.level == "Low"
-    assert median.confidence.reason.endswith("; directional: based on 7 of 50 postings")
+    assert median.confidence.reason.endswith(
+        "; directional: based on 7 of 50 postings; "
+        "skewed toward senior roles (16 of 21 that state a level)"
+    )
     sql = facts["skills.top[0]"]
     assert sql.text == "SQL: in 4 of 11 postings that list skills (36%)"
     assert (sql.confidence.level, sql.confidence.reason) == (
@@ -139,7 +144,11 @@ def test_ad_tips_fire_on_their_thresholds_and_cite_their_figures() -> None:
         "Show the salary range in the ad: 86% of competing postings (43 of 50) don't, so a "
         "stated range stands out."
     )
-    assert "e.g. 'Senior Data Analyst': senior roles are 76%" in tips[2].text
+    assert tips[2].text == (
+        "Make the level explicit in the title (e.g. 'Senior Data Analyst' or 'Data Analyst II'); "
+        "76% of postings that state a level are senior (16 of 21), so an ad without a level "
+        "competes with them."
+    )
 
 
 def test_no_tips_when_the_market_already_does_it() -> None:
@@ -157,10 +166,22 @@ def test_no_tips_when_the_market_already_does_it() -> None:
 # ---------------------------------------------------------------------------
 GOOD = (
     (["demand.market_total"], "211 ads listed on Adzuna; 50 analysed."),
+    (["demand.posted_last_14_days"], "33 of 50 dated postings (66%) went up in the last 14 days."),
+    (["demand.top_employers[0]", "demand.top5_employer_share"],
+     "The top hiring employers are Lumenics (3), Marketsense, NovaHR, Orb and Pinery "
+     "Detection (2 each); the top 5 hold only 11 of 50 postings (22%)."),
+    (["salary.median", "salary.range"],
+     "Median stated pay is ₹14.5 LPA and the middle 50% run from ₹11 LPA to ₹15.5 LPA "
+     "(directional: 7 of 50 postings)."),
     (["salary.disclosure"], "Only 7 of 50 postings (14%) state a salary."),
-    (["demand.unique_employers", "demand.top5_employer_share"],
-     "44 employers posted the 50 ads and the top 5 hold only 11 of them (22%)."),
+    (["skills.top[0]"], "SQL (4), Power BI (3) and Python (2) lead 11 skill-listing postings."),
 )  # fmt: skip
+"""A draft that states every required fact of the fixture run."""
+
+
+def without_required() -> DraftRules:
+    """The fixture's rules minus the coverage rule, for tests of one other rule at a time."""
+    return replace(rules_for(fixture_state()), required=())
 
 
 def draft(*insights: tuple[list[str], str], **fields: Any) -> BriefDraft:
@@ -217,7 +238,7 @@ def test_two_insights_on_one_question_are_rejected() -> None:
         (["demand.unique_employers"], "44 distinct employers across 50 postings."),
         (["demand.top5_employer_share"], "The top 5 employers hold 11 of 50 postings (22%)."),
     )
-    assert draft_problems(bad, rules_for(fixture_state())) == [
+    assert draft_problems(bad, without_required()) == [
         "Insights 2 and 3 all use 'employers' metrics; combine them into one insight that lists "
         "every key it uses in metric_keys."
     ]
@@ -229,7 +250,7 @@ def test_insight_checks_unknown_keys_mixed_groups_invented_and_missing_figures()
         (["demand.market_total", "salary.disclosure"], "211 ads; 7 state pay."),
         (["demand.relevant_count"], "Demand is strong."),
     )
-    assert draft_problems(bad, rules_for(fixture_state())) == [
+    assert draft_problems(bad, without_required()) == [
         "Insight 1: metric_keys ['salary.p90'] do not exist.",
         "Insight 1 uses figures that are not in the metrics: '99 LPA'. Use only metric values.",
         "Insight 2 mixes metric groups ['pay_disclosure', 'volume']; use keys from one group.",
@@ -307,3 +328,78 @@ def test_outlook_lines_say_which_way_each_signal_pushes() -> None:
     assert any(line.startswith("- employer_spread (22%; makes hiring harder)") for line in lines)
     assert any(line.startswith("- market_size (211 ads; neutral)") for line in lines)
     assert any(line.startswith("- pay_spread (not scored)") for line in lines)
+
+
+# ---------------------------------------------------------------------------
+# Required coverage
+# ---------------------------------------------------------------------------
+def test_the_fixture_requires_the_assignments_facts() -> None:
+    required = rules_for(fixture_state()).required
+    assert [r.what for r in required] == [
+        "the relevant postings count",
+        "how recent the postings are",
+        "the top hiring employers with their counts",
+        "the median pay",
+        "the middle 50% of pay",
+        "the pay disclosure share",
+        "the most requested skills",
+    ]
+    employers = required[2]
+    assert employers.hint == (
+        "Lumenics GSC IT DC (3), Marketsense (2), NovaHR (2), Orb (2), Pinery Detection (2)"
+    )
+
+
+def test_a_draft_without_the_employers_insight_is_rejected() -> None:
+    """A real draft dropped the employers; the summary naming them does not count."""
+    insights = [i for i in GOOD if "demand.top_employers[0]" not in i[0]]
+    summary = "Lumenics (3) and Marketsense (2) hire most. 50 postings were analysed. Show pay."
+    problems = draft_problems(draft(*insights, summary=summary), rules_for(fixture_state()))
+    assert problems == [
+        "Insights must state the top hiring employers with their counts (Lumenics GSC IT DC (3), "
+        "Marketsense (2), NovaHR (2), Orb (2), Pinery Detection (2)): add an insight citing "
+        "demand.top_employers[0] in metric_keys; required facts come before optional ones."
+    ]
+
+
+def test_an_employers_insight_must_name_each_employer_and_count() -> None:
+    insights = list(GOOD)
+    insights[2] = (["demand.top_employers[0]"], "Lumenics (3) and Marketsense (2) hire most.")
+    problems = draft_problems(draft(*insights), rules_for(fixture_state()))
+    assert problems == [
+        "Insight 3 cites the top hiring employers with their counts but leaves out "
+        "['NovaHR', 'Orb', 'Pinery Detection']; state Lumenics GSC IT DC (3), Marketsense (2), "
+        "NovaHR (2), Orb (2), Pinery Detection (2)."
+    ]
+
+
+def test_the_middle_50_percent_needs_both_ends() -> None:
+    insights = list(GOOD)
+    insights[3] = (["salary.median", "salary.range"], "Median pay is ₹14.5 LPA, up to ₹15.5 LPA.")
+    problems = draft_problems(draft(*insights), rules_for(fixture_state()))
+    assert problems == [
+        "Insight 4 cites the middle 50% of pay but leaves out ['₹11 LPA']; "
+        "state ₹11 LPA to ₹15.5 LPA."
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "statement", "named"),
+    [
+        ("Lumenics GSC IT DC", "Lumenics (3) leads.", True),
+        ("India\u2019s first online school", "India's first online school (2).", True),
+        ("Orb", "IBMX posted 2.", False),
+        ("Pinery Detection", "Smith posted 2.", False),
+    ],
+)
+def test_an_employer_is_named_by_its_first_word(name: str, statement: str, named: bool) -> None:
+    assert names_in(statement, name) is named
+
+
+def test_each_requirement_is_met_by_its_own_template_sentence() -> None:
+    """The template brief words required facts with these sentences, so it always passes."""
+    for requirement in rules_for(fixture_state()).required:
+        insight = InsightDraft(
+            dimension="demand", statement=requirement.statement, metric_keys=[requirement.keys[0]]
+        )
+        assert required_problems([insight], [requirement]) == [], requirement.what

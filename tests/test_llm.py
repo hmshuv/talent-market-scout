@@ -18,7 +18,7 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
 from pydantic import BaseModel, SecretStr
 
-from scout.config import ConfigError
+from scout.config import ConfigError, ModelSpec
 from scout.llm import (
     CallPacer,
     InvalidOutputError,
@@ -30,7 +30,7 @@ from scout.llm import (
     structured_call,
 )
 from scout.schemas import BatchExtraction, ClarityAssessment
-from tests.fakes import InstallModels
+from tests.fakes import InstallModels, ScriptedChatModel
 
 # ---------------------------------------------------------------------------
 # structured_call
@@ -171,10 +171,10 @@ def test_all_three_attempts_failing_raises_with_every_failure(
     assert error.__cause__ is last
 
 
-def test_without_fallback_two_invalid_replies_raise(
+def test_a_one_model_chain_raises_after_two_invalid_replies(
     install_models: InstallModels,
 ) -> None:
-    del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
+    os.environ["QUALITY_MODELS"] = PRIMARY
     bad = INVALID_REPLIES["wrong type"]
     primary, _ = install_models([bad, bad])
     with pytest.raises(StructuredCallError) as info:
@@ -183,10 +183,10 @@ def test_without_fallback_two_invalid_replies_raise(
     assert len(primary.prompts) == 2
 
 
-def test_without_fallback_an_api_error_raises_after_one_attempt(
+def test_a_one_model_chain_raises_after_one_api_error(
     install_models: InstallModels,
 ) -> None:
-    del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
+    os.environ["QUALITY_MODELS"] = PRIMARY
     install_models([ConnectionError("down")])
     with pytest.raises(StructuredCallError) as info:
         structured_call(ClarityAssessment, PROMPT, purpose="quality")
@@ -205,11 +205,16 @@ def test_each_failed_attempt_is_logged_as_a_warning(
     assert "TimeoutError: slow" in warnings[1]
 
 
-def test_long_failure_text_is_summarised(install_models: InstallModels) -> None:
-    install_models([RuntimeError("x" * 5_000)], [RuntimeError("down")])
+def test_long_failure_text_keeps_its_head_and_its_reason(install_models: InstallModels) -> None:
+    """A parser error echoes the reply first and names the problem last; both must survive."""
+    echoed = "Failed to parse BriefDraft from completion {" + "x" * 5_000 + "}. Got: bad field"
+    install_models([RuntimeError(echoed)], [RuntimeError("down")])
     with pytest.raises(StructuredCallError) as info:
         structured_call(ClarityAssessment, PROMPT, purpose="quality")
-    assert len(info.value.failures[0]) < 400
+    failure = info.value.failures[0]
+    assert len(failure) < 400
+    assert "Failed to parse BriefDraft" in failure
+    assert failure.endswith("Got: bad field")
 
 
 def test_structured_call_reports_config_problems_as_config_errors(
@@ -345,10 +350,19 @@ def test_primary_takes_the_whole_batch_in_one_request(install_models: InstallMod
     assert len(fallback.prompts) == 0
 
 
-def test_fallback_gets_the_batch_in_token_sized_chunks(
+GROQ = "groq:fallback-model"
+
+
+def use_groq_second(max_tokens: str = "1500") -> None:
+    """Groq is the token-limited provider, so only it gets the batch in chunks."""
+    os.environ |= {"FAST_MODELS": f"{FAST},{GROQ}", "GROQ_API_KEY": "gsk-test"}
+    os.environ["GROQ_MAX_REQUEST_TOKENS"] = max_tokens
+
+
+def test_groq_gets_the_batch_in_token_sized_chunks(
     install_models: InstallModels,
 ) -> None:
-    os.environ["FALLBACK_MAX_BATCH_TOKENS"] = "1500"
+    use_groq_second()
     expected = split_to_fit(POSTINGS, build, BatchExtraction, 1500)
     assert len(expected) > 1, "test needs a batch that must be split"
     primary, fallback = install_models(
@@ -361,11 +375,20 @@ def test_fallback_gets_the_batch_in_token_sized_chunks(
     sent = [line for p in fallback.prompts for line in str(p[-1].content).split("\n")]
     assert sent == POSTINGS, "every posting is sent exactly once, in order"
     assert (len(outcome.results), outcome.failed_items) == (len(expected), 0)
-    assert outcome.models_used == [FALLBACK] * len(expected)
+    assert outcome.models_used == [GROQ] * len(expected)
 
 
-def test_a_failed_fallback_chunk_loses_only_its_own_items(install_models: InstallModels) -> None:
-    os.environ["FALLBACK_MAX_BATCH_TOKENS"] = "1500"
+def test_a_model_without_a_token_limit_takes_the_batch_whole(
+    install_models: InstallModels,
+) -> None:
+    _, second = install_models([TimeoutError("down")], [EXTRACTION])
+    outcome = batched_structured_call(BatchExtraction, POSTINGS, build, purpose="fast")
+    assert len(second.prompts) == 1
+    assert outcome.models_used == [FALLBACK]
+
+
+def test_a_failed_last_chunk_loses_only_its_own_items(install_models: InstallModels) -> None:
+    use_groq_second()
     chunks = split_to_fit(POSTINGS, build, BatchExtraction, 1500)
     replies: list[Any] = [EXTRACTION] * len(chunks)
     replies[1] = RuntimeError("Error code: 429 - rate_limit_exceeded")
@@ -386,27 +409,61 @@ def test_invalid_primary_output_is_repaired_before_falling_back(
     assert outcome.models_used == [FAST]
 
 
-def test_without_a_fallback_a_failed_batch_is_reported_not_raised(
+def test_a_failed_chunk_passes_to_the_next_model(install_models: InstallModels) -> None:
+    use_groq_second()
+    os.environ["FAST_MODELS"] += ",openai:third-model"
+    chunks = split_to_fit(POSTINGS, build, BatchExtraction, 1500)
+    replies: list[Any] = [EXTRACTION] * len(chunks)
+    replies[1] = ConnectionError("chunk lost")
+    _, _, third = install_models([TimeoutError("down")], replies, [EXTRACTION])
+    outcome = batched_structured_call(BatchExtraction, POSTINGS, build, purpose="fast")
+    assert str(third.prompts[0][-1].content).split("\n") == chunks[1]
+    assert outcome.failed_items == 0
+    assert outcome.models_used == [GROQ] * (len(chunks) - 1) + ["openai:third-model"]
+
+
+def test_a_one_model_chain_reports_a_failed_batch_without_raising(
     install_models: InstallModels,
 ) -> None:
-    del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
+    os.environ["FAST_MODELS"] = FAST
     install_models([ConnectionError("down")])
     outcome = batched_structured_call(BatchExtraction, POSTINGS, build, purpose="fast")
     assert (outcome.results, outcome.failed_items) == ([], len(POSTINGS))
     assert outcome.failures == ["anthropic:fast-model: ConnectionError: down"]
 
 
-def test_purpose_selects_the_primary_model(
+def test_purpose_selects_its_chain_and_only_quality_models_hand_over_fast(
     install_models: InstallModels, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    asked: list[tuple[str, str]] = []
-    primary, _ = install_models([VALID])
-    monkeypatch.setattr(
-        "scout.llm.get_llm",
-        lambda purpose, role="primary": asked.append((purpose, role)) or primary,
-    )
-    _, model = structured_call(ClarityAssessment, PROMPT, purpose="fast")
-    assert (asked, model) == ([("fast", "primary")], FAST)
+    asked: list[tuple[str, bool]] = []
+    first, _ = install_models([VALID, VALID])
+
+    def record(spec: ModelSpec, quick: bool = False) -> ScriptedChatModel:
+        asked.append((spec.label, quick))
+        return first
+
+    monkeypatch.setattr("scout.llm.get_llm", record)
+    structured_call(ClarityAssessment, PROMPT, purpose="fast")
+    structured_call(ClarityAssessment, PROMPT, purpose="quality")
+    assert asked == [(FAST, False), (PRIMARY, True)]
+
+
+def test_the_last_quality_model_keeps_its_full_timeout(
+    install_models: InstallModels, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[bool] = []
+    _, second = install_models([], [VALID])
+    blocked = TimeoutError("first down")
+
+    def record(spec: ModelSpec, quick: bool = False) -> ScriptedChatModel:
+        asked.append(quick)
+        if spec.label == PRIMARY:
+            raise blocked
+        return second
+
+    monkeypatch.setattr("scout.llm.get_llm", record)
+    structured_call(ClarityAssessment, PROMPT, purpose="quality")
+    assert asked == [True, False]
 
 
 # ---------------------------------------------------------------------------

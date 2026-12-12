@@ -46,7 +46,7 @@ Demand is broad: 211 ads are listed on Adzuna and 5 were analysed. The middle ha
 
 ## Run notes
 
-**Postings:** 6 fetched, 5 after removing duplicates, 5 with a matching title, 5 analysed as this role; 0 broadening step(s). Extractions read from cache: 5.
+**Postings:** 6 fetched, 5 after removing duplicates, 5 with a matching title, 5 analysed as this role.
 
 **Data gaps (too few postings to report):**
 - work mode not stated in 96% of postings (48 of 50)
@@ -58,14 +58,30 @@ Demand is broad: 211 ads are listed on Adzuna and 5 were analysed. The middle ha
 - max_days_old: 30 -> 60
 
 **Searches run:**
-- 'data analyst' in bangalore (in) page 1: 5 postings [fixture]
+- 'data analyst' in Bangalore, India, posted in the last 30 days: 5 postings
 
-**Warnings:**
-- Batch 1/1: 1 posting(s) not analysed (timeout)
+**Caveats:**
+- 1 posting could not be analysed and is left out of the figures.
 
 **Assumptions:**
 - Ages are counted from the newest posting.
 
+<details>
+<summary>Technical details</summary>
+
+**Notes:**
+- Batch 1/1: 1 posting(s) not analysed (timeout)
+
+**Models skipped until their quota resets:**
+- google:big: quota used up until 13 Dec 2026 08:00 UTC
+
 **Models used:**
 - google:fast
 - google:quality
+
+**Search calls:**
+- 'data analyst' in bangalore (in) page 1: 5 postings [fixture]
+
+Extractions read from cache: 5.
+
+</details>

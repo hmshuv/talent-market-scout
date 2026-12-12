@@ -30,12 +30,18 @@ def short_number(value: float) -> str:
     return text[:-2] if text.endswith(".0") else text
 
 
-def format_money(amount: float, currency: str | None) -> str:
-    """'₹14.5 LPA (₹14,50,000)' for INR; '$85,000' or '£45,000' otherwise."""
+def short_money(amount: float, currency: str | None) -> str:
+    """'₹14.5 LPA' for INR (how Indian salaries are quoted); '$85,000' or '£45,000' otherwise."""
     if currency == "INR":
-        return f"₹{short_number(amount / LAKH)} LPA (₹{indian_grouping(amount)})"
+        return f"₹{short_number(amount / LAKH)} LPA"
     symbol = SYMBOLS.get(currency or "", f"{currency} " if currency else "")
     return f"{symbol}{round(amount):,}"
+
+
+def format_money(amount: float, currency: str | None) -> str:
+    """short_money, plus the full rupee amount for INR: '₹14.5 LPA (₹14,50,000)'."""
+    short = short_money(amount, currency)
+    return f"{short} (₹{indian_grouping(amount)})" if currency == "INR" else short
 
 
 def percent(share: float) -> str:

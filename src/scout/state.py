@@ -77,7 +77,10 @@ class ScoutState(TypedDict, total=False):
     An API total has no posting ids, so the brief cites this query as its evidence instead."""
 
     queries_run: Annotated[list[str], operator.add]
-    """Human-readable log of every API query executed."""
+    """Technical log of every tool call and API page, with where each page came from."""
+
+    searches: Annotated[list[str], operator.add]
+    """The searches in plain words for the client: title, place, recency and postings found."""
 
     broaden_attempts: int
     """0..2. Read by route_after_fetch to stop the broaden loop."""
@@ -118,7 +121,13 @@ class ScoutState(TypedDict, total=False):
 
     # --- Cross-cutting -----------------------------------------------------
     warnings: Annotated[list[str], operator.add]
-    """Non-fatal problems (API errors, thin data, LLM retries). Surfaced in run notes."""
+    """Caveats a client should read (thin sample, broadened search, postings left out). Shown
+    in the brief's run notes and given to the brief writer as context."""
+
+    tech_notes: Annotated[list[str], operator.add]
+    """How the run was served, for a reviewer (replay fixtures, model failovers, cache and
+    verification notes). Shown under the brief's collapsed technical details, never to the
+    brief writer."""
 
     models_used: Annotated[list[str], operator.add]
     """Which model served each LLM call (shows when the fallback kicked in)."""

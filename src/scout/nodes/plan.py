@@ -70,8 +70,7 @@ def plan(state: ScoutState) -> dict[str, Any]:
     except StructuredCallError as exc:
         logger.warning("Planning failed: %s", exc)
         search_plan = fallback_plan(request)
-        update["warnings"] = [
-            f"Planning model failed, so only the requested title is searched: {exc}"
-        ]
+        update["warnings"] = ["Only the requested title was searched (no related titles)."]
+        update["tech_notes"] = [f"Planning model failed: {exc}"]
     report("plan", f"Proposed: {describe_plan(search_plan)}")
     return {**update, "plan": search_plan}

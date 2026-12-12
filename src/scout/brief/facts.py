@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from scout.analysis.coverage import cap
+from scout.analysis.coverage import cap, repeat_employers
 from scout.analysis.scoring import (
     FAVOURABLE_BELOW,
     HARD_TO_FILL_FROM,
@@ -33,8 +33,8 @@ from scout.schemas import (
     SkillMetrics,
 )
 
-TOP_EMPLOYER_FACTS = 3
-"""Three named employers is enough to show who is hiring; the top-5 share covers the rest."""
+TOP_EMPLOYER_FACTS = 5
+"""The same five the top-5 share is computed over, so the named list and the share agree."""
 TOP_SKILL_FACTS = 8
 """Matches the 8 lead skills a brief may recommend."""
 MIN_SKILL_MENTIONS = 2
@@ -157,7 +157,9 @@ def _employers(sheet: _Sheet, demand: DemandMetrics, confidence: MetricConfidenc
             confidence=confidence,
         )
         sheet.add(fact, "employer")
-    for i, item in enumerate(demand.top_employers[:TOP_EMPLOYER_FACTS]):
+    if not sheet.reported("top_employers"):
+        return
+    for i, item in enumerate(repeat_employers(demand)[:TOP_EMPLOYER_FACTS]):
         fact = Fact(
             key=f"demand.top_employers[{i}]",
             text=_share_text(item, n, "postings"),
@@ -225,7 +227,7 @@ def _pay_level(sheet: _Sheet, pay: PayMetrics, confidence: MetricConfidence) -> 
         "salary.median": f"median annual pay {median}",
         "salary.p25": f"lower quartile {p25}",
         "salary.p75": f"upper quartile {p75}",
-        "salary.range": f"middle half of salaries {p25} to {p75}",
+        "salary.range": f"middle 50% of salaries {p25} to {p75}",
     }
     for key, text in figures.items():
         fact = Fact(

@@ -27,6 +27,9 @@ MIN_POSTINGS_WITH_DATA = 5
 5 postings are the fewest where a share means more than a list of examples."""
 MIN_TOP_SKILL_POSTINGS = 3
 """Skills also need one skill named in 3+ postings; otherwise there is no common ask to report."""
+MIN_EMPLOYER_POSTINGS = 2
+"""A top hiring employer posted 2+ of the ads: with one ad each, every employer ties and a
+'top' list would just be the first five names alphabetically."""
 
 _GAP_WORDING: dict[CoverageKey, str] = {
     "pay": "pay not stated",
@@ -93,4 +96,27 @@ def metric_coverage(
         "work_mode": coverage("work_mode", _stated(demand.work_mode_mix, base), base),
         "posting_age": coverage("posting_age", demand.dated_count, base),
         "employer": coverage("employer", base - demand.unknown_employer_count, base),
+        "top_employers": _top_employer_coverage(demand),
     }
+
+
+def repeat_employers(demand: DemandMetrics) -> list[Counted]:
+    """The top employers that posted at least MIN_EMPLOYER_POSTINGS ads, largest first."""
+    return [item for item in demand.top_employers if item.count >= MIN_EMPLOYER_POSTINGS]
+
+
+def _top_employer_coverage(demand: DemandMetrics) -> Coverage:
+    """A ranking, not a sample estimate: reported if any employer repeats, never demoted."""
+    base = demand.relevant_count
+    with_data = sum(item.count for item in repeat_employers(demand))
+    named = base - demand.unknown_employer_count
+    note = None
+    if not with_data and named >= MIN_POSTINGS_WITH_DATA:
+        note = f"no employer posted more than one of the {base} postings; no top employers to name"
+    return Coverage(
+        with_data=with_data,
+        base=base,
+        share=with_data / base if base else 0.0,
+        eligible=with_data > 0,
+        gap_note=note,
+    )

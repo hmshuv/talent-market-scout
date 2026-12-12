@@ -53,8 +53,11 @@ extras, so finish and polish each piece before starting the next.
 3. **Confidence is assigned by code, not the LLM.** See thresholds below.
 4. **Routing decisions live in the graph.** Conditional edge functions are pure, tiny, and read only
    state. No hidden routing inside nodes.
-5. **Never crash the run.** Tool/API/LLM failures become entries in `state["warnings"]` and the run
-   continues with what it has. The brief's run notes must say what went wrong.
+5. **Never crash the run.** Tool/API/LLM failures become notes in state and the run continues
+   with what it has. Two kinds: `warnings` are caveats the client must read (posting left out,
+   thin sample) and go in the run notes; `tech_notes` say how the run was served (replay
+   fixtures, model failovers, cache) and go in a folded "Technical details" block at the end of
+   brief.md and in transcript.json. `searches` lists each search in plain words for the client.
 6. **Structured output only.** Use `llm.with_structured_output(Model)`. Never regex-parse free text.
 7. **No secrets in git.** Keys live in `.env` (gitignored). Keep `.env.example` current.
 8. Do NOT commit the assessment PDF.
@@ -68,7 +71,8 @@ pytest on every push. The green CI badge goes in the README.
 ## Repo layout
 ```
 src/scout/
-  config.py          # env loading, model factory (primary + fallback), constants
+  config.py          # env loading, model chains per purpose, model factory, constants
+  model_quota.py     # sqlite ledger of quota-exhausted models and when each resets
   state.py           # ScoutState TypedDict + reducers  (DONE — do not change field names casually)
   schemas.py         # all Pydantic models               (DONE)
   tools/adzuna.py    # @tool search_jobs + raw client (httpx, retries, timeout, sqlite cache)
@@ -133,7 +137,19 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
   old. The model may reword tips, never add, merge or drop them.
 - Summary: 3 sentences (size and pace; the key pay or skills finding with its caveat; what to
   do). No internal score in it: the label is client-facing, the score is not.
-- Seniority context: a level held by >= 60% of the postings that state a level is exposed as a metric.
+- Required coverage (brief/required.py): a draft is rejected unless its insights (not the summary)
+  state each fact the run supports: relevant postings, the 14-day share, the top employers with
+  counts, median pay, the middle 50%, the disclosure share, the top 3 skills. A fact below its
+  floor is a data gap, not a requirement. Required facts of one group share one insight (median +
+  middle 50% = pay_level), and come before optional groups.
+- Top employers: named only if they hold >= 2 postings (top 5 of those); with none, the gap note
+  says "no employer posted more than one of the N postings".
+- Seniority context: a level held by >= 60% of the postings that state a level (and >= 5 state
+  one) is exposed as a metric, fires the level tip ("Make the level explicit in the title (e.g.
+  'Senior Data Analyst' or 'Data Analyst II'); 71% of postings that state a level are senior (15
+  of 21) ...") and adds to the pay caveat "skewed toward senior roles (15 of 21 that state a
+  level)". The suggested title never contradicts the tip: it carries the requested level, or a
+  note pointing to the tip.
 - API totals: Adzuna's count is an Insight with source="api_count", market_total and the query
   cited; posting_count/evidence_ids are the analysed sample ("211 ads listed on Adzuna; 50 analysed").
 
@@ -155,15 +171,23 @@ Every brief carries the caveat: "Outlook reflects employer demand and competitio
 isn't observable from job postings."
 
 ## Model routing (which purpose each node uses, and why)
-Every LLM call names a `purpose`; `get_llm(purpose, role)` maps it to a model. Fallback for both
-purposes: Groq `openai/gpt-oss-120b` (reasoning_effort low), used on API errors or repeated invalid output.
+Every LLM call names a `purpose`; each purpose has an ordered chain of `provider:model` specs in
+.env, tried in turn on an API error or invalid output (each model gets one repair retry):
+`FAST_MODELS=google:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b` and
+`QUALITY_MODELS=google:gemini-3.8-flash,google:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b`.
 
-| Node | Purpose | Model (FAST_MODEL / QUALITY_MODEL) |
+| Node | Purpose | First model in the chain |
 |---|---|---|
 | intake | fast | gemini-3.5-flash-lite |
 | plan | fast | gemini-3.5-flash-lite |
 | analyse_batch (extraction) | fast | gemini-3.5-flash-lite, 50 postings per call |
 | write_brief | quality | gemini-3.8-flash |
+
+Quota ledger (model_quota.py, `.cache/model_quota.sqlite`): a 429 that says when it ends is
+recorded: Gemini's daily quota until the next midnight Pacific, otherwise Retry-After or Google's
+retryDelay. The model is skipped without a call until then, logged once per run, and listed in
+the technical notes. Timeouts and other errors are not recorded: they say nothing about quota.
+Groq takes batches in chunks under GROQ_MAX_REQUEST_TOKENS (6000, its free per-minute limit).
 
 Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna fixture of 50 postings):
 - Extraction: Flash took 80.6s @10 and 76.1s @50 (one 503 @25); Flash-Lite took 3.5s @10, 5.6s @25
@@ -173,14 +197,14 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
 - Intake: Flash took 22-74s per turn and Flash-Lite 1.2-10s, with identical decisions on 4 tricky
   inputs (clear request, ambiguous "Cambridge", remote/senior qualifiers, unsupported country).
 - write_brief is one client-facing call per run, so Flash's slower, better prose is worth it there.
-  Its primary call has a 50s deadline and no SDK retries (QUALITY_PRIMARY_TIMEOUT_S), so a hung
-  or 504ing Flash reaches the fallback within a minute. Every model, fallback included, gets one
-  repair retry with the validator's problems when its draft breaks a rule.
+  Every quality model with a successor has a 50s deadline and no SDK retries
+  (HANDOVER_TIMEOUT_S), so a hung or 504ing model hands over within a minute. Every model gets
+  one repair retry with the validator's problems when its draft breaks a rule.
 - Groq is asked for JSON-schema output, not a tool call: gpt-oss-120b invented a 'write_brief'
   tool on real runs, which Groq rejects with a 400.
 - Extractions are cached in `.cache/extractions.sqlite`, keyed by (posting id, prompt version,
   model); the version hashes the prompt, schema, role and location. A rerun on the same postings
-  makes 0 extraction calls and gives identical figures; run notes count the cache hits.
+  makes 0 extraction calls and gives identical figures; the technical notes count the cache hits.
 
 ## Coding conventions
 - Nodes are plain functions `def node(state: ScoutState) -> dict` returning only changed keys.

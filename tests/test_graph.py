@@ -163,7 +163,8 @@ def test_llm_down_at_intake_ends_with_a_stop_notice(
         "Data Analyst, Bangalore",
         "Backend Engineer, London",
     ]
-    assert result["warnings"][0].startswith("Could not interpret the request")
+    assert result["warnings"] == ["The request could not be read automatically."]
+    assert result["tech_notes"][0].startswith("Intake model failed: No valid ClarityAssessment")
 
 
 # ---------------------------------------------------------------------------
@@ -181,8 +182,8 @@ def test_plan_llm_down_falls_back_to_the_requested_title(
     paused = start(graph)
     assert paused["__interrupt__"][0].value["plan"]["title_variants"] == ["data analyst"]
     result = resume(graph, paused, None)
-    assert result["warnings"] == [result["warnings"][0]]
-    assert result["warnings"][0].startswith("Planning model failed")
+    assert result["warnings"] == ["Only the requested title was searched (no related titles)."]
+    assert result["tech_notes"][0].startswith("Planning model failed: No valid SearchPlan")
     assert len(result["postings"]) == 50
 
 
@@ -268,15 +269,17 @@ def test_invalid_and_off_plan_calls_become_warnings(
     turn.tool_calls.append({"name": "delete_everything", "args": {}, "id": "x"})
     result = approved_run(install_models, turn)
     assert len(searcher.searches) == 1
-    assert result["warnings"][0].startswith(
+    notes = result["tech_notes"]
+    assert notes[0].startswith(
         "Ignored a search_jobs call with invalid arguments (title_variants: Input should be"
     )
-    assert "location='Mumbai'" in result["warnings"][1]
-    assert result["warnings"][1].endswith("it searches outside the approved plan.")
-    assert result["warnings"][2].endswith("it searches outside the approved plan.")
-    assert result["warnings"][3].endswith("country or recency differs from the plan.")
-    assert result["warnings"][4] == "Ignored a call to unknown tool 'delete_everything'."
-    assert len(result["warnings"]) == 5
+    assert "location='Mumbai'" in notes[1]
+    assert notes[1].endswith("it searches outside the approved plan.")
+    assert notes[2].endswith("it searches outside the approved plan.")
+    assert notes[3].endswith("country or recency differs from the plan.")
+    assert notes[4] == "Ignored a call to unknown tool 'delete_everything'."
+    assert len(notes) == 5
+    assert result["warnings"] == [], "how the model misbehaved is not the client's concern"
 
 
 def test_no_tool_call_falls_back_to_the_plan(
@@ -286,7 +289,7 @@ def test_no_tool_call_falls_back_to_the_plan(
     result = approved_run(install_models, "I would search for data analysts.")
     assert searcher.searches[0].title_variants == VARIANTS
     assert result["queries_run"][0].startswith("Direct search (plan): search_jobs(")
-    assert result["warnings"] == [
+    assert result["tech_notes"] == [
         "The model made no usable search_jobs call, so the plan was run directly."
     ]
 
@@ -299,8 +302,8 @@ def test_search_model_down_falls_back_to_the_plan(
     graph = new_graph()
     result = resume(graph, start(graph), "approve")
     assert len(searcher.searches) == 1
-    assert result["warnings"][0].startswith("Search model failed, so the plan was run directly")
-    assert len(result["warnings"]) == 1
+    assert result["tech_notes"][0].startswith("Search model failed, so the plan was run directly")
+    assert len(result["tech_notes"]) == 1
 
 
 def test_model_skipping_a_variant_is_reported(
@@ -308,7 +311,7 @@ def test_model_skipping_a_variant_is_reported(
 ) -> None:
     fake_search(40)
     result = approved_run(install_models, search(title_variants=["data analyst"]))
-    assert result["warnings"] == ["The model chose not to search: business intelligence analyst."]
+    assert result["tech_notes"] == ["The model chose not to search: business intelligence analyst."]
 
 
 def test_broaden_is_capped_at_two_and_reported(
@@ -349,15 +352,18 @@ def test_api_down_runs_to_the_end_with_warnings(
     result = approved_run(install_models, search(), search(90), search(90, "India"))
     assert len(searcher.searches) == 3
     assert result.get("postings", {}) == {}
-    assert result["warnings"].count("Adzuna request failed after 3 tries: 503.") == 3
-    assert result["warnings"][-2].startswith("Only 0 relevant postings after 2 of 2")
-    assert result["warnings"][-1] == (
+    assert result["tech_notes"].count("Adzuna request failed after 3 tries: 503.") == 3
+    assert result["warnings"][-1].startswith("Only 0 relevant postings after 2 of 2")
+    assert result["tech_notes"][-1] == (
         "Brief built from templates because only 1 kind(s) of figure had enough data for a "
         "written brief; figures are unaffected."
     )
+    searches = result["brief"].run_notes.searches
+    assert len(searches) == 6
+    assert all(line.endswith(": no results available") for line in searches)
     brief = result["brief"]
     assert (brief.hiring_outlook.label, brief.insights[0].statement) == (
-        None, "0 relevant postings analysed.",
+        None, "0 relevant postings were analysed.",
     )  # fmt: skip
     assert "Adzuna request failed after 3 tries: 503." in result["brief_markdown"]
 
@@ -439,9 +445,18 @@ def test_replay_run_on_the_recorded_fixture_makes_no_http_calls(
     assert result["queries_run"][1] == (
         "'data analyst' in bangalore (in) page 1: 50 postings [fixture]"
     )
-    assert result["warnings"][0].startswith(
+    assert result["tech_notes"][0].startswith(
         "No replay fixture for 'business intelligence analyst' in bangalore"
     )
+    assert result["searches"] == [
+        "'data analyst' in Bangalore, India, posted in the last 30 days: 50 postings",
+        "'business intelligence analyst' in Bangalore, India, posted in the last 30 days: "
+        "no results available",
+    ]
+    markdown = result["brief_markdown"]
+    client, technical = markdown.split("<details>")
+    assert "No replay fixture" not in client
+    assert "No replay fixture" in technical
     # ...and on to a rendered brief, every figure backed by fixture postings.
     brief = result["brief"]
     folder = Path(result["output_dir"])
@@ -452,7 +467,7 @@ def test_replay_run_on_the_recorded_fixture_makes_no_http_calls(
     assert (folder / "brief.md").read_text() == result["brief_markdown"]
     total = brief.insights[0]
     assert (total.source, total.market_total, total.posting_count) == ("api_count", 211, 50)
-    assert "211 ads listed on Adzuna; 50 analysed." in result["brief_markdown"]
+    assert "211 ads listed on Adzuna; 50 analysed;" in result["brief_markdown"]
     cited = {pid for insight in brief.insights for pid in insight.evidence_ids}
     assert cited <= set(result["postings"])
     assert result["models_used"][-1] == QUALITY

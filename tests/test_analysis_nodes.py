@@ -43,17 +43,18 @@ def test_batch_keeps_one_item_per_posting_and_reports_the_missing(
     assert [i.posting_id for i in batch.items] == ["p-0", "p-2"]
     assert batch.items[0].skills == ["SQL"], "verified against the posting text"
     assert update["dropped_skills"] == [DroppedSkill(posting_id="p-0", skill="UPI")]
-    assert update["warnings"] == [
+    assert update["tech_notes"] == [
         "Batch 2/4: 1 posting(s) not analysed (the model returned no result for them)."
     ]
+    assert "warnings" not in update, "merge tells the client; the batch note is technical"
 
 
 def test_a_failed_batch_is_reported_with_its_cause(install_models: InstallModels) -> None:
     install_models([ConnectionError("down")], [ConnectionError("down")] * 5)
     update = analyse_batch(task(make_postings(3, "p")))
     assert update["batch_results"] == [BatchExtraction(items=[])]
-    assert update["warnings"][0].startswith("Batch 1/1: 3 posting(s) not analysed (")
-    assert "ConnectionError: down" in update["warnings"][0]
+    assert update["tech_notes"][0].startswith("Batch 1/1: 3 posting(s) not analysed (")
+    assert "ConnectionError: down" in update["tech_notes"][0]
 
 
 # ---------------------------------------------------------------------------
@@ -76,13 +77,20 @@ def test_merge_keeps_relevant_and_reports_everything_else() -> None:
     assert update["warnings"] == [
         "1 of 4 postings could not be analysed and are left out of every figure (postings p-3).",
         "1 posting(s) judged to be a different role were excluded (postings p-1).",
+    ]
+    assert update["tech_notes"] == [
         "Dropped 1 extracted skill(s) across 1 posting(s) because the posting text does not "
-        "name them: UPI.",
+        "name them: UPI."
     ]
 
 
 def test_merge_with_nothing_fetched_is_empty_not_an_error() -> None:
-    assert merge({}) == {"extractions": {}, "irrelevant_ids": [], "warnings": []}
+    assert merge({}) == {
+        "extractions": {},
+        "irrelevant_ids": [],
+        "warnings": [],
+        "tech_notes": [],
+    }
 
 
 def test_currency_follows_the_approved_plan() -> None:
@@ -153,6 +161,7 @@ def test_one_failing_batch_loses_only_its_postings(
     assert len(result["extractions"]) == 200
     assert lost not in result["extractions"]
     assert result["metrics"].demand.relevant_count == 200
-    notes = result["warnings"]
-    assert any(n.startswith("Batch 2/5: 50 posting(s) not analysed (") for n in notes)
-    assert any(n.startswith("50 of 250 postings could not be analysed") for n in notes)
+    assert any(
+        n.startswith("Batch 2/5: 50 posting(s) not analysed (") for n in result["tech_notes"]
+    )
+    assert any(n.startswith("50 of 250 postings could not be analysed") for n in result["warnings"])

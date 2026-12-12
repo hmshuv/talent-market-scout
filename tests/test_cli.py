@@ -73,7 +73,7 @@ def test_stop_notice_and_run_notes_are_shown(
     output = "\n".join(said)
     assert "What is still missing:" in output
     assert '  - "Data Analyst, Bangalore"' in output
-    assert "Run notes:\n  - Stopped: no usable location after 2 clarification rounds." in output
+    assert "Caveats:\n  - Stopped: no usable location after 2 clarification rounds." in output
 
 
 def test_config_problem_exits_2_without_a_traceback(capsys: pytest.CaptureFixture[str]) -> None:

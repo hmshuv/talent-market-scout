@@ -65,8 +65,8 @@ class ScriptedChatModel(BaseChatModel):
         return ChatResult(generations=[ChatGeneration(message=message)])
 
 
-InstallModels = Callable[..., tuple[ScriptedChatModel, ScriptedChatModel]]
-"""Signature of the install_models fixture: (primary replies, fallback replies) -> models."""
+InstallModels = Callable[..., tuple[ScriptedChatModel, ...]]
+"""Signature of the install_models fixture: replies per chain position -> models in order."""
 
 
 def make_postings(count: int, prefix: str) -> list[Posting]:
@@ -123,19 +123,23 @@ TIP_LINE = re.compile(r"^- (tip\.\w+): (.+)$", re.MULTILINE)
 ALLOWED_TITLE = re.compile(r"ALLOWED TITLES\n- (.+)")
 
 
+def sentence(text: str) -> str:
+    return f"{text[:1].upper()}{text[1:]}."
+
+
 def draft_from_prompt(messages: list[BaseMessage]) -> dict[str, Any]:
-    """A valid BriefDraft for whatever the write_brief prompt contains: the first fact of the
-    first three metric groups, worded as its display text, and every ad tip as given, so
-    every figure is grounded and no group is repeated."""
+    """A valid BriefDraft for whatever the write_brief prompt contains: one insight per metric
+    group, citing its first four keys and stating every fact of the group as displayed, so
+    every required name and figure is present and grounded; every ad tip as given."""
     text = next(str(m.content) for m in messages if "METRICS (metric_key" in str(m.content))
-    first_per_group: dict[str, tuple[str, str]] = {}
+    groups: dict[str, list[tuple[str, str]]] = {}
     for key, group, shown in METRIC_LINE.findall(text):
-        first_per_group.setdefault(group, (key, shown))
+        groups.setdefault(group, []).append((key, shown))
     insights = [
-        {"dimension": "demand", "statement": f"{shown[:1].upper()}{shown[1:]}.",
-         "metric_keys": [key]}
-        for key, shown in list(first_per_group.values())[:3]
-    ]  # fmt: skip
+        {"dimension": "demand", "metric_keys": [key for key, _ in facts[:4]],
+         "statement": sentence("; ".join(shown for _, shown in facts))}
+        for facts in groups.values()
+    ][:8]  # fmt: skip
     title = ALLOWED_TITLE.search(text)
     return {
         "summary": f"{insights[0]['statement']} Details follow.",

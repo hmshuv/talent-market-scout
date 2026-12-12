@@ -20,14 +20,19 @@ from langchain_openai import ChatOpenAI
 
 from scout import config
 from scout.config import (
+    HANDOVER_TIMEOUT_S,
     LLM_SDK_MAX_RETRIES,
     LLM_TIMEOUT_S,
-    QUALITY_PRIMARY_TIMEOUT_S,
     ConfigError,
+    ModelSpec,
+    Provider,
     get_adzuna_settings,
     get_llm,
     get_settings,
 )
+from tests.conftest import VALID_ENV
+
+VALID_FAST = VALID_ENV["FAST_MODELS"]
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -42,9 +47,11 @@ def config_error_message() -> str:
 
 def test_valid_environment_loads(valid_env: dict[str, str]) -> None:
     settings = get_settings()
-    assert settings.primary_for("quality").label == "anthropic:quality-model"
-    assert settings.fallback is not None
-    assert settings.fallback.label == "openai:fallback-model"
+    assert [spec.label for spec in settings.chain("quality")] == [
+        "anthropic:quality-model",
+        "openai:fallback-model",
+    ]
+    assert settings.chain("fast")[0] == ModelSpec("anthropic", "fast-model")
 
 
 def test_settings_are_cached(valid_env: dict[str, str]) -> None:
@@ -53,12 +60,12 @@ def test_settings_are_cached(valid_env: dict[str, str]) -> None:
 
 def test_empty_environment_names_every_required_variable() -> None:
     message = config_error_message()
-    for variable in ("LLM_PROVIDER", "FAST_MODEL", "QUALITY_MODEL"):
+    for variable in ("FAST_MODELS", "QUALITY_MODELS"):
         assert f"{variable} is missing" in message
     assert ".env.example" in message
 
 
-@pytest.mark.parametrize("variable", ["LLM_PROVIDER", "FAST_MODEL", "QUALITY_MODEL"])
+@pytest.mark.parametrize("variable", ["FAST_MODELS", "QUALITY_MODELS"])
 def test_each_missing_variable_is_named(valid_env: dict[str, str], variable: str) -> None:
     del os.environ[variable]
     assert f"{variable} is missing" in config_error_message()
@@ -66,28 +73,51 @@ def test_each_missing_variable_is_named(valid_env: dict[str, str], variable: str
 
 def test_blank_value_counts_as_missing(valid_env: dict[str, str]) -> None:
     """Copying .env.example leaves 'KEY=' lines; those must read as missing."""
-    os.environ["QUALITY_MODEL"] = ""
-    assert "QUALITY_MODEL is missing" in config_error_message()
+    os.environ["QUALITY_MODELS"] = ""
+    assert "QUALITY_MODELS is missing" in config_error_message()
 
 
-def test_missing_key_for_primary_provider_is_named_with_reason(valid_env: dict[str, str]) -> None:
+def test_chain_keeps_order_spaces_and_slashes_in_model_names(valid_env: dict[str, str]) -> None:
+    os.environ["QUALITY_MODELS"] = " google:gemini-3.8-flash , groq:openai/gpt-oss-120b "
+    os.environ |= {"GOOGLE_API_KEY": "g", "GROQ_API_KEY": "k"}
+    assert get_settings().chain("quality") == (
+        ModelSpec("google", "gemini-3.8-flash"),
+        ModelSpec("groq", "openai/gpt-oss-120b"),
+    )
+
+
+@pytest.mark.parametrize(
+    ("value", "problem"),
+    [
+        ("gemini-3.8-flash", "FAST_MODELS: 'gemini-3.8-flash' must be provider:model"),
+        ("google:", "FAST_MODELS: 'google:' must be provider:model"),
+        ("mistral:large", "FAST_MODELS: unknown provider 'mistral' in 'mistral:large' (use"),
+        ("openai:a,openai:a", "FAST_MODELS: a model is listed twice"),
+    ],
+)
+def test_malformed_chain_is_named(valid_env: dict[str, str], value: str, problem: str) -> None:
+    os.environ["FAST_MODELS"] = value
+    assert problem in config_error_message()
+
+
+def test_missing_key_is_named_with_the_chain_that_needs_it(valid_env: dict[str, str]) -> None:
     del os.environ["ANTHROPIC_API_KEY"]
     message = config_error_message()
-    assert "ANTHROPIC_API_KEY is missing (required because LLM_PROVIDER=anthropic)" in message
+    assert "ANTHROPIC_API_KEY is missing (required because FAST_MODELS uses anthropic)" in message
 
 
-def test_missing_key_for_fallback_provider_is_named_with_reason(valid_env: dict[str, str]) -> None:
-    del os.environ["OPENAI_API_KEY"]
+def test_a_provider_used_only_later_in_a_chain_needs_its_key(valid_env: dict[str, str]) -> None:
+    os.environ["QUALITY_MODELS"] = "anthropic:quality-model,groq:openai/gpt-oss-120b"
     message = config_error_message()
-    assert "OPENAI_API_KEY is missing (required because FALLBACK_PROVIDER=openai)" in message
+    assert "GROQ_API_KEY is missing (required because QUALITY_MODELS uses groq)" in message
 
 
 def test_all_problems_are_reported_in_one_message(valid_env: dict[str, str]) -> None:
     """A stranger with a half-filled .env should see every problem at once, not one per run."""
-    del os.environ["QUALITY_MODEL"]
+    del os.environ["QUALITY_MODELS"]
     del os.environ["ANTHROPIC_API_KEY"]
     message = config_error_message()
-    assert "QUALITY_MODEL is missing" in message
+    assert "QUALITY_MODELS is missing" in message
     assert "ANTHROPIC_API_KEY is missing" in message
 
 
@@ -95,21 +125,9 @@ def test_keys_for_unused_providers_are_optional(valid_env: dict[str, str]) -> No
     assert get_settings().google_api_key is None
 
 
-def test_unknown_provider_is_rejected_with_allowed_values(valid_env: dict[str, str]) -> None:
-    os.environ["LLM_PROVIDER"] = "mistral"
-    message = config_error_message()
-    assert "LLM_PROVIDER:" in message
-    assert "'anthropic', 'openai', 'google' or 'groq'" in message
-
-
-def test_half_configured_fallback_is_rejected(valid_env: dict[str, str]) -> None:
-    del os.environ["FALLBACK_MODEL"]
-    assert "FALLBACK_PROVIDER and FALLBACK_MODEL must be set together" in config_error_message()
-
-
-def test_fallback_is_optional(valid_env: dict[str, str]) -> None:
-    del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
-    assert get_settings().fallback is None
+def test_a_one_model_chain_is_allowed(valid_env: dict[str, str]) -> None:
+    os.environ["QUALITY_MODELS"] = "anthropic:quality-model"
+    assert len(get_settings().chain("quality")) == 1
 
 
 def test_config_error_hides_pydantic_traceback() -> None:
@@ -121,9 +139,9 @@ def test_config_error_hides_pydantic_traceback() -> None:
 
 
 def test_secrets_never_appear_in_errors_or_repr(valid_env: dict[str, str]) -> None:
-    os.environ["LLM_PROVIDER"] = "mistral"  # force an error while every secret is set
+    os.environ["FAST_MODELS"] = "mistral:x"  # force an error while every secret is set
     message = config_error_message()
-    os.environ["LLM_PROVIDER"] = "anthropic"
+    os.environ["FAST_MODELS"] = VALID_FAST
     get_settings.cache_clear()
     shown = message + repr(get_settings())
     for secret in ("sk-ant-test-secret", "sk-openai-test-secret"):
@@ -133,23 +151,22 @@ def test_secrets_never_appear_in_errors_or_repr(valid_env: dict[str, str]) -> No
 def test_dotenv_file_in_working_directory_is_read(tmp_path: Path) -> None:
     lines = [f"{name}={value}" for name, value in _minimal_env().items()]
     (tmp_path / ".env").write_text("\n".join(lines) + "\n")
-    assert get_settings().quality_model == "from-dotenv"
+    assert get_settings().chain("quality")[0].model == "from-dotenv"
 
 
 def test_environment_variable_overrides_dotenv(tmp_path: Path) -> None:
     lines = [f"{name}={value}" for name, value in _minimal_env().items()]
     (tmp_path / ".env").write_text("\n".join(lines) + "\n")
-    os.environ["QUALITY_MODEL"] = "from-environment"
-    assert get_settings().quality_model == "from-environment"
+    os.environ["QUALITY_MODELS"] = "google:from-environment"
+    assert get_settings().chain("quality")[0].model == "from-environment"
 
 
 def _minimal_env() -> dict[str, str]:
     return {
         "ADZUNA_APP_ID": "id",
         "ADZUNA_APP_KEY": "key",
-        "LLM_PROVIDER": "google",
-        "FAST_MODEL": "lite",
-        "QUALITY_MODEL": "from-dotenv",
+        "FAST_MODELS": "google:lite",
+        "QUALITY_MODELS": "google:from-dotenv",
         "GOOGLE_API_KEY": "g-key",
     }
 
@@ -230,7 +247,7 @@ def test_main_reports_ok(valid_env: dict[str, str], capsys: pytest.CaptureFixtur
     assert config.main() == 0
     out = capsys.readouterr().out
     assert "Configuration OK" in out
-    assert "anthropic:quality-model" in out
+    assert "Quality: anthropic:quality-model > openai:fallback-model" in out
 
 
 def test_main_merges_problems_from_every_settings_class(
@@ -239,7 +256,7 @@ def test_main_merges_problems_from_every_settings_class(
     os.environ["ADZUNA_MODE"] = "live"
     assert config.main() == 2
     err = capsys.readouterr().err
-    assert "LLM_PROVIDER is missing" in err
+    assert "FAST_MODELS is missing" in err
     assert "ADZUNA_APP_KEY is missing" in err
     assert err.count("Configuration problem") == 1
 
@@ -247,7 +264,7 @@ def test_main_merges_problems_from_every_settings_class(
 def test_main_prints_problem_and_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
     assert config.main() == 2
     err = capsys.readouterr().err
-    assert "LLM_PROVIDER is missing" in err
+    assert "FAST_MODELS is missing" in err
     assert ".env.example" in err
 
 
@@ -263,7 +280,7 @@ def test_module_entry_point_prints_message_not_traceback(tmp_path: Path) -> None
         check=False,
     )
     assert result.returncode == 2
-    assert "LLM_PROVIDER is missing" in result.stderr
+    assert "FAST_MODELS is missing" in result.stderr
     assert "Traceback" not in result.stderr
 
 
@@ -277,63 +294,41 @@ PROVIDER_CASES = [
     ("google", "GOOGLE_API_KEY", ChatGoogleGenerativeAI, "google_api_key"),
     ("groq", "GROQ_API_KEY", ChatGroq, "groq_api_key"),
 ]
+TIMEOUT_ATTRS = {
+    ChatAnthropic: "default_request_timeout",
+    ChatOpenAI: "request_timeout",
+    ChatGoogleGenerativeAI: "timeout",
+    ChatGroq: "request_timeout",
+}
 
 
 @pytest.mark.parametrize(("provider", "key_var", "cls", "key_attr"), PROVIDER_CASES)
-def test_get_llm_builds_the_configured_provider(
-    valid_env: dict[str, str], provider: str, key_var: str, cls: type[Any], key_attr: str
+def test_get_llm_builds_each_provider(
+    valid_env: dict[str, str], provider: Provider, key_var: str, cls: type[Any], key_attr: str
 ) -> None:
-    os.environ |= {"LLM_PROVIDER": provider, "QUALITY_MODEL": "m-1", key_var: "secret-1"}
-    os.environ["FAST_MODEL"] = "m-1"
-    llm = get_llm("fast")
+    os.environ |= {"FAST_MODELS": f"{provider}:m-1", key_var: "secret-1"}
+    llm = get_llm(ModelSpec(provider, "m-1"))
     assert type(llm) is cls
     assert getattr(llm, "model", None) == "m-1" or getattr(llm, "model_name", None) == "m-1"
     assert getattr(llm, key_attr).get_secret_value() == "secret-1"
     assert llm.max_retries == LLM_SDK_MAX_RETRIES  # type: ignore[attr-defined]
+    assert getattr(llm, TIMEOUT_ATTRS[cls]) == LLM_TIMEOUT_S
 
 
-@pytest.mark.parametrize(
-    ("cls", "timeout_attr"),
-    [
-        (ChatAnthropic, "default_request_timeout"),
-        (ChatOpenAI, "request_timeout"),
-        (ChatGoogleGenerativeAI, "timeout"),
-        (ChatGroq, "request_timeout"),
-    ],
-)
-def test_get_llm_sets_request_timeout(
-    valid_env: dict[str, str], cls: type[Any], timeout_attr: str
+@pytest.mark.parametrize(("provider", "key_var", "cls", "key_attr"), PROVIDER_CASES)
+def test_a_quick_model_hands_over_without_sdk_retries(
+    valid_env: dict[str, str], provider: Provider, key_var: str, cls: type[Any], key_attr: str
 ) -> None:
-    provider, key_var = next((p, k) for p, k, c, _ in PROVIDER_CASES if c is cls)
-    os.environ |= {"LLM_PROVIDER": provider, key_var: "secret"}
-    assert getattr(get_llm("fast"), timeout_attr) == LLM_TIMEOUT_S
-    get_llm.cache_clear()
-    quality = get_llm("quality")
-    assert getattr(quality, timeout_attr) == QUALITY_PRIMARY_TIMEOUT_S
-    assert quality.max_retries == 0, "the fallback model is the retry"  # type: ignore[attr-defined]
-
-
-def test_get_llm_builds_fallback(valid_env: dict[str, str]) -> None:
-    llm = get_llm("quality", "fallback")
-    assert isinstance(llm, ChatOpenAI)
-    assert llm.model_name == "fallback-model"
-
-
-def test_get_llm_fallback_without_configuration_is_a_config_error(
-    valid_env: dict[str, str],
-) -> None:
-    del os.environ["FALLBACK_PROVIDER"], os.environ["FALLBACK_MODEL"]
-    with pytest.raises(ConfigError) as info:
-        get_llm("quality", "fallback")
-    assert "set FALLBACK_PROVIDER and FALLBACK_MODEL" in str(info.value)
-    assert ".env.example" in str(info.value)
+    os.environ |= {"FAST_MODELS": f"{provider}:m-1", key_var: "secret-1"}
+    llm = get_llm(ModelSpec(provider, "m-1"), quick=True)
+    assert getattr(llm, TIMEOUT_ATTRS[cls]) == HANDOVER_TIMEOUT_S
+    assert llm.max_retries == 0, "the next model is the retry"  # type: ignore[attr-defined]
 
 
 def test_groq_gpt_oss_uses_low_reasoning_effort(valid_env: dict[str, str]) -> None:
     """Reasoning tokens count against Groq's free per-minute token limit."""
-    os.environ |= {"FALLBACK_PROVIDER": "groq", "FALLBACK_MODEL": "openai/gpt-oss-120b"}
-    os.environ["GROQ_API_KEY"] = "gsk-test"
-    llm = get_llm("quality", "fallback")
+    os.environ |= {"QUALITY_MODELS": "groq:openai/gpt-oss-120b", "GROQ_API_KEY": "gsk-test"}
+    llm = get_llm(ModelSpec("groq", "openai/gpt-oss-120b"))
     assert isinstance(llm, ChatGroq)
     assert llm.reasoning_effort == "low"
 
@@ -345,19 +340,13 @@ def test_gemini_3_uses_low_thinking_level(
     valid_env: dict[str, str], model: str, level: str | None
 ) -> None:
     """Measured: default thinking made a 3-posting extraction take 87s; low took 21s."""
-    os.environ |= {"LLM_PROVIDER": "google", "QUALITY_MODEL": model, "GOOGLE_API_KEY": "g"}
-    assert get_llm("quality").reasoning_effort == level  # type: ignore[attr-defined]
+    os.environ |= {"QUALITY_MODELS": f"google:{model}", "GOOGLE_API_KEY": "g"}
+    assert get_llm(ModelSpec("google", model)).reasoning_effort == level  # type: ignore[attr-defined]
 
 
 def test_other_groq_models_keep_default_reasoning(valid_env: dict[str, str]) -> None:
-    os.environ |= {"FALLBACK_PROVIDER": "groq", "FALLBACK_MODEL": "llama-x", "GROQ_API_KEY": "k"}
-    assert get_llm("quality", "fallback").reasoning_effort is None  # type: ignore[attr-defined]
-
-
-def test_groq_fallback_requires_its_key(valid_env: dict[str, str]) -> None:
-    os.environ |= {"FALLBACK_PROVIDER": "groq", "FALLBACK_MODEL": "openai/gpt-oss-120b"}
-    message = config_error_message()
-    assert "GROQ_API_KEY is missing (required because FALLBACK_PROVIDER=groq)" in message
+    os.environ |= {"QUALITY_MODELS": "groq:llama-x", "GROQ_API_KEY": "k"}
+    assert get_llm(ModelSpec("groq", "llama-x")).reasoning_effort is None  # type: ignore[attr-defined]
 
 
 def test_pacing_and_batching_defaults(valid_env: dict[str, str]) -> None:
@@ -365,7 +354,7 @@ def test_pacing_and_batching_defaults(valid_env: dict[str, str]) -> None:
     settings = get_settings()
     assert settings.llm_min_seconds_between_calls == 6.0
     assert settings.llm_max_concurrent_calls == 2
-    assert settings.fallback_max_batch_tokens == 6000
+    assert settings.groq_max_request_tokens == 6000
 
 
 @pytest.mark.parametrize(
@@ -373,7 +362,7 @@ def test_pacing_and_batching_defaults(valid_env: dict[str, str]) -> None:
     [
         ("LLM_MIN_SECONDS_BETWEEN_CALLS", "-1"),
         ("LLM_MAX_CONCURRENT_CALLS", "0"),
-        ("FALLBACK_MAX_BATCH_TOKENS", "100"),
+        ("GROQ_MAX_REQUEST_TOKENS", "100"),
     ],
 )
 def test_invalid_pacing_settings_are_named(
@@ -381,13 +370,6 @@ def test_invalid_pacing_settings_are_named(
 ) -> None:
     os.environ[variable] = value
     assert f"{variable}:" in config_error_message()
-
-
-def test_each_purpose_gets_its_own_primary_model(valid_env: dict[str, str]) -> None:
-    """Extraction runs on a fast model, reasoning on a stronger one; both share the fallback."""
-    assert get_llm("fast").model == "fast-model"  # type: ignore[attr-defined]
-    assert get_llm("quality").model == "quality-model"  # type: ignore[attr-defined]
-    assert get_llm("fast", "fallback") is not get_llm("quality", "fallback")
 
 
 @pytest.mark.parametrize(("value", "ok"), [("0", False), ("1", True), ("50", True), ("51", False)])
@@ -400,6 +382,7 @@ def test_extract_batch_size_bounds(valid_env: dict[str, str], value: str, ok: bo
         assert "EXTRACT_BATCH_SIZE:" in config_error_message()
 
 
-def test_get_llm_is_cached_per_role(valid_env: dict[str, str]) -> None:
-    assert get_llm("quality") is get_llm("quality")
-    assert get_llm("quality") is not get_llm("quality", "fallback")
+def test_get_llm_is_cached_per_spec_and_speed(valid_env: dict[str, str]) -> None:
+    spec = ModelSpec("anthropic", "quality-model")
+    assert get_llm(spec) is get_llm(spec)
+    assert get_llm(spec) is not get_llm(spec, quick=True)

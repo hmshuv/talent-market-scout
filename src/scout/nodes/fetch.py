@@ -64,7 +64,9 @@ class _Collected:
     postings: dict[str, Posting] = field(default_factory=dict)
     raw_count: int = 0
     queries: list[str] = field(default_factory=list)
+    searches: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    """Technical: rejected tool calls, replay and budget notes. They go to tech_notes."""
     searched: set[str] = field(default_factory=set)
     totals: dict[str, int] = field(default_factory=dict)
 
@@ -115,6 +117,16 @@ def _check_call(call: ToolCall, plan: SearchPlan) -> SearchArgs | str:
     return args
 
 
+def plain_search(variant: str, args: SearchArgs, found: int | None) -> str:
+    """One search as a client reads it; 'no results available' when no page was served
+    (an API failure, or no recording in replay mode), which is not the same as 0 postings."""
+    country = COUNTRY_SEARCH_NAMES.get(args.country, args.country.upper())
+    where = (
+        f"'{variant}' in {args.location}, {country}, posted in the last {args.max_days_old} days"
+    )
+    return f"{where}: {'no results available' if found is None else f'{found} postings'}"
+
+
 def _execute(args: SearchArgs, label: str, run_id: str, collected: _Collected) -> None:
     """Run one search for the variants not yet searched in this fetch, and collect it."""
     fresh = [v for v in args.title_variants if _norm(v) not in collected.searched]
@@ -124,6 +136,7 @@ def _execute(args: SearchArgs, label: str, run_id: str, collected: _Collected) -
     collected.searched.update(_norm(variant) for variant in fresh)
     result = _run_search(args, run_id)
     collected.queries += [f"{label}: {_describe_call(args)}", *result.queries_run]
+    collected.searches += [plain_search(v, args, result.found.get(v)) for v in fresh]
     collected.warnings += result.warnings
     collected.raw_count += result.raw_count
     collected.totals.update({_norm(v): count for v, count in result.total_available.items()})
@@ -210,6 +223,8 @@ def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
         "raw_fetched_count": state.get("raw_fetched_count", 0) + collected.raw_count,
         "relevant_count": relevant,
         "queries_run": collected.queries,
+        "searches": collected.searches,
         "models_used": models,
-        "warnings": [*collected.warnings, *_thin_sample_warning(relevant, state)],
+        "tech_notes": collected.warnings,
+        "warnings": _thin_sample_warning(relevant, state),
     }

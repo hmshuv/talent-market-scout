@@ -3,7 +3,8 @@
 Role: a recruitment-market analyst writing for a Joveo customer success manager, who will
 forward the brief to a hiring client.
 Inputs: the request and clarifications; the fact sheet (metric_key, its group, display text
-and confidence); the ad tips code decided on; the outlook label and signals, decided by code;
+and confidence); the facts the insights must state (scout.brief.required); the ad tips code
+decided on; the outlook label and signals, decided by code;
 data gaps; warnings; the allowed titles. Nothing else, so the model has no other source of
 numbers.
 Rules: in SYSTEM_PROMPT. Summary in three fixed parts; one insight per metric group, naming
@@ -19,8 +20,9 @@ from collections.abc import Sequence
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
-from scout.brief.facts import FactSheet
-from scout.schemas import QA, AdTip, HiringRequest
+from scout.brief.required import required_lines
+from scout.brief.validate import DraftRules
+from scout.schemas import QA, HiringRequest
 
 SYSTEM_PROMPT = """\
 You write a talent market brief that a Joveo customer success manager will forward to a \
@@ -44,6 +46,12 @@ both keys in metric_keys, e.g. "44 employers posted the 50 ads and the top 5 hol
 them (22%)." Each statement names its figure AND how many postings it rests on, as the \
 metric states it ("in 4 of 12 postings that list skills"; "211 ads listed on Adzuna; 50 \
 analysed"). Cover demand first, then compensation and skills.
+- Each REQUIRED line is one insight (the summary does not count): put the metric_keys it \
+shows in metric_keys and state every name and figure on the line, e.g. "The top hiring \
+employers are Lumenics (3), Marketsense, NovaHR, Orb and Pinery Detection (2 each)." A line \
+with two facts is one sentence with both: "Median stated pay is ₹14.5 LPA and the middle 50% \
+runs from ₹11 LPA to ₹15.5 LPA, from 7 salaries." Write the REQUIRED insights first; add \
+optional groups (seniority, work mode) only if there is room.
 - Do not write a confidence level (High, Medium, Low) in a statement: the brief prints it \
 beside each insight. If a metric's reason says "directional", call the figure directional \
 and give its base; for another Low or Medium metric, name its limit in plain words \
@@ -84,27 +92,30 @@ def _lines(title: str, items: Sequence[str]) -> str:
 def build_write_brief_messages(
     request: HiringRequest,
     clarifications: Sequence[QA],
-    facts: FactSheet,
+    rules: DraftRules,
     outlook: Sequence[str],
     data_gaps: Sequence[str],
     warnings: Sequence[str],
-    titles: Sequence[str],
-    tips: Sequence[AdTip],
 ) -> list[BaseMessage]:
     """The brief conversation: fixed rules, then this run's request, facts, tips and notes."""
     metrics = [
         f"- {fact.key} [{fact.group}]: {fact.text} [confidence {fact.confidence.level}: "
         f"{fact.confidence.reason}]"
-        for fact in facts.values()
+        for fact in rules.facts.values()
     ]
+    tips = [f"- {tip.key}: {tip.text}" for tip in rules.tips.values()]
     sections = [
         f'REQUEST: "{request.raw_text}" (role: {request.role}; location: {request.location})',
         _lines("CLARIFICATIONS", [f"- Q: {qa.question} A: {qa.answer}" for qa in clarifications]),
         _lines("METRICS (metric_key [group]: value [confidence])", metrics),
-        _lines("AD TIPS (tip_key: text)", [f"- {tip.key}: {tip.text}" for tip in tips]),
+        _lines(
+            "REQUIRED (one insight per line, stating every figure and name on it)",
+            required_lines(rules.required),
+        ),
+        _lines("AD TIPS (tip_key: text)", tips),
         _lines("OUTLOOK", outlook),
         _lines("DATA GAPS (not enough postings to report)", [f"- {gap}" for gap in data_gaps]),
         _lines("WARNINGS (for context only)", [f"- {warning}" for warning in warnings]),
-        _lines("ALLOWED TITLES", [f"- {title}" for title in titles]),
+        _lines("ALLOWED TITLES", [f"- {title}" for title in rules.titles]),
     ]
     return [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content="\n\n".join(sections))]

@@ -10,7 +10,15 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from scout.brief.money import format_money, percent, score_text
-from scout.schemas import HiringOutlook, Insight, MarketBrief, Posting, Recommendations, RunNotes
+from scout.schemas import (
+    HiringOutlook,
+    Insight,
+    MarketBrief,
+    Posting,
+    Recommendations,
+    RunNotes,
+    TechnicalNotes,
+)
 
 EVIDENCE_LINKS = 3
 """Three example postings per insight let a client spot-check it without a wall of links."""
@@ -95,7 +103,8 @@ def _recommendations(brief: MarketBrief) -> list[str]:
         "",
         "## Recommendations",
         "",
-        f"- **Title to advertise:** {recs.suggested_title}",
+        f"- **Title to advertise:** {recs.suggested_title}"
+        + (f"; {recs.title_note}" if recs.title_note else ""),
         f"- **Salary band (annual):** {_pay_line(recs, brief.run_notes)}",
         f"- **Lead skills:** {_skills_line(recs)}",
         *(["- **Job ad tips:**", *tips] if tips else []),
@@ -154,12 +163,13 @@ def _bullets(title: str, items: list[str]) -> list[str]:
 
 
 def _run_notes(notes: RunNotes) -> list[str]:
+    """What a client needs to trust the figures; how the run was served is folded below."""
+    steps = notes.broaden_attempts
+    broadened = f"; the search was broadened {steps} time(s) to find enough" if steps else ""
     counts = (
         f"{notes.postings_fetched} fetched, {notes.postings_after_dedupe} after removing "
         f"duplicates, {notes.postings_relevant_by_title} with a matching title, "
-        f"{notes.postings_analysed} analysed as this role; "
-        f"{notes.broaden_attempts} broadening step(s). "
-        f"Extractions read from cache: {notes.extraction_cache_hits}."
+        f"{notes.postings_analysed} analysed as this role{broadened}."
     )
     questions = [f"{qa.question} — {qa.answer}" for qa in notes.questions_asked]
     return [
@@ -171,10 +181,27 @@ def _run_notes(notes: RunNotes) -> list[str]:
         *_bullets("Data gaps (too few postings to report)", notes.data_gaps),
         *_bullets("Questions asked", questions),
         *_bullets("Plan edits", notes.plan_edits),
-        *_bullets("Searches run", notes.queries_run),
-        *_bullets("Warnings", notes.warnings),
+        *_bullets("Searches run", notes.searches),
+        *_bullets("Caveats", notes.warnings),
         *_bullets("Assumptions", notes.assumptions),
-        *_bullets("Models used", list(dict.fromkeys(notes.models_used))),
+        *_technical(notes.technical),
+    ]
+
+
+def _technical(tech: TechnicalNotes) -> list[str]:
+    """Collapsed in any Markdown viewer that renders HTML: a reviewer opens it, a client
+    reading a forwarded brief need not."""
+    return [
+        "<details>",
+        "<summary>Technical details</summary>",
+        "",
+        *_bullets("Notes", tech.notes),
+        *_bullets("Models skipped until their quota resets", tech.models_out_of_quota),
+        *_bullets("Models used", list(dict.fromkeys(tech.models_used))),
+        *_bullets("Search calls", tech.queries_run),
+        f"Extractions read from cache: {tech.extraction_cache_hits}.",
+        "",
+        "</details>",
     ]
 
 

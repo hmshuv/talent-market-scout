@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from scout.analysis.coverage import cap, metric_coverage
-from scout.analysis.demand import AGE_ASSUMPTION, demand_metrics
+from scout.analysis.coverage import MIN_POSTINGS_WITH_DATA, cap, metric_coverage
+from scout.analysis.demand import AGE_ASSUMPTION, demand_metrics, level_name
 from scout.analysis.salary import ASSUMPTIONS as PAY_ASSUMPTIONS
 from scout.analysis.salary import pay_metrics
 from scout.analysis.scoring import (
@@ -21,7 +21,7 @@ from scout.analysis.scoring import (
 from scout.analysis.skill_stats import TRUNCATION_ASSUMPTION, skill_metrics
 from scout.nodes.intake import CURRENCY_BY_COUNTRY
 from scout.progress import report
-from scout.schemas import MarketMetrics
+from scout.schemas import DemandMetrics, MarketMetrics, MetricConfidence
 from scout.state import ScoutState
 
 
@@ -32,6 +32,18 @@ def run_currency(state: ScoutState) -> str:
     if plan is not None:
         return CURRENCY_BY_COUNTRY[plan.country_code]
     return state["request"].currency or "INR"
+
+
+def _pay_context(confidence: MetricConfidence, demand: DemandMetrics) -> MetricConfidence:
+    """Say when one level dominates the postings: a median from mostly senior ads is not the
+    pay for the role at large, and the reader of the pay band needs to know that."""
+    top = demand.dominant_seniority
+    stated = sum(item.count for item in demand.seniority_mix if item.label != "any")
+    if top is None or stated < MIN_POSTINGS_WITH_DATA:
+        return confidence
+    level = level_name(top.label).lower()
+    skew = f"skewed toward {level} roles ({top.count} of {stated} that state a level)"
+    return confidence.model_copy(update={"reason": f"{confidence.reason}; {skew}"})
 
 
 def build_metrics(state: ScoutState) -> tuple[MarketMetrics, list[str]]:
@@ -49,7 +61,7 @@ def build_metrics(state: ScoutState) -> tuple[MarketMetrics, list[str]]:
         skills=skills,
         confidence={
             "demand": demand_confidence(demand),
-            "compensation": cap(pay_confidence(pay), coverage["pay"]),
+            "compensation": _pay_context(cap(pay_confidence(pay), coverage["pay"]), demand),
             "skills": cap(skills_confidence(skills), coverage["skills"]),
         },
         outlook=hiring_outlook(demand, pay, skills),

@@ -74,7 +74,7 @@ def test_an_unreadable_cache_costs_the_saving_not_the_run(
     install_models([extract_all()])
     update = analyse_batch(task(make_postings(2, "p")))
     assert len(update["batch_results"][0].items) == 2
-    assert update["warnings"][0] == (
+    assert update["tech_notes"][0] == (
         "Extraction cache unavailable (database is locked); postings were sent to the model."
     )
-    assert "Could not save extractions to the cache (database is locked)." in update["warnings"]
+    assert "Could not save extractions to the cache (database is locked)." in update["tech_notes"]

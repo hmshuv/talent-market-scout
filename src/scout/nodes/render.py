@@ -2,7 +2,8 @@
 
 Why: the brief is the deliverable, so every run leaves the same three files behind in
 runs/<timestamp>_<slug>/ (the layout of samples/): brief.json for machines, brief.md for
-the client, transcript.json for a reviewer (questions, answers, plan and edits). Rendering is
+the client, transcript.json for a reviewer (questions, answers, plan, edits and the
+technical record). Rendering is
 deterministic templating; a disk error becomes a warning, and the brief stays in state.
 """
 
@@ -33,15 +34,16 @@ def run_folder(brief: MarketBrief, runs_dir: Path) -> Path:
     return runs_dir / f"{stamp}_{slugify(f'{brief.role} {brief.location}')}"
 
 
-def transcript(state: ScoutState) -> dict[str, Any]:
-    """What the human said and decided during the run, for the record."""
+def transcript(state: ScoutState, brief: MarketBrief) -> dict[str, Any]:
+    """What the human said and decided during the run, and how the run was served."""
     plan = state.get("plan")
     return {
         "request": state["request"].raw_text,
         "questions": [qa.model_dump() for qa in state.get("clarifications", [])],
         "approved_plan": plan.model_dump() if plan is not None else None,
         "plan_edits": state.get("plan_edits", []),
-        "queries_run": state.get("queries_run", []),
+        "searches": brief.run_notes.searches,
+        "technical": brief.run_notes.technical.model_dump(),
     }
 
 
@@ -61,7 +63,7 @@ def render(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "brief.json").write_text(brief.model_dump_json(indent=2), encoding="utf-8")
         (folder / "brief.md").write_text(markdown, encoding="utf-8")
-        record = json.dumps(transcript(state), indent=2, ensure_ascii=False)
+        record = json.dumps(transcript(state, brief), indent=2, ensure_ascii=False)
         (folder / "transcript.json").write_text(record, encoding="utf-8")
     except OSError as exc:
         report("render", f"Could not save the brief: {exc}")

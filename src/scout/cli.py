@@ -113,10 +113,11 @@ def run(graph: Any, request_text: str, ask: Ask = input, say: Say = print) -> di
     values: dict[str, Any] = graph.get_state(config).values
     for line in _summary(values):
         say(line)
-    if values.get("warnings"):
-        say("\nRun notes:")
-        for warning in values["warnings"]:
-            say(f"  - {warning}")
+    for title, key in (("Caveats", "warnings"), ("Technical notes", "tech_notes")):
+        if values.get(key):
+            say(f"\n{title}:")
+            for note in values[key]:
+                say(f"  - {note}")
     return values
 
 

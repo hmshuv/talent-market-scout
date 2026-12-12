@@ -52,10 +52,8 @@ def _first_per_posting(
 
 
 def _model_labels() -> list[str]:
-    """Cache lookup order: an item the primary extracted wins over the fallback's."""
-    settings = get_settings()
-    fallback = [settings.fallback.label] if settings.fallback else []
-    return [settings.primary_for("fast").label, *fallback]
+    """Cache lookup order: an item an earlier model in the chain extracted wins."""
+    return [spec.label for spec in get_settings().chain("fast")]
 
 
 def _cached(
@@ -117,5 +115,5 @@ def analyse_batch(state: BatchTask) -> dict[str, Any]:
         "dropped_skills": verified.dropped_skills,
         "models_used": outcome.models_used,
         "extraction_cache_hits": len(cached),
-        "warnings": warnings,
+        "tech_notes": warnings,
     }

@@ -78,7 +78,11 @@ def intake(state: ScoutState) -> dict[str, Any]:
         assessment, model = structured_call(ClarityAssessment, messages, purpose="fast")
     except StructuredCallError as exc:
         logger.warning("Intake failed: %s", exc)
-        return {"pending_questions": [], "warnings": [f"Could not interpret the request: {exc}"]}
+        return {
+            "pending_questions": [],
+            "warnings": ["The request could not be read automatically."],
+            "tech_notes": [f"Intake model failed: {exc}"],
+        }
 
     parsed = _finalise(assessment.parsed, request.raw_text)
     questions = _questions(assessment, parsed)

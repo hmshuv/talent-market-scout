@@ -49,10 +49,12 @@ def test_accumulating_fields_use_expected_reducers() -> None:
         "plan_edits": operator.add,
         "postings": merge_postings,
         "queries_run": operator.add,
+        "searches": operator.add,
         "batch_results": operator.add,
         "dropped_skills": operator.add,
         "extraction_cache_hits": operator.add,
         "warnings": operator.add,
+        "tech_notes": operator.add,
         "models_used": operator.add,
     }
 
