@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from scout.brief.ad_tips import LEVEL_TIP, titled
-from scout.brief.facts import Fact, signal_value
+from scout.brief.facts import Fact
 from scout.brief.money import format_money, percent
 from scout.brief.validate import DraftRules, canonical
 from scout.schemas import (
@@ -23,6 +23,7 @@ from scout.schemas import (
     Insight,
     MarketBrief,
     MarketMetrics,
+    OutlookSignal,
     Recommendations,
     RunNotes,
     SalaryBand,
@@ -255,12 +256,20 @@ def _template_summary(context: BriefContext) -> str:
 
 
 def _template_outlook_reason(metrics: MarketMetrics) -> str:
+    """The signal that most supports the label: the hardest one unless the label is
+    Favourable, then the easiest, so the reason never argues against its own label."""
     scored = [s for s in metrics.outlook.signals if s.difficulty is not None]
     if not scored:
         return "No outlook signal had enough data to score."
-    top = max(scored, key=lambda s: s.weight * (s.difficulty or 0.0))
-    name = top.name.replace("_", " ")
-    return f"The strongest signal is {name} ({signal_value(top)}): {top.explanation}"
+    easy = metrics.outlook.label == "Favourable"
+
+    def support(signal: OutlookSignal) -> float:
+        difficulty = signal.difficulty or 0.0
+        return float(signal.weight) * (1 - difficulty if easy else difficulty)
+
+    top = max(scored, key=support)
+    explanation = top.explanation[:1].upper() + top.explanation[1:]
+    return f"Strongest signal, {top.name.replace('_', ' ')}: {explanation}"
 
 
 def template_brief(context: BriefContext) -> MarketBrief:

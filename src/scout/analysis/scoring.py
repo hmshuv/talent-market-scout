@@ -14,6 +14,7 @@ import math
 from scout.schemas import (
     Confidence,
     DemandMetrics,
+    Direction,
     MetricConfidence,
     OutlookLabel,
     OutlookMetrics,
@@ -107,9 +108,59 @@ def skills_confidence(skills: SkillMetrics) -> MetricConfidence:
 # ---------------------------------------------------------------------------
 # Hiring outlook
 # ---------------------------------------------------------------------------
-def _signal(name: str, value: float | None, difficulty: float | None, why: str) -> OutlookSignal:
+EXPLANATIONS: dict[str, dict[Direction, str]] = {
+    "market_size": {
+        "harder": "{value}: a rare role, so few people already do this job.",
+        "neutral": "{value}: a mid-sized market, neither rare nor common.",
+        "easier": "{value}: a common role, so many people already do this job.",
+    },
+    "freshness": {
+        "harder": "{value}: many new ads, so employers are competing for candidates right now.",
+        "neutral": "{value}: a steady flow of new ads, neither a rush nor a lull.",
+        "easier": "{value}: few new ads, so there is little fresh competition for candidates.",
+    },
+    "skill_specialisation": {
+        "harder": "{value}: employers ask for varied, specialised profiles, a narrower pool.",
+        "neutral": "{value}: a partly shared skill set with some specialised asks.",
+        "easier": "{value}: most ask for the same core stack, so many candidates fit.",
+    },
+    "pay_spread": {
+        "harder": "{value}: a tight band, so there is little room to outbid on salary.",
+        "neutral": "{value}: a moderate band, with some room to outbid on salary.",
+        "easier": "{value}: a wide band, so a stronger offer can stand out.",
+    },
+    "employer_spread": {
+        "harder": "{value}: demand is spread over many firms, each competing with many rivals.",
+        "neutral": "{value}: a mix of large and small hirers.",
+        "easier": "{value}: a few firms dominate, so there are fewer rival employers.",
+    },
+}
+"""One sentence per signal and direction, picked by code from the signal's difficulty.
+
+Why: a single generic sentence per signal let the brief say "211 ads is neutral because fewer
+ads means a rarer role". Picking the sentence from the value means the text and the number
+always point the same way.
+"""
+
+
+def direction_of(difficulty: float) -> Direction:
+    """The label cut-offs applied to one signal: which way it pushes the outlook."""
+    if difficulty >= HARD_TO_FILL_FROM:
+        return "harder"
+    return "easier" if difficulty < FAVOURABLE_BELOW else "neutral"
+
+
+def _signal(name: str, value: float | None, difficulty: float | None, shown: str) -> OutlookSignal:
+    """A scored signal explains itself by direction; an unscored one says why (``shown``)."""
+    direction = None if difficulty is None else direction_of(difficulty)
+    why = shown if direction is None else EXPLANATIONS[name][direction].format(value=shown)
     return OutlookSignal(
-        name=name, value=value, difficulty=difficulty, weight=WEIGHTS[name], explanation=why
+        name=name,
+        value=value,
+        difficulty=difficulty,
+        weight=WEIGHTS[name],
+        direction=direction,
+        explanation=why,
     )
 
 
@@ -122,31 +173,41 @@ def _market_size(demand: DemandMetrics) -> OutlookSignal:
     span = math.log10(COMMON_ADS / NICHE_ADS)
     difficulty = 1 - _clamp(math.log10(max(volume, 1) / NICHE_ADS) / span)
     source = "ads listed on Adzuna" if demand.market_size is not None else "relevant postings"
-    why = f"{volume} {source}; fewer ads means a rarer role and fewer people already doing it."
-    return _signal("market_size", float(volume), difficulty if demand.relevant_count else None, why)
+    scored = difficulty if demand.relevant_count else None
+    shown = f"{volume} {source}" if scored is not None else "Not scored: no relevant postings."
+    return _signal("market_size", float(volume), scored, shown)
 
 
 def _freshness(demand: DemandMetrics) -> OutlookSignal:
     window = next((c for c in demand.posted_within if c.label == FRESH_WINDOW), None)
     enough = window is not None and demand.dated_count >= MIN_SIGNAL_POSTINGS
     value = window.share if window is not None and enough else None
-    why = f"Share posted in the {FRESH_WINDOW}; many new ads means employers compete right now."
-    return _signal("freshness", value, value, why)
+    if value is None:
+        shown = f"Not scored: {demand.dated_count} dated postings (needs {MIN_SIGNAL_POSTINGS})."
+    else:
+        shown = f"{value:.0%} of postings went up in the {FRESH_WINDOW}"
+    return _signal("freshness", value, value, shown)
 
 
 def _employer_spread(demand: DemandMetrics) -> OutlookSignal:
     enough = demand.relevant_count >= MIN_SIGNAL_POSTINGS
     value = demand.top5_employer_share if enough else None
-    why = "Share held by the top 5 employers; demand spread over many firms is harder to win."
-    return _signal("employer_spread", value, None if value is None else 1 - value, why)
+    if value is None:
+        shown = f"Not scored: {demand.relevant_count} postings (needs {MIN_SIGNAL_POSTINGS})."
+    else:
+        shown = f"the top 5 employers hold {value:.0%} of postings"
+    return _signal("employer_spread", value, None if value is None else 1 - value, shown)
 
 
 def _pay_spread(pay: PayMetrics) -> OutlookSignal:
     """A tight band means employers pay the going rate, so an offer cannot win cheaply."""
     spread = pay.iqr_to_median if pay.sample_size >= MIN_SIGNAL_POSTINGS else None
-    difficulty = None if spread is None else 1 - _clamp(spread / MAX_PAY_SPREAD)
-    why = "Pay spread (IQR/median); a tight band leaves little room to outbid on salary."
-    return _signal("pay_spread", spread, difficulty, why)
+    if spread is None:
+        shown = f"Not scored: {pay.sample_size} stated salaries (needs {MIN_SIGNAL_POSTINGS})."
+        return _signal("pay_spread", None, None, shown)
+    difficulty = 1 - _clamp(spread / MAX_PAY_SPREAD)
+    shown = f"the middle 50% of salaries spans {spread:.0%} of the median"
+    return _signal("pay_spread", spread, difficulty, shown)
 
 
 def _skill_specialisation(skills: SkillMetrics) -> OutlookSignal:
@@ -157,8 +218,8 @@ def _skill_specialisation(skills: SkillMetrics) -> OutlookSignal:
         return _signal("skill_specialisation", None, None, why)
     covered = set().union(*(set(item.evidence_ids) for item in skills.top_skills[:3]))
     coverage = len(covered) / skills.with_skills_count
-    why = "Share of skill-listing postings asking for a top-3 skill; low means specialised asks."
-    return _signal("skill_specialisation", coverage, 1 - coverage, why)
+    shown = f"{coverage:.0%} of skill-listing postings ask for a top-3 skill"
+    return _signal("skill_specialisation", coverage, 1 - coverage, shown)
 
 
 def label_for(score: float) -> OutlookLabel:

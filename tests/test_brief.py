@@ -323,11 +323,29 @@ def test_firm_figures_in_the_summary_need_no_caveat() -> None:
     assert draft_problems(draft(*GOOD, summary=firm), rules_for(fixture_state())) == []
 
 
-def test_outlook_lines_say_which_way_each_signal_pushes() -> None:
+def test_outlook_lines_say_which_way_each_signal_pushes_and_hide_the_score() -> None:
     lines = outlook_lines(fixture_state()["metrics"])
-    assert any(line.startswith("- employer_spread (22%; makes hiring harder)") for line in lines)
-    assert any(line.startswith("- market_size (211 ads; neutral)") for line in lines)
-    assert any(line.startswith("- pay_spread (not scored)") for line in lines)
+    assert lines[0] == "Label (decided by code): Competitive."
+    assert (
+        "- employer_spread (makes hiring harder): the top 5 employers hold 22% of postings: "
+        "demand is spread over many firms, each competing with many rivals."
+    ) in lines
+    assert (
+        "- market_size (neutral): 211 ads listed on Adzuna: a mid-sized market, "
+        "neither rare nor common."
+    ) in lines
+    assert "- pay_spread: Not scored: 7 stated salaries (needs 10)." in lines
+    assert not any("score " in line or "0.59" in line for line in lines)
+
+
+@pytest.mark.parametrize("field", ["summary", "outlook_reason"])
+@pytest.mark.parametrize("quote", ["with a score of 0.59", "scoring 0.59 of 1"])
+def test_a_summary_or_reason_quoting_the_score_is_rejected(field: str, quote: str) -> None:
+    rules = rules_for(fixture_state())
+    assert rules.score == "0.59"
+    change = {field: f"The market is Competitive, {quote}. It is busy. Post soon."}
+    problems = draft_problems(draft(*GOOD, **change), rules)
+    assert any(p.startswith(f"{field} mentions the outlook score") for p in problems)
 
 
 # ---------------------------------------------------------------------------

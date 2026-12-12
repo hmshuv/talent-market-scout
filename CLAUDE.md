@@ -136,7 +136,8 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
   >= 60% of postings stating a level; post soon and refresh weekly if > 50% are under 14 days
   old. The model may reword tips, never add, merge or drop them.
 - Summary: 3 sentences (size and pace; the key pay or skills finding with its caveat; what to
-  do). No internal score in it: the label is client-facing, the score is not.
+  do). The outlook score is internal: brief.json keeps it, brief.md and the prompt never show
+  it, and a summary or outlook reason that quotes it is rejected. The label is client-facing.
 - Required coverage (brief/required.py): a draft is rejected unless its insights (not the summary)
   state each fact the run supports: relevant postings, the 14-day share, the top employers with
   counts, median pay, the middle 50%, the disclosure share, the top 3 skills. A fact below its
@@ -168,7 +169,10 @@ scored = High, 3 = Medium, ≤ 2 = Low. Weights were picked (steps of 0.05) to k
 scenarios furthest from a cut-off (margin ≥ 0.09): common/large/fresh 0.31 Favourable; common/tight
 pay/fresh 0.50 Competitive; niche <15 postings 0.70 Hard to fill; niche stale 0.49 Competitive.
 Every brief carries the caveat: "Outlook reflects employer demand and competition; candidate supply
-isn't observable from job postings."
+isn't observable from job postings." Each scored signal has a direction (harder >= 0.60, easier
+< 0.40, else neutral: the label cut-offs on one signal) and code picks that direction's sentence
+from `EXPLANATIONS`, so the text can't contradict the value. The template reason cites the
+signal that most supports the label (the easiest one for Favourable).
 
 ## Model routing (which purpose each node uses, and why)
 Every LLM call names a `purpose`; each purpose has an ordered chain of `provider:model` specs in

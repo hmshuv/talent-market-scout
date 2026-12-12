@@ -14,12 +14,10 @@ from pydantic import BaseModel, Field
 
 from scout.analysis.coverage import cap, repeat_employers
 from scout.analysis.scoring import (
-    FAVOURABLE_BELOW,
-    HARD_TO_FILL_FROM,
     level_for,
     skills_confidence,
 )
-from scout.brief.money import format_money, percent, score_text
+from scout.brief.money import format_money, percent
 from scout.schemas import (
     Counted,
     CoverageKey,
@@ -28,7 +26,6 @@ from scout.schemas import (
     EvidenceSource,
     MarketMetrics,
     MetricConfidence,
-    OutlookSignal,
     PayMetrics,
     SkillMetrics,
 )
@@ -294,41 +291,24 @@ def build_facts(metrics: MarketMetrics) -> FactSheet:
     return {fact.key: fact for fact in sheet.facts}
 
 
-def signal_value(signal: OutlookSignal) -> str:
-    """A signal's value as the brief shows it: ads, a share, or the pay spread ratio."""
-    value = signal.value or 0.0
-    if signal.name == "market_size":
-        return f"{round(value)} ads"
-    if signal.name == "pay_spread":
-        return f"IQR/median {value:.2f}"
-    return percent(value)
-
-
 def outlook_lines(metrics: MarketMetrics) -> list[str]:
-    """The outlook as the model sees it: label and score by code, then each signal."""
+    """The outlook as the model sees it: the label by code, then each signal with its push.
+
+    No score: it is internal (brief.json keeps it), and a model that never sees it cannot
+    quote it. Each signal's push and sentence come from code, so the reason cannot read a
+    signal backwards (a real draft called a 22% top-5 share 'moderate concentration').
+    """
     outlook = metrics.outlook
     if outlook.score is None or outlook.label is None:
         return ["Outlook: not scored (no signal had enough data)."]
     lines = [
-        f"Label (decided by code): {outlook.label}; score {score_text(outlook.score)} of 1. "
-        f"{outlook.cutoffs}",
+        f"Label (decided by code): {outlook.label}.",
         f"Confidence: {outlook.confidence.level} ({outlook.confidence.reason}).",
     ]
     for signal in outlook.signals:
-        if signal.difficulty is None:
-            lines.append(f"- {signal.name} (not scored): {signal.explanation}")
+        if signal.direction is None:
+            lines.append(f"- {signal.name}: {signal.explanation}")  # "Not scored: ..."
             continue
-        shown = signal_value(signal)
-        push = _direction(signal.difficulty)
-        lines.append(f"- {signal.name} ({shown}; {push}): {signal.explanation}")
+        push = "neutral" if signal.direction == "neutral" else f"makes hiring {signal.direction}"
+        lines.append(f"- {signal.name} ({push}): {signal.explanation}")
     return lines
-
-
-def _direction(difficulty: float) -> str:
-    """Which way a signal pushes, in words, so the reason can't read it backwards (a real draft
-    called a 22% top-5 share 'moderate concentration' though that spread makes hiring harder)."""
-    if difficulty >= HARD_TO_FILL_FROM:
-        return "makes hiring harder"
-    if difficulty < FAVOURABLE_BELOW:
-        return "makes hiring easier"
-    return "neutral"

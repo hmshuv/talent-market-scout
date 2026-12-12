@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from scout.brief.money import format_money, percent, score_text
+from scout.brief.money import format_money, percent
 from scout.schemas import (
     HiringOutlook,
     Insight,
@@ -56,12 +56,11 @@ def _header(brief: MarketBrief, request_text: str) -> list[str]:
 
 def _outlook(outlook: HiringOutlook) -> list[str]:
     label = outlook.label or "Not scored"
-    score = f" · score {score_text(outlook.score)} of 1" if outlook.score is not None else ""
     return [
         "",
         f"## Hiring outlook: {label}",
         "",
-        f"**{label}**{score} · confidence {outlook.confidence} ({outlook.confidence_reason})",
+        f"**{label}** · confidence {outlook.confidence} ({outlook.confidence_reason})",
         "",
         outlook.reason,
         "",

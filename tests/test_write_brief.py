@@ -147,6 +147,33 @@ def test_template_brief_passes_its_own_grounding() -> None:
     assert [f for text in texts for f in ungrounded_figures(text, rules.allowed_numbers)] == []
 
 
+@pytest.mark.usefixtures("valid_env")
+@pytest.mark.parametrize(
+    ("label", "reason"),
+    [
+        ("Competitive", "Strongest signal, freshness: 66% of postings went up in the last 14 days"),
+        ("Favourable", "Strongest signal, market size: 211 ads listed on Adzuna"),
+    ],
+)
+def test_the_template_reason_argues_for_its_own_label(label: str, reason: str) -> None:
+    """Favourable is explained by the easiest signal, the others by the hardest."""
+    state = fixture_state()
+    outlook = state["metrics"].outlook.model_copy(update={"label": label})
+    metrics = state["metrics"].model_copy(update={"outlook": outlook})
+    context = BriefContext(
+        role="Data Analyst",
+        location="Bangalore",
+        generated_at=datetime(2026, 12, 1, tzinfo=UTC),
+        metrics=metrics,
+        rules=rules_for(state),
+        run_notes=run_notes(state, [], []),
+    )
+    brief = template_brief(context)
+    assert brief.hiring_outlook.reason.startswith(reason)
+    assert "0.59" not in brief.hiring_outlook.reason
+    assert brief.hiring_outlook.score is not None, "brief.json keeps the score"
+
+
 def test_suggested_title_keeps_the_drafts_title_case(install_models: InstallModels) -> None:
     def title_case(messages: list[BaseMessage]) -> dict[str, Any]:
         return draft_from_prompt(messages) | {"suggested_title": "Data  Analyst"}
@@ -181,7 +208,7 @@ def test_cache_hits_reach_the_run_notes(install_models: InstallModels) -> None:
 def test_prompt_fixes_the_summary_shape_and_names_no_tool() -> None:
     """Naming a tool, even to forbid it, primed gpt-oss-120b to call a made-up one."""
     assert "1. Market size and pace" in SYSTEM_PROMPT
-    assert "Never mention the outlook score" in SYSTEM_PROMPT
+    assert "Never mention a score (the outlook's is internal)" in SYSTEM_PROMPT
     assert "at most ONE per metric group" in SYSTEM_PROMPT
     assert "Reply with a single BriefDraft object" in SYSTEM_PROMPT
     assert "tool" not in SYSTEM_PROMPT.lower()

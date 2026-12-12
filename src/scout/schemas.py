@@ -637,6 +637,10 @@ class MetricConfidence(BaseModel):
     reason: str
 
 
+Direction = Literal["harder", "neutral", "easier"]
+"""A signal's push on the outlook: its difficulty against the label cut-offs."""
+
+
 class OutlookSignal(BaseModel):
     """One input to the hiring-outlook score, with its raw value and its weight."""
 
@@ -646,7 +650,10 @@ class OutlookSignal(BaseModel):
         description="0 easy .. 1 hard, or None when there was no data for this signal."
     )
     weight: float = Field(ge=0, le=1)
-    explanation: str
+    direction: Direction | None = Field(
+        None, description="Which way it pushes the outlook; None when not scored."
+    )
+    explanation: str = Field(description="Chosen by code from the direction, value included.")
 
 
 class OutlookMetrics(BaseModel):

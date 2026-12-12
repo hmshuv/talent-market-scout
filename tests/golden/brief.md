@@ -9,7 +9,7 @@ Demand is broad: 211 ads are listed on Adzuna and 5 were analysed. The middle ha
 
 ## Hiring outlook: Competitive
 
-**Competitive** · score 0.59 of 1 · confidence Medium (3 of 5 signals had enough data)
+**Competitive** · confidence Medium (3 of 5 signals had enough data)
 
 66% of postings went up in the last 14 days.
 

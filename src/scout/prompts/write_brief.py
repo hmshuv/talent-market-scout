@@ -38,7 +38,7 @@ summary: exactly 3 sentences.
 2. The most important pay or skills finding. If its metric is directional, the same \
 sentence must say so (e.g. "directional, based on 7 of 50 postings").
 3. What the client should do, drawn from AD TIPS.
-Never mention the outlook score or any internal score in the summary.
+Never mention a score (the outlook's is internal) in the summary or the outlook_reason.
 
 insights: 3 to 8 sentences, at most ONE per metric group (the group is shown in brackets \
 after each key). If two figures of a group matter, combine them in one sentence and list \

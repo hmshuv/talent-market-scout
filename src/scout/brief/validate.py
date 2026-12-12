@@ -123,13 +123,19 @@ def _caveat_problems(summary: str, facts: FactSheet) -> list[str]:
     ]
 
 
+def _score_problems(where: str, text: str, rules: DraftRules) -> list[str]:
+    """The score is internal (brief.json keeps it); the client reads the label and why."""
+    if SCORE_WORD.search(text) or (rules.score and rules.score in text):
+        return [f"{where} mentions the outlook score; explain with the signals, not a score."]
+    return []
+
+
 def _summary_problems(summary: str, rules: DraftRules) -> list[str]:
     problems = []
     sentences = count_sentences(summary)
     if not 2 <= sentences <= 3:
         problems.append(f"summary has {sentences} sentences; write 3.")
-    if SCORE_WORD.search(summary) or (rules.score and rules.score in summary):
-        problems.append("summary mentions the outlook score; keep internal scores out of it.")
+    problems += _score_problems("summary", summary, rules)
     problems += _caveat_problems(summary, rules.facts)
     return problems + _figure_problems("summary", summary, rules.allowed_numbers)
 
@@ -152,6 +158,7 @@ def _tip_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
 def draft_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
     """Every rule the draft breaks; empty when it can be assembled into the brief."""
     problems = _insight_problems(draft, rules) + _summary_problems(draft.summary, rules)
+    problems += _score_problems("outlook_reason", draft.outlook_reason, rules)
     problems += _figure_problems("outlook_reason", draft.outlook_reason, rules.allowed_numbers)
     problems += _tip_problems(draft, rules)
     problems += required_problems(draft.insights, rules.required)
