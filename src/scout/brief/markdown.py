@@ -1,0 +1,174 @@
+"""The client-facing Markdown brief.
+
+Why: a CSM forwards this as is, so it reads top-down the way a hiring client asks questions
+(what's the market, how hard is it, what should I do, what backs that) and ends with the run
+notes a reviewer needs. Deterministic templating keeps the format stable and golden-testable.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from scout.brief.money import format_money, percent, score_text
+from scout.schemas import HiringOutlook, Insight, MarketBrief, Posting, Recommendations, RunNotes
+
+EVIDENCE_LINKS = 3
+"""Three example postings per insight let a client spot-check it without a wall of links."""
+
+
+def _date(brief: MarketBrief) -> str:
+    when = brief.generated_at
+    return f"{when.day} {when:%b %Y}"
+
+
+def _cell(text: str) -> str:
+    """Table-safe text: a pipe would end the cell, a newline the row."""
+    return " ".join(text.replace("|", "\\|").split())
+
+
+def _link_text(text: str) -> str:
+    return text.replace("[", "(").replace("]", ")")
+
+
+def _header(brief: MarketBrief, request_text: str) -> list[str]:
+    notes = brief.run_notes
+    listed = f"; {notes.market_total} listed on Adzuna" if notes.market_total is not None else ""
+    return [
+        f"# Talent market brief: {brief.role}, {brief.location}",
+        "",
+        f'**Request:** "{request_text}"  ',
+        f"**Date:** {_date(brief)} · **Source:** Adzuna job ads, "
+        f"{notes.postings_analysed} postings analysed{listed}",
+        "",
+        "## Summary",
+        "",
+        brief.summary,
+    ]
+
+
+def _outlook(outlook: HiringOutlook) -> list[str]:
+    label = outlook.label or "Not scored"
+    score = f" · score {score_text(outlook.score)} of 1" if outlook.score is not None else ""
+    return [
+        "",
+        f"## Hiring outlook: {label}",
+        "",
+        f"**{label}**{score} · confidence {outlook.confidence} ({outlook.confidence_reason})",
+        "",
+        outlook.reason,
+        "",
+        f"> {outlook.caveat}",
+    ]
+
+
+def _pay_line(recommendations: Recommendations, notes: RunNotes) -> str:
+    band = recommendations.salary_band
+    if band is None:
+        gap = next((g for g in notes.data_gaps if g.startswith("pay")), "too few stated salaries")
+        return f"Not reported: {gap}. See run notes."
+    low, mid, high = (format_money(v, band.currency) for v in (band.p25, band.median, band.p75))
+    return (
+        f"median {mid}; middle half {low} to {high}; from {band.sample_size} stated "
+        f"salaries ({percent(band.disclosure_rate)} of postings state pay)"
+    )
+
+
+def _recommendations(brief: MarketBrief) -> list[str]:
+    recs = brief.recommendations
+    skills = ", ".join(recs.lead_skills) or "Not reported: too few postings list skills."
+    return [
+        "",
+        "## Recommendations",
+        "",
+        f"- **Title to advertise:** {recs.suggested_title}",
+        f"- **Salary band (annual):** {_pay_line(recs, brief.run_notes)}",
+        f"- **Lead skills:** {skills}",
+    ]
+
+
+def _insight_table(insights: list[Insight]) -> list[str]:
+    rows = [
+        f"| {i} | {insight.dimension.capitalize()} | {_cell(insight.statement)} | "
+        f"{insight.confidence} | {insight.posting_count} |"
+        for i, insight in enumerate(insights, start=1)
+    ]
+    return [
+        "",
+        "## Insights",
+        "",
+        "| # | Dimension | Insight | Confidence | Postings |",
+        "|---|---|---|---|---|",
+        *rows,
+    ]
+
+
+def _posting_link(posting: Posting) -> str:
+    company = f", {posting.company}" if posting.company else ""
+    text = _link_text(f"{posting.title}{company}")
+    if not posting.url:
+        return text
+    # Adzuna's redirect links carry tracking parameters (including the app id); the bare
+    # details URL opens the same ad.
+    return f"[{text}]({posting.url.split('?', 1)[0]})"
+
+
+def _evidence_line(index: int, insight: Insight, postings: Mapping[str, Posting]) -> list[str]:
+    known = [postings[pid] for pid in insight.evidence_ids if pid in postings]
+    links = "; ".join(_posting_link(p) for p in known[:EVIDENCE_LINKS])
+    more = len(insight.evidence_ids) - min(len(known), EVIDENCE_LINKS)
+    sample = f"{links} and {more} more" if more > 0 else links
+    lines = [f"{index}. **{insight.statement}**"]
+    if insight.source == "api_count":
+        lines.append(f"   Total reported by {insight.query}.")
+        sample = f"Analysed sample: {sample}"
+    lines.append(f"   {sample}." if sample else "   No postings.")
+    lines.append(f"   Confidence {insight.confidence}: {insight.confidence_reason}.")
+    return lines
+
+
+def _evidence(brief: MarketBrief, postings: Mapping[str, Posting]) -> list[str]:
+    lines = ["", "## Evidence", ""]
+    for i, insight in enumerate(brief.insights, start=1):
+        lines += _evidence_line(i, insight, postings)
+    return lines
+
+
+def _bullets(title: str, items: list[str]) -> list[str]:
+    return [f"**{title}:**", *(f"- {item}" for item in items), ""] if items else []
+
+
+def _run_notes(notes: RunNotes) -> list[str]:
+    counts = (
+        f"{notes.postings_fetched} fetched, {notes.postings_after_dedupe} after removing "
+        f"duplicates, {notes.postings_relevant_by_title} with a matching title, "
+        f"{notes.postings_analysed} analysed as this role; "
+        f"{notes.broaden_attempts} broadening step(s)."
+    )
+    questions = [f"{qa.question} — {qa.answer}" for qa in notes.questions_asked]
+    return [
+        "",
+        "## Run notes",
+        "",
+        f"**Postings:** {counts}",
+        "",
+        *_bullets("Data gaps (too few postings to report)", notes.data_gaps),
+        *_bullets("Questions asked", questions),
+        *_bullets("Plan edits", notes.plan_edits),
+        *_bullets("Searches run", notes.queries_run),
+        *_bullets("Warnings", notes.warnings),
+        *_bullets("Assumptions", notes.assumptions),
+        *_bullets("Models used", list(dict.fromkeys(notes.models_used))),
+    ]
+
+
+def render_markdown(brief: MarketBrief, postings: Mapping[str, Posting], request_text: str) -> str:
+    """The whole brief as Markdown, run notes last."""
+    lines = [
+        *_header(brief, request_text),
+        *_outlook(brief.hiring_outlook),
+        *_recommendations(brief),
+        *_insight_table(brief.insights),
+        *_evidence(brief, postings),
+        *_run_notes(brief.run_notes),
+    ]
+    return "\n".join(lines).rstrip() + "\n"

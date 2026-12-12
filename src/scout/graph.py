@@ -4,9 +4,9 @@ Why: nodes stay plain functions; all routing (clarify loop, stop, broaden loop) 
 here so control flow can be read in one place. Route functions are pure and read only state,
 so each is unit-tested without running a graph.
 
-Built so far: intake -> clarify loop -> plan -> approve_plan -> fetch -> broaden loop ->
-fan-out (one Send per batch) -> analyse_batch -> merge -> compute_metrics. The run ends after
-compute_metrics until write_brief and render are added.
+Flow: intake -> clarify loop (or stop) -> plan -> approve_plan -> fetch -> broaden loop ->
+fan-out (one Send per batch) -> analyse_batch -> merge -> compute_metrics -> write_brief ->
+render.
 """
 
 from __future__ import annotations
@@ -33,7 +33,9 @@ from scout.nodes.fetch import fetch
 from scout.nodes.intake import intake, is_searchable
 from scout.nodes.merge import merge
 from scout.nodes.plan import plan
+from scout.nodes.render import render
 from scout.nodes.stop import stop
+from scout.nodes.write_brief import write_brief
 from scout.state import ScoutState
 
 AfterIntake = Literal["clarify", "plan", "stop"]
@@ -124,6 +126,8 @@ def build_graph(
     graph.add_node("analyse_batch", analyse_batch, input_schema=BatchTask)
     graph.add_node("merge", merge)
     graph.add_node("compute_metrics", compute_metrics)
+    graph.add_node("write_brief", write_brief)
+    graph.add_node("render", render)
 
     graph.add_edge(START, "intake")
     graph.add_conditional_edges("intake", route_after_intake)
@@ -139,5 +143,7 @@ def build_graph(
     graph.add_edge("broaden", "fetch")
     graph.add_edge("analyse_batch", "merge")
     graph.add_edge("merge", "compute_metrics")
-    graph.add_edge("compute_metrics", END)
+    graph.add_edge("compute_metrics", "write_brief")
+    graph.add_edge("write_brief", "render")
+    graph.add_edge("render", END)
     return graph.compile(checkpointer=checkpointer, store=store)

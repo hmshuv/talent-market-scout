@@ -104,7 +104,13 @@ class ScoutState(TypedDict, total=False):
 
     # --- Output ------------------------------------------------------------
     brief: MarketBrief | None
+    """The assembled brief. Written by write_brief (model draft or templates); read by render."""
+
     brief_markdown: str
+    """The client Markdown. Written by render; shown by the CLI and the UI."""
+
+    output_dir: str
+    """runs/<timestamp>_<slug>/ holding brief.json, brief.md and transcript.json. By render."""
 
     # --- Cross-cutting -----------------------------------------------------
     warnings: Annotated[list[str], operator.add]

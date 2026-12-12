@@ -116,3 +116,39 @@ def extract_all(**fields: Any) -> Callable[[list[BaseMessage]], dict[str, Any]]:
         return {"items": [{"posting_id": pid, "is_relevant": True, **fields} for pid in ids]}
 
     return reply
+
+
+METRIC_LINE = re.compile(r"^- (\S+): (.+?) \[confidence", re.MULTILINE)
+ALLOWED_TITLE = re.compile(r"ALLOWED TITLES\n- (.+)")
+
+
+def draft_from_prompt(messages: list[BaseMessage]) -> dict[str, Any]:
+    """A valid BriefDraft for whatever fact sheet the write_brief prompt contains: the first
+    three facts, each worded as its own display text, so every figure is grounded."""
+    text = next(str(m.content) for m in messages if "METRICS (metric_key" in str(m.content))
+    facts = METRIC_LINE.findall(text)[:3]
+    title = ALLOWED_TITLE.search(text)
+    insights = [
+        {"dimension": "demand", "statement": f"{shown[:1].upper()}{shown[1:]}.", "metric_key": key}
+        for key, shown in facts
+    ]
+    return {
+        "summary": f"{insights[0]['statement']} Details follow.",
+        "insights": insights,
+        "suggested_title": title[1] if title else "",
+        "lead_skills": [],
+        "outlook_reason": insights[0]["statement"],
+    }
+
+
+def analyse_or_write(**fields: Any) -> Callable[[list[BaseMessage]], dict[str, Any]]:
+    """One scripted reply for whichever LLM step reaches it after the search: an extraction
+    batch (every posting, with the given fields) or the brief draft."""
+    extract = extract_all(**fields)
+
+    def reply(messages: list[BaseMessage]) -> dict[str, Any]:
+        if POSTING_ID.search(str(messages[-1].content)):
+            return extract(messages)
+        return draft_from_prompt(messages)
+
+    return reply

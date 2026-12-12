@@ -16,9 +16,14 @@ from langchain_core.messages import AIMessage
 
 from scout.graph import build_graph, memory_checkpointer, route_after_fetch
 from scout.nodes.clarify import NO_ANSWER
-from scout.schemas import HiringRequest, Posting, SearchPlan
+from scout.schemas import HiringRequest, MarketBrief, Posting, SearchPlan
 from scout.tools.adzuna import FIXTURES_DIR, SearchResult
-from tests.fakes import InstallModels, InstallSearch, extract_all, make_postings
+from tests.fakes import (
+    InstallModels,
+    InstallSearch,
+    analyse_or_write,
+    make_postings,
+)
 
 RAW = "data analyst bangalore"
 FAST = "anthropic:fast-model"
@@ -37,8 +42,9 @@ def assessment(clear: bool, questions: list[str] | None = None, **parsed: Any) -
 
 CLEAR = assessment(True, role="Data Analyst", location="Bangalore", country_code="in")
 VARIANTS = ["data analyst", "business intelligence analyst"]
-EXTRACTION = [extract_all(skills=["SQL"])] * 6
-"""Appended to every script: one extraction reply per batch, for whatever reaches analysis."""
+EXTRACTION = [analyse_or_write(skills=["SQL"])] * 7
+"""Appended to every script: a reply per extraction batch and one for the brief draft."""
+QUALITY = "anthropic:quality-model"
 
 
 def search(days: int = 30, location: str = "Bangalore", **extra: Any) -> dict[str, Any]:
@@ -101,7 +107,7 @@ def test_clear_request_plans_pauses_for_approval_then_fetches(
     assert len(result["postings"]) == 50
     assert (result["raw_fetched_count"], result["relevant_count"]) == (50, 50)
     assert result.get("broaden_attempts", 0) == 0
-    assert result["models_used"] == [FAST] * 4, "intake, plan, search, one extraction batch"
+    assert result["models_used"] == [FAST] * 4 + [QUALITY], "4 fast calls, then the brief"
     assert result["warnings"] == []
     assert result["queries_run"] == [
         "Model call 1: search_jobs(title_variants=['data analyst', 'business intelligence "
@@ -344,7 +350,16 @@ def test_api_down_runs_to_the_end_with_warnings(
     assert len(searcher.searches) == 3
     assert result.get("postings", {}) == {}
     assert result["warnings"].count("Adzuna request failed after 3 tries: 503.") == 3
-    assert result["warnings"][-1].startswith("Only 0 relevant postings after 2 of 2")
+    assert result["warnings"][-2].startswith("Only 0 relevant postings after 2 of 2")
+    assert result["warnings"][-1] == (
+        "Brief built from templates because only 1 figure(s) had enough data for a written "
+        "brief; figures are unaffected."
+    )
+    brief = result["brief"]
+    assert (brief.hiring_outlook.label, brief.insights[0].statement) == (
+        None, "0 relevant postings analysed.",
+    )  # fmt: skip
+    assert "Adzuna request failed after 3 tries: 503." in result["brief_markdown"]
 
 
 def test_route_after_fetch_reads_only_state() -> None:
@@ -406,6 +421,8 @@ def test_every_step_streams_progress_events(
         ("merge", "50 relevant postings of 50 fetched"),
         ("compute_metrics", "Computing demand, pay and skills figures"),
         ("compute_metrics", "Outlook"),
+        ("write_brief", "Writing the brief around the computed figures"),
+        ("render", "Saved the brief"),
     ]
 
 
@@ -424,3 +441,17 @@ def test_replay_run_on_the_recorded_fixture_makes_no_http_calls(
     assert result["warnings"][0].startswith(
         "No replay fixture for 'business intelligence analyst' in bangalore"
     )
+    # ...and on to a rendered brief, every figure backed by fixture postings.
+    brief = result["brief"]
+    folder = Path(result["output_dir"])
+    assert sorted(path.name for path in folder.iterdir()) == [
+        "brief.json", "brief.md", "transcript.json",
+    ]  # fmt: skip
+    assert MarketBrief.model_validate_json((folder / "brief.json").read_text()) == brief
+    assert (folder / "brief.md").read_text() == result["brief_markdown"]
+    total = brief.insights[1]
+    assert (total.source, total.market_total, total.posting_count) == ("api_count", 211, 50)
+    assert "211 ads listed on Adzuna; 50 analysed." in result["brief_markdown"]
+    cited = {pid for insight in brief.insights for pid in insight.evidence_ids}
+    assert cited <= set(result["postings"])
+    assert result["models_used"][-1] == QUALITY

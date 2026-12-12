@@ -90,6 +90,8 @@ def _summary(values: Mapping[str, Any]) -> list[str]:
         )
     lines += [f"  Plan edit: {edit}" for edit in values.get("plan_edits", [])]
     lines += [f"  Query: {query}" for query in values.get("queries_run", [])]
+    if folder := values.get("output_dir"):
+        lines.append(f"Brief saved to {folder}/brief.md (and brief.json, transcript.json).")
     return lines
 
 

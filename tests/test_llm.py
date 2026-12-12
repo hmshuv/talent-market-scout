@@ -53,6 +53,30 @@ def test_first_valid_reply_is_returned_with_primary_label(install_models: Instal
     assert (len(primary.prompts), len(fallback.prompts)) == (1, 0)
 
 
+def no_location(result: ClarityAssessment) -> list[str]:
+    """A run-specific rule the schema cannot express."""
+    return [] if result.parsed.location else ["parsed.location is required for this run."]
+
+
+VALID_WITH_LOCATION = {"is_clear": True, "parsed": {"raw_text": "x", "location": "Pune"}}
+
+
+def test_a_broken_check_is_retried_with_its_problems_then_falls_back(
+    install_models: InstallModels,
+) -> None:
+    primary, _ = install_models([VALID, VALID], [VALID_WITH_LOCATION])
+    result, model = structured_call(ClarityAssessment, PROMPT, purpose="quality", check=no_location)
+    assert (result.parsed.location, model) == ("Pune", FALLBACK)
+    retry = str(primary.prompts[1][-1].content)
+    assert "- parsed.location is required for this run." in retry
+
+
+def test_every_model_breaking_the_check_raises(install_models: InstallModels) -> None:
+    install_models([VALID, VALID], [VALID])
+    with pytest.raises(StructuredCallError, match=r"parsed\.location is required"):
+        structured_call(ClarityAssessment, PROMPT, purpose="quality", check=no_location)
+
+
 @pytest.mark.parametrize("bad_reply", INVALID_REPLIES.values(), ids=INVALID_REPLIES.keys())
 def test_invalid_output_is_retried_on_primary_with_the_error(
     install_models: InstallModels, bad_reply: Any

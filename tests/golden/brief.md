@@ -1,0 +1,69 @@
+# Talent market brief: Data Analyst, Bangalore
+
+**Request:** "Data Analyst, Bangalore"  
+**Date:** 1 Dec 2026 · **Source:** Adzuna job ads, 5 postings analysed; 211 listed on Adzuna
+
+## Summary
+
+Demand is broad: 211 ads are listed on Adzuna and 5 were analysed. The middle half of stated pay is ₹11 LPA to ₹15.5 LPA.
+
+## Hiring outlook: Competitive
+
+**Competitive** · score 0.59 of 1 · confidence Medium (3 of 5 signals had enough data)
+
+66% of postings went up in the last 14 days.
+
+> Outlook reflects employer demand and competition; candidate supply isn't observable from job postings.
+
+## Recommendations
+
+- **Title to advertise:** Data Analyst
+- **Salary band (annual):** median ₹14.5 LPA (₹14,50,000); middle half ₹11 LPA (₹11,00,000) to ₹15.5 LPA (₹15,50,000); from 3 stated salaries (60% of postings state pay)
+- **Lead skills:** SQL, Power BI
+
+## Insights
+
+| # | Dimension | Insight | Confidence | Postings |
+|---|---|---|---|---|
+| 1 | Demand | 211 ads listed on Adzuna; 5 analysed. | High | 5 |
+| 2 | Compensation | Pay \| median ₹14.5 LPA (₹14,50,000), from 3 stated salaries. | Low | 3 |
+| 3 | Demand | Lumenics: 1 of 5 postings (20%). | High | 1 |
+
+## Evidence
+
+1. **211 ads listed on Adzuna; 5 analysed.**
+   Total reported by Adzuna search: "data analyst" in Bangalore, India, last 30 days.
+   Analysed sample: [Senior Data Analyst (SQL), Lumenics](https://www.adzuna.in/details/0); [Data Analyst, Orb](https://www.adzuna.in/details/1); [Data Analyst](https://www.adzuna.in/details/2) and 2 more.
+   Confidence High: 5 relevant postings.
+2. **Pay | median ₹14.5 LPA (₹14,50,000), from 3 stated salaries.**
+   [Senior Data Analyst (SQL), Lumenics](https://www.adzuna.in/details/0); [Data Analyst, Orb](https://www.adzuna.in/details/1); [Data Analyst](https://www.adzuna.in/details/2).
+   Confidence Low: 3 salaries, IQR/median 0.31.
+3. **Lumenics: 1 of 5 postings (20%).**
+   [Senior Data Analyst (SQL), Lumenics](https://www.adzuna.in/details/0).
+   Confidence High: 1 relevant postings.
+
+## Run notes
+
+**Postings:** 6 fetched, 5 after removing duplicates, 5 with a matching title, 5 analysed as this role; 0 broadening step(s).
+
+**Data gaps (too few postings to report):**
+- work mode not stated in 96% of postings (48 of 50)
+
+**Questions asked:**
+- Which city? — Bangalore
+
+**Plan edits:**
+- max_days_old: 30 -> 60
+
+**Searches run:**
+- 'data analyst' in bangalore (in) page 1: 5 postings [fixture]
+
+**Warnings:**
+- Batch 1/1: 1 posting(s) not analysed (timeout)
+
+**Assumptions:**
+- Ages are counted from the newest posting.
+
+**Models used:**
+- google:fast
+- google:quality

@@ -12,6 +12,9 @@
 *assessment*.pdf
 *Assessment*.pdf
 
+# Run outputs (copy chosen runs into samples/ to commit them)
+runs/
+
 # Python
 __pycache__/
 *.py[cod]
