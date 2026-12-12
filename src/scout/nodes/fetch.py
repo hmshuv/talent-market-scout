@@ -25,7 +25,12 @@ from pydantic import BaseModel, ValidationError
 from scout.analysis.relevance import relevant_ids
 from scout.config import ConfigError
 from scout.llm import StructuredCallError, tool_turn
-from scout.nodes.broaden import ENOUGH_POSTINGS, MAX_BROADENS, should_broaden
+from scout.nodes.broaden import (
+    COUNTRY_SEARCH_NAMES,
+    ENOUGH_POSTINGS,
+    MAX_BROADENS,
+    should_broaden,
+)
 from scout.nodes.plan import describe_plan
 from scout.progress import report
 from scout.prompts.fetch import build_fetch_messages
@@ -179,6 +184,15 @@ def _thin_sample_warning(relevant: int, state: ScoutState) -> list[str]:
     ]
 
 
+def market_query(plan: SearchPlan) -> str:
+    """The search Adzuna's total belongs to, in words a client can read and re-run."""
+    country = COUNTRY_SEARCH_NAMES[plan.country_code]
+    return (
+        f'Adzuna search: "{plan.title_variants[0]}" in {plan.location}, {country}, '
+        f"last {plan.max_days_old} days"
+    )
+
+
 def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     """Search Adzuna for the approved plan and add the postings not seen before."""
     plan = state["plan"]
@@ -191,7 +205,7 @@ def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     report("fetch", f"{len(everything)} postings so far, {relevant} with a matching title")
     market = collected.totals.get(_norm(plan.title_variants[0]))
     return {
-        **({"market_size": market} if market is not None else {}),
+        **({} if market is None else {"market_size": market, "market_query": market_query(plan)}),
         "postings": new,
         "raw_fetched_count": state.get("raw_fetched_count", 0) + collected.raw_count,
         "relevant_count": relevant,

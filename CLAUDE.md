@@ -115,6 +115,30 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 - Enough postings: >= 30 relevant, deduped postings. Else broaden (max 2 times), then continue + warn.
 - Confidence: High = n >= 30 AND (for pay) IQR/median <= 0.5; Medium = 10..29 or wide spread; Low = < 10.
 - Batch size for analysis: 50 postings per LLM call; fan out with Send when > 50.
+- Skills: shares and confidence are over postings that list any skill ("in 4 of 12 postings that
+  list skills"); the level is capped by the top skill's own count (4 → Low).
+- Coverage: a metric yields an insight only if >= 30% of analysed postings have data for it; else
+  it is a run-notes data gap ("work mode not stated in 96% of postings (48 of 50)").
+- Seniority context: a level held by >= 60% of the postings that state a level is exposed as a metric.
+- API totals: Adzuna's count is an Insight with source="api_count", market_total and the query
+  cited; posting_count/evidence_ids are the analysed sample ("211 ads listed on Adzuna; 50 analysed").
+
+## Hiring outlook (analysis/scoring.py; calibrated on tests/test_outlook_scenarios.py)
+Difficulty score in [0, 1], weighted mean over signals with enough data (weights renormalised):
+| Signal | Weight | Difficulty curve | Scored when |
+|---|---|---|---|
+| market_size | 0.30 | 1 − log10(ads/20)/2, clamped: ≤20 ads → 1, 200 → 0.5, ≥2,000 → 0 | any relevant posting |
+| freshness | 0.35 | share posted in the last 14 days | ≥ 10 dated postings |
+| skill_specialisation | 0.20 | 1 − top-3 skill coverage of skill-listing postings | ≥ 30 postings list skills |
+| pay_spread | 0.10 | 1 − min(IQR/median ÷ 0.5, 1) (tight band = harder) | ≥ 10 salaries |
+| employer_spread | 0.05 | 1 − top-5 employer share | ≥ 10 postings |
+
+Cut-offs: **Favourable < 0.40 ≤ Competitive < 0.60 ≤ Hard to fill.** Outlook confidence: 4–5 signals
+scored = High, 3 = Medium, ≤ 2 = Low. Weights were picked (steps of 0.05) to keep all four reference
+scenarios furthest from a cut-off (margin ≥ 0.09): common/large/fresh 0.31 Favourable; common/tight
+pay/fresh 0.50 Competitive; niche <15 postings 0.70 Hard to fill; niche stale 0.49 Competitive.
+Every brief carries the caveat: "Outlook reflects employer demand and competition; candidate supply
+isn't observable from job postings."
 
 ## Model routing (which purpose each node uses, and why)
 Every LLM call names a `purpose`; `get_llm(purpose, role)` maps it to a model. Fallback for both

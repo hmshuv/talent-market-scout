@@ -13,7 +13,8 @@ from typing import Any
 
 import pytest
 
-from scout.analysis.demand import demand_metrics
+from scout.analysis.coverage import coverage, metric_coverage
+from scout.analysis.demand import demand_metrics, dominant_seniority
 from scout.analysis.salary import pay_metrics, pay_sample, remove_outliers
 from scout.analysis.scoring import (
     WEIGHTS,
@@ -203,7 +204,7 @@ def test_skills_are_merged_counted_once_per_posting_and_ranked() -> None:
         ("Power BI", ["a", "b"]), ("SQL", ["a", "b"]), ("Tableau", ["a", "b"]),
         ("Microsoft Excel", ["c"]), ("PostgreSQL", ["c"]),
     ]  # fmt: skip
-    assert skills.top_skills[0].share == 0.5
+    assert skills.top_skills[0].share == pytest.approx(2 / 3)  # 2 of 3 postings that list skills
     assert skills.merged_spellings["Tableau"] == ["Tableu"]
     assert skills.merged_spellings["Power BI"] == ["PowerBI"]
     assert (skills.analysed_count, skills.with_skills_count) == (4, 3)
@@ -222,12 +223,18 @@ def test_names_with_different_numbers_are_never_merged() -> None:
 
 
 def test_skills_confidence_needs_a_dominant_skill() -> None:
-    many = {f"p{i}": ex(f"p{i}", skills=[f"tool{i}"]) for i in range(40)}
-    confidence = skills_confidence(skill_metrics(many))
+    """SQL in 30 of 120 postings (25%): enough postings, but no skill most of them share."""
+    spread = {f"p{i}": ex(f"p{i}", skills=["SQL" if i < 30 else f"tool{i}"]) for i in range(120)}
+    confidence = skills_confidence(skill_metrics(spread))
     assert confidence.level == "Medium"
     assert confidence.reason.endswith("(no dominant skill)")
     sql = {f"p{i}": ex(f"p{i}", skills=["SQL"]) for i in range(40)}
     assert skills_confidence(skill_metrics(sql)).level == "High"
+
+
+def test_skills_confidence_is_low_when_the_top_skill_rests_on_few_postings() -> None:
+    distinct = {f"p{i}": ex(f"p{i}", skills=[f"tool{i}"]) for i in range(40)}
+    assert skills_confidence(skill_metrics(distinct)).level == "Low"
 
 
 # ---------------------------------------------------------------------------
@@ -241,35 +248,72 @@ def test_weights_sum_to_one_and_cutoffs_are_inclusive_upwards() -> None:
 
 
 def test_outlook_records_every_signal_and_hand_checks_the_score() -> None:
-    """Two postings, same employer, both fresh, both disclose pay, both ask for SQL.
-    Difficulties: volume log10(1000)/3 = 1.0; specialisation 1 - 1 = 0; competition
-    1 - 1 = 0; freshness 1.0; disclosure 1.0 -> 0.30 + 0 + 0 + 0.15 + 0.10 = 0.55."""
-    postings = {pid: posting(pid, salary_min=900_000) for pid in ("a", "b")}
+    """30 fresh postings from one employer, all paying 9 LPA and asking for SQL; 2,000 ads.
+    Difficulties: market size 0 (2,000 ads is common); freshness 1.0; specialisation
+    1 - 1 = 0; pay spread 1 - 0/0.5 = 1.0; employer spread 1 - 1 = 0.
+    Score = 0.30*0 + 0.35*1 + 0.20*0 + 0.10*1 + 0.05*0 = 0.45."""
+    postings = {f"p{i}": posting(f"p{i}", salary_min=900_000) for i in range(30)}
     extractions = {pid: ex(pid, skills=["SQL"]) for pid in postings}
-    demand = demand_metrics(postings, extractions, market_size=1_000)
+    demand = demand_metrics(postings, extractions, market_size=2_000)
     pay, _ = pay_metrics(postings, extractions, "INR")
     outlook = hiring_outlook(demand, pay, skill_metrics(extractions))
     assert {s.name: s.difficulty for s in outlook.signals} == {
-        "demand_volume": 1.0, "skill_specialisation": 0.0, "employer_competition": 0.0,
-        "freshness": 1.0, "pay_disclosure": 1.0,
+        "market_size": 0.0, "freshness": 1.0, "skill_specialisation": 0.0,
+        "pay_spread": 1.0, "employer_spread": 0.0,
     }  # fmt: skip
-    assert outlook.score == pytest.approx(0.55)
+    assert outlook.score == pytest.approx(0.45)
     assert outlook.label == "Competitive"
+    assert outlook.confidence.level == "High"
 
 
-def test_single_posting_and_missing_signals_renormalise() -> None:
+def test_market_size_curve_is_logarithmic_between_niche_and_common() -> None:
+    """20 ads or fewer is niche (1.0), 2,000 or more common (0.0), 200 in the middle."""
+    one = {"a": posting("a")}
+    difficulty = {
+        size: hiring_outlook(
+            demand_metrics(one, {"a": ex("a")}, market_size=size),
+            pay_metrics(one, {"a": ex("a")}, "INR").metrics,
+            skill_metrics({"a": ex("a")}),
+        )
+        .signals[0]
+        .difficulty
+        for size in (5, 20, 200, 2_000, 50_000)
+    }
+    assert difficulty == pytest.approx({5: 1.0, 20: 1.0, 200: 0.5, 2_000: 0.0, 50_000: 0.0})
+
+
+def test_single_posting_scores_only_the_market_size() -> None:
+    """Every other signal needs 10+ data points (30+ for skills), so one posting leaves them
+    out rather than letting a single ad decide freshness or spread."""
     postings = {"only": posting("only", company=None)}
     extractions = {"only": ex("only")}
     demand = demand_metrics(postings, extractions)
     pay, _ = pay_metrics(postings, extractions, "INR")
-    skills = skill_metrics(extractions)
-    outlook = hiring_outlook(demand, pay, skills)
-    unscored = [s.name for s in outlook.signals if s.difficulty is None]
-    assert unscored == ["skill_specialisation"]
-    # volume log10(1)=0; competition 1-0 = 1; freshness 1; disclosure 0, over weight 0.75.
-    assert outlook.score == pytest.approx((0 + 0.20 + 0.15 + 0) / 0.75)
+    outlook = hiring_outlook(demand, pay, skill_metrics(extractions))
+    scored = {s.name: s.difficulty for s in outlook.signals if s.difficulty is not None}
+    assert scored == {"market_size": 1.0}  # 1 relevant posting, no Adzuna total
+    assert outlook.score == pytest.approx(1.0)
+    assert (outlook.confidence.level, outlook.confidence.reason) == (
+        "Low", "1 of 5 signals had enough data",
+    )  # fmt: skip
     assert demand.median_age_days == 0
     assert demand.top_employers == []
+
+
+def test_skills_confidence_uses_postings_that_list_skills() -> None:
+    """12 postings list skills (of 50) and the top skill is in 4 of them: Low, and the
+    share is 4/12, not 4/50."""
+    extractions = {f"p{i}": ex(f"p{i}") for i in range(50)}
+    for i in range(12):
+        extractions[f"p{i}"] = ex(f"p{i}", skills=["SQL" if i < 4 else f"tool{i}"])
+    skills = skill_metrics(extractions)
+    assert (skills.top_skills[0].label, skills.top_skills[0].count) == ("SQL", 4)
+    assert skills.top_skills[0].share == pytest.approx(4 / 12)
+    confidence = skills_confidence(skills)
+    assert (confidence.level, confidence.reason) == (
+        "Low",
+        "12 postings list skills, top skill in 4 of 12",
+    )
 
 
 def test_no_relevant_postings_gives_no_score() -> None:
@@ -277,3 +321,55 @@ def test_no_relevant_postings_gives_no_score() -> None:
     pay, _ = pay_metrics({}, {}, "INR")
     outlook = hiring_outlook(demand, pay, skill_metrics({}))
     assert (outlook.score, outlook.label) == (None, None)
+
+
+# ---------------------------------------------------------------------------
+# Seniority context and coverage
+# ---------------------------------------------------------------------------
+def _levels(**counts: int) -> dict[str, list[str]]:
+    return {level: [f"{level}{i}" for i in range(n)] for level, n in counts.items()}
+
+
+def test_dominant_seniority_is_measured_over_postings_that_state_a_level() -> None:
+    """The fixture's mix: 29 unstated, 16 senior, 3 lead, 2 mid -> senior in 16 of 21 (76%)."""
+    top = dominant_seniority(_levels(any=29, senior=16, lead=3, mid=2))
+    assert top is not None
+    assert (top.label, top.count, round(top.share, 2)) == ("senior", 16, 0.76)
+
+
+@pytest.mark.parametrize(
+    ("counts", "expected"),
+    [
+        ({"senior": 6, "mid": 4}, "senior"),  # exactly 60%: dominant
+        ({"senior": 5, "mid": 4, "lead": 1}, None),  # 50%: a mix, not a skew
+        ({"any": 40}, None),  # nobody states a level
+    ],
+)
+def test_dominant_seniority_threshold(counts: dict[str, int], expected: str | None) -> None:
+    top = dominant_seniority(_levels(**counts))
+    assert (top.label if top else None) == expected
+
+
+def test_coverage_below_30_percent_is_a_data_gap_with_a_run_note() -> None:
+    gap = coverage("work_mode", 2, 50)
+    assert not gap.eligible
+    assert gap.gap_note == "work mode not stated in 96% of postings (48 of 50)"
+    enough = coverage("pay", 15, 50)  # exactly 30%
+    assert (enough.eligible, enough.gap_note) == (True, None)
+    assert coverage("skills", 0, 0).gap_note is None  # nothing analysed: no gap to report
+
+
+def test_metric_coverage_counts_stated_values_only() -> None:
+    """'any' is the extractor's 'not stated', so it does not count as data."""
+    postings = {f"p{i}": posting(f"p{i}", company=None if i == 0 else "Acme") for i in range(10)}
+    extractions = {
+        pid: ex(pid, seniority="senior" if i < 2 else "any", skills=["SQL"] if i < 5 else [])
+        for i, pid in enumerate(postings)
+    }
+    demand = demand_metrics(postings, extractions)
+    pay, _ = pay_metrics(postings, extractions, "INR")
+    result = metric_coverage(demand, pay, skill_metrics(extractions))
+    assert {key: c.with_data for key, c in result.items()} == {
+        "pay": 0, "skills": 5, "seniority": 2, "work_mode": 0, "posting_age": 10, "employer": 9,
+    }  # fmt: skip
+    assert [key for key, c in result.items() if not c.eligible] == ["pay", "seniority", "work_mode"]

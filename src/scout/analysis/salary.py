@@ -136,6 +136,7 @@ def pay_metrics(
         sample_size=len(kept),
         evidence_ids=[s.posting_id for s in kept],
         disclosed_count=len(disclosed),
+        disclosed_ids=[s.posting_id for s in disclosed],
         disclosure_rate=share(len(disclosed), len(relevant)),
         source_split=dict(Counter(s.source for s in kept)),
         predicted_excluded_ids=[pid for pid in relevant if _is_predicted(postings[pid])],

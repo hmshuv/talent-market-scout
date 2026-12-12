@@ -330,10 +330,13 @@ def test_salary_band_rejects_negative_sample_size() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("skills", [[], [f"s{i}" for i in range(9)]])
-def test_recommendations_lead_skills_must_be_1_to_8(skills: list[str]) -> None:
+def test_recommendations_lead_skills_at_most_8() -> None:
     with pytest.raises(ValidationError, match="lead_skills"):
-        Recommendations(suggested_title="Data Analyst", lead_skills=skills)
+        Recommendations(suggested_title="Data Analyst", lead_skills=[f"s{i}" for i in range(9)])
+
+
+def test_recommendations_lead_skills_may_be_empty_when_skills_are_a_data_gap() -> None:
+    assert Recommendations(suggested_title="Data Analyst").lead_skills == []
 
 
 def test_recommendations_salary_band_is_optional() -> None:
@@ -442,10 +445,44 @@ def test_brief_draft_insights_must_be_3_to_8(n: int) -> None:
         make_draft(insights=[insight] * n)
 
 
-@pytest.mark.parametrize("n", [2, 9])
-def test_brief_draft_lead_skills_must_be_3_to_8(n: int) -> None:
+def test_brief_draft_lead_skills_at_most_8() -> None:
     with pytest.raises(ValidationError, match="lead_skills"):
-        make_draft(lead_skills=[f"s{i}" for i in range(n)])
+        make_draft(lead_skills=[f"s{i}" for i in range(9)])
+
+
+def test_api_count_insight_cites_its_query_not_posting_ids() -> None:
+    """'211 ads listed on Adzuna; 50 analysed': the total has no ids, the sample does."""
+    ids = [f"p{i}" for i in range(50)]
+    insight = make_insight(
+        statement="211 ads listed on Adzuna; 50 analysed.",
+        posting_count=50,
+        evidence_ids=ids,
+        source="api_count",
+        market_total=211,
+        query='Adzuna search: "Data Analyst" in Bangalore, India, last 30 days',
+    )
+    assert (insight.market_total, insight.posting_count) == (211, 50)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"source": "api_count", "market_total": 211},  # no query
+        {"source": "api_count", "query": "q"},  # no total
+        {"market_total": 211, "query": "q"},  # a total on a postings insight
+    ],
+)
+def test_market_total_only_on_cited_api_count_insights(fields: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError, match="market_total and query"):
+        make_insight(**fields)
+
+
+def test_every_outlook_carries_the_supply_caveat() -> None:
+    outlook = HiringOutlook(label="Competitive", reason="r", score=0.5)
+    assert outlook.caveat == (
+        "Outlook reflects employer demand and competition; candidate supply isn't observable "
+        "from job postings."
+    )
 
 
 def test_insight_draft_dimension_must_be_known() -> None:

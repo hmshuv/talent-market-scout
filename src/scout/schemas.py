@@ -324,6 +324,9 @@ def verify_extraction(
 # ---------------------------------------------------------------------------
 # 3. The market brief
 # ---------------------------------------------------------------------------
+EvidenceSource = Literal["postings", "api_count"]
+
+
 class Insight(BaseModel):
     """A single finding. Confidence and counts are set by code, not the LLM."""
 
@@ -335,6 +338,23 @@ class Insight(BaseModel):
     )
     posting_count: int = Field(ge=0)
     evidence_ids: list[str] = Field(default_factory=list)
+    source: EvidenceSource = Field(
+        "postings",
+        description="postings: the figure is computed from evidence_ids. api_count: the figure "
+        "is Adzuna's own total (market_total) for `query`; evidence_ids is the analysed sample.",
+    )
+    market_total: int | None = Field(None, ge=0, description="Adzuna's reported count.")
+    query: str | None = Field(None, description="The search the reported count belongs to.")
+
+    @model_validator(mode="after")
+    def api_counts_cite_their_query(self) -> Insight:
+        """A total no posting id can back is allowed only as a cited API count."""
+        is_api = self.source == "api_count"
+        if is_api != (self.market_total is not None) or (is_api and not self.query):
+            raise ValueError(
+                "market_total and query are required for source='api_count' and only for it."
+            )
+        return self
 
     @model_validator(mode="after")
     def count_matches_evidence(self) -> Insight:
@@ -376,13 +396,27 @@ class Recommendations(BaseModel):
     salary_band: SalaryBand | None = Field(
         None, description="None when too few real salaries; run notes explain why."
     )
-    lead_skills: list[str] = Field(min_length=1, max_length=8)
+    lead_skills: list[str] = Field(
+        default_factory=list, max_length=8, description="Empty when postings list too few skills."
+    )
+
+
+OUTLOOK_CAVEAT = (
+    "Outlook reflects employer demand and competition; candidate supply isn't observable "
+    "from job postings."
+)
+"""Fixed text for every brief: the score has no supply-side signal, and the reader must know."""
 
 
 class HiringOutlook(BaseModel):
-    label: OutlookLabel
+    label: OutlookLabel | None = Field(description="None when no signal had enough data.")
     reason: str = Field(description="One line, citing the signal that drove the label.")
-    score: float = Field(ge=0, le=1, description="Code-computed difficulty score (0 easy, 1 hard).")
+    score: float | None = Field(
+        None, ge=0, le=1, description="Code-computed difficulty score (0 easy, 1 hard)."
+    )
+    confidence: Confidence = "Low"
+    confidence_reason: str = ""
+    caveat: str = OUTLOOK_CAVEAT
 
 
 class QA(BaseModel):
@@ -395,7 +429,12 @@ class RunNotes(BaseModel):
     plan_edits: list[str] = Field(default_factory=list)
     postings_fetched: int = 0
     postings_after_dedupe: int = 0
-    postings_analysed: int = 0
+    postings_relevant_by_title: int = 0
+    postings_analysed: int = Field(0, description="Postings the model judged to be this role.")
+    market_total: int | None = Field(None, description="Adzuna's own count for the main title.")
+    data_gaps: list[str] = Field(
+        default_factory=list, description="Metrics left out because too few postings had data."
+    )
     broaden_attempts: int = 0
     queries_run: list[str] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)
@@ -443,12 +482,13 @@ class InsightDraft(BaseModel):
 class BriefDraft(BaseModel):
     """Structured-output target for the write_brief LLM call."""
 
-    summary: str
+    summary: str = Field(description="2-3 sentences for a hiring client.")
     insights: list[InsightDraft] = Field(min_length=3, max_length=8)
-    suggested_title: str
-    lead_skills: list[str] = Field(min_length=3, max_length=8)
+    suggested_title: str = Field(description="A title from the allowed list.")
+    lead_skills: list[str] = Field(
+        default_factory=list, max_length=8, description="From the computed top skills only."
+    )
     outlook_reason: str = Field(description="One line explaining the given outlook label.")
-    assumptions: list[str] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -488,6 +528,12 @@ class DemandMetrics(BaseModel):
     market_size: int | None = Field(
         None, description="Adzuna's own count of matching ads for the main title (not sampled)."
     )
+    market_query: str | None = Field(None, description="The search market_size belongs to.")
+    dominant_seniority: Counted | None = Field(
+        None,
+        description="A level held by >= 60% of postings that state one; share is of those "
+        "postings. Explains a pay median pulled by, e.g., senior roles.",
+    )
 
 
 SalarySource = Literal["adzuna", "stated"]
@@ -503,6 +549,9 @@ class PayMetrics(BaseModel):
     p75: float | None = None
     iqr_to_median: float | None = Field(None, description="Spread: (p75 - p25) / median.")
     disclosed_count: int = Field(0, ge=0, description="Relevant postings with real pay.")
+    disclosed_ids: list[str] = Field(
+        default_factory=list, description="Those postings: the evidence for the disclosure rate."
+    )
     disclosure_rate: float = Field(0, ge=0, le=1, description="disclosed / relevant postings.")
     source_split: dict[SalarySource, int] = Field(default_factory=dict)
     predicted_excluded_ids: list[str] = Field(
@@ -514,9 +563,14 @@ class PayMetrics(BaseModel):
 
 
 class SkillMetrics(BaseModel):
-    analysed_count: int = Field(ge=0, description="Relevant postings (share base).")
-    with_skills_count: int = Field(ge=0, description="Postings naming at least one skill.")
-    top_skills: list[Counted] = Field(default_factory=list, description="Up to 15, by share.")
+    analysed_count: int = Field(ge=0, description="Relevant postings.")
+    with_skills_count: int = Field(
+        ge=0, description="Postings listing at least one skill: the base of every share."
+    )
+    with_skills_ids: list[str] = Field(default_factory=list, description="Those postings.")
+    top_skills: list[Counted] = Field(
+        default_factory=list, description="Up to 15; share = count / with_skills_count."
+    )
     merged_spellings: dict[str, list[str]] = Field(
         default_factory=dict, description="Canonical skill -> other spellings counted with it."
     )
@@ -542,8 +596,22 @@ class OutlookSignal(BaseModel):
 class OutlookMetrics(BaseModel):
     score: float | None = Field(description="Weighted difficulty in [0, 1]; None if no signals.")
     label: OutlookLabel | None
+    confidence: MetricConfidence
     signals: list[OutlookSignal]
     cutoffs: str
+
+
+class Coverage(BaseModel):
+    """How many analysed postings carry data for a metric; below 30% it is a data gap."""
+
+    with_data: int = Field(ge=0)
+    base: int = Field(ge=0)
+    share: float = Field(ge=0, le=1)
+    eligible: bool = Field(description="True if the metric may produce an insight.")
+    gap_note: str | None = Field(None, description="Run-notes line when not eligible.")
+
+
+CoverageKey = Literal["pay", "skills", "seniority", "work_mode", "posting_age", "employer"]
 
 
 class MarketMetrics(BaseModel):
@@ -554,4 +622,9 @@ class MarketMetrics(BaseModel):
     skills: SkillMetrics
     confidence: dict[Dimension, MetricConfidence]
     outlook: OutlookMetrics
+    coverage: dict[CoverageKey, Coverage] = Field(default_factory=dict)
     assumptions: list[str] = Field(default_factory=list)
+
+    @property
+    def data_gaps(self) -> list[str]:
+        return [c.gap_note for c in self.coverage.values() if c.gap_note]

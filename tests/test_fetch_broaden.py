@@ -145,3 +145,26 @@ def test_fetch_uses_the_thread_id_and_adds_only_new_postings(
         "Only 5 relevant postings after 2 of 2 broadening step(s) (target 30); figures from "
         "this sample carry lower confidence."
     ]
+
+
+def test_fetch_records_adzunas_total_with_the_query_it_counts(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    """The API total has no posting ids, so the query is stored as its citation."""
+    install_models([call(location="Bangalore")["args"]])
+    result = SearchResult(postings=make_postings(3, "p"), total_available={"data analyst": 211})
+    fake_search(result)
+    update = fetch({"plan": plan(), "broaden_attempts": 2}, {"configurable": {"thread_id": "t"}})
+    assert update["market_size"] == 211
+    assert update["market_query"] == (
+        'Adzuna search: "data analyst" in Bangalore, India, last 30 days'
+    )
+
+
+def test_fetch_without_a_total_leaves_market_size_unset(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    install_models([call(location="Bangalore")["args"]])
+    fake_search(SearchResult(postings=make_postings(3, "p")))
+    update = fetch({"plan": plan(), "broaden_attempts": 2}, {"configurable": {"thread_id": "t"}})
+    assert {"market_size", "market_query"}.isdisjoint(update)

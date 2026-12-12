@@ -23,6 +23,8 @@ AGE_ASSUMPTION = (
 )
 TOP_EMPLOYERS = 5
 """Five names fit in one sentence of the brief and show whether a few firms dominate."""
+DOMINANT_LEVEL_SHARE = 0.60
+"""A level held by 60%+ of postings that state one shapes the pay median enough to mention."""
 
 
 def share(part: int, whole: int) -> float:
@@ -107,10 +109,23 @@ def _employers(postings: Mapping[str, Posting]) -> _Employers:
     )
 
 
+def dominant_seniority(seniority: Mapping[str, list[str]]) -> Counted | None:
+    """The level most postings that state one ask for, if it holds >= DOMINANT_LEVEL_SHARE.
+
+    'any' means the posting states no level, so it is outside the base: 16 senior of 21
+    postings that state a level is dominant even when 29 more state none.
+    """
+    stated = {level: ids for level, ids in seniority.items() if level != "any"}
+    base = sum(len(ids) for ids in stated.values())
+    top = ranked(stated, base, 1)
+    return top[0] if top and top[0].share >= DOMINANT_LEVEL_SHARE else None
+
+
 def demand_metrics(
     postings: Mapping[str, Posting],
     extractions: Mapping[str, PostingExtraction],
     market_size: int | None = None,
+    market_query: str | None = None,
 ) -> DemandMetrics:
     """Demand over the relevant postings (the keys of extractions)."""
     relevant = {pid: postings[pid] for pid in extractions if pid in postings}
@@ -123,6 +138,8 @@ def demand_metrics(
         seniority_mix=ranked(seniority, base),
         work_mode_mix=ranked(work_mode, base),
         market_size=market_size,
+        market_query=market_query if market_size is not None else None,
+        dominant_seniority=dominant_seniority(seniority),
         **_freshness(relevant),
         **_employers(relevant),
     )

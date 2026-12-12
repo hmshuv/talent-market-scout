@@ -72,6 +72,10 @@ class ScoutState(TypedDict, total=False):
     """Adzuna's own count of ads matching the main (first) title variant on its latest search.
     Written by fetch; a market-wide demand signal for the outlook, cited with its query."""
 
+    market_query: str
+    """The search market_size counts, e.g. '"Data Analyst" in Bangalore, India, last 30 days'.
+    An API total has no posting ids, so the brief cites this query as its evidence instead."""
+
     queries_run: Annotated[list[str], operator.add]
     """Human-readable log of every API query executed."""
 

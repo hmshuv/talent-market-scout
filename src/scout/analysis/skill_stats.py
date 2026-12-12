@@ -2,8 +2,9 @@
 
 Why: 'what should the candidate know' is the second thing a client asks. Spellings are
 merged before counting (alias map first, then whole-name fuzzy clustering for variants the
-map does not know, e.g. 'Tableu'), and each posting counts a skill at most once, so a share
-always means 'this many of the analysed postings name it'.
+map does not know, e.g. 'Tableu'), and each posting counts a skill at most once. Shares are
+over postings that list any skill ('in 4 of 12 postings that list skills'): a snippet that
+names no skill says nothing about which skills the job needs.
 """
 
 from __future__ import annotations
@@ -77,12 +78,13 @@ def skill_metrics(extractions: Mapping[str, PostingExtraction]) -> SkillMetrics:
     for key, rep in cluster_keys({key: len(pids) for key, pids in ids.items()}).items():
         members[rep].append(key)
     order = list(extractions)  # evidence ids in posting order, for stable output
+    listing = [pid for pid in order if extractions[pid].skills]
     ranked: list[Counted] = []
     merged_spellings: dict[str, list[str]] = {}
     for keys in members.values():
         label = _label(keys, spellings)
         posting_ids = set().union(*(ids[key] for key in keys))
-        ranked.append(counted(label, [pid for pid in order if pid in posting_ids], len(order)))
+        ranked.append(counted(label, [pid for pid in order if pid in posting_ids], len(listing)))
         others = sorted({spelling for key in keys for spelling in spellings[key]} - {label})
         if others:
             merged_spellings[label] = others
@@ -90,7 +92,8 @@ def skill_metrics(extractions: Mapping[str, PostingExtraction]) -> SkillMetrics:
     top = ranked[:TOP_SKILLS]
     return SkillMetrics(
         analysed_count=len(order),
-        with_skills_count=sum(1 for extraction in extractions.values() if extraction.skills),
+        with_skills_count=len(listing),
+        with_skills_ids=listing,
         top_skills=top,
         merged_spellings={
             i.label: merged_spellings[i.label] for i in top if i.label in merged_spellings

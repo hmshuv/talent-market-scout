@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from scout.analysis.coverage import metric_coverage
 from scout.analysis.demand import AGE_ASSUMPTION, demand_metrics
 from scout.analysis.salary import ASSUMPTIONS as PAY_ASSUMPTIONS
 from scout.analysis.salary import pay_metrics
@@ -36,7 +37,9 @@ def run_currency(state: ScoutState) -> str:
 def build_metrics(state: ScoutState) -> tuple[MarketMetrics, list[str]]:
     postings = state.get("postings", {})
     extractions = state.get("extractions", {})
-    demand = demand_metrics(postings, extractions, state.get("market_size"))
+    demand = demand_metrics(
+        postings, extractions, state.get("market_size"), state.get("market_query")
+    )
     pay, warnings = pay_metrics(postings, extractions, run_currency(state))
     skills = skill_metrics(extractions)
     metrics = MarketMetrics(
@@ -49,6 +52,7 @@ def build_metrics(state: ScoutState) -> tuple[MarketMetrics, list[str]]:
             "skills": skills_confidence(skills),
         },
         outlook=hiring_outlook(demand, pay, skills),
+        coverage=metric_coverage(demand, pay, skills),
         assumptions=[*PAY_ASSUMPTIONS, AGE_ASSUMPTION, TRUNCATION_ASSUMPTION],
     )
     return metrics, warnings
