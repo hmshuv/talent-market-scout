@@ -45,3 +45,8 @@ web/.next/
 web/out/
 web/*.tsbuildinfo
 web/next-env.d.ts
+
+# Local assistant tooling and design scratch (not part of the product)
+.agents/
+skills-lock.json
+Talent Market Scout — workspace design-project/
