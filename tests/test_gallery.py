@@ -106,3 +106,22 @@ def test_a_baked_sample_outranks_the_synthetic_example(sample: Path) -> None:
     bake(recorded(library()[0]))
     (only,) = catalog().values()
     assert only.path == BAKED / sample.name
+
+
+def test_the_presented_report_survives_json_dumps(
+    sample: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The live event stream json.dumps every metrics update. A channel chart's bars are
+    pydantic models inside a dataclass, which asdict() leaves as objects: a run with a board
+    mix failed with 'Counted is not JSON serializable' until present() converted them."""
+    from api import reports
+
+    from scout.schemas import Counted, MarketMetrics
+    from scout.ui.view import ChannelChart
+
+    bar = Counted(label="LinkedIn", count=2, share=0.5, evidence_ids=["a", "b"])
+    chart = ChannelChart("Competitors advertise mostly on LinkedIn.", (bar,), ("a", "b"))
+    monkeypatch.setattr(reports.view, "channel_chart", lambda metrics: chart)
+    metrics = MarketMetrics.model_validate_json((sample / "metrics.json").read_text())
+    shown = json.loads(json.dumps(reports.present(metrics)))
+    assert shown["channel_chart"]["bars"][0]["label"] == "LinkedIn"

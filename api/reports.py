@@ -7,7 +7,9 @@ cannot disagree with each other or with brief.md.
 
 from collections.abc import Mapping
 from dataclasses import asdict
-from typing import Any
+from typing import Any, cast
+
+from pydantic_core import to_jsonable_python
 
 from scout.analysis.demand import _ages
 from scout.brief.facts import build_facts
@@ -55,7 +57,9 @@ def present(metrics: MarketMetrics, brief: MarketBrief | None = None) -> dict[st
     }
     if brief is not None:
         result |= _recruiter(complete(brief, metrics), metrics)
-    return result
+    # dataclasses.asdict leaves pydantic models (a chart's Counted bars) as objects; the event
+    # stream json.dumps this, so convert every nested value here, once, for every caller.
+    return cast(dict[str, Any], to_jsonable_python(result))
 
 
 def _recruiter(brief: MarketBrief, metrics: MarketMetrics) -> dict[str, Any]:
