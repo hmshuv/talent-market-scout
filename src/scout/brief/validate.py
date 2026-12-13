@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 
-from scout.brief.facts import FactSheet
+from scout.brief.facts import MAX_LEAD_SKILLS, FactSheet
 from scout.brief.grounding import (
     Figure,
     allowed_values,
@@ -25,8 +25,10 @@ from scout.brief.required import Requirement, required_problems
 from scout.schemas import AdTip, BriefDraft, InsightDraft, Posting, count_sentences
 
 SCORE_WORD = re.compile(r"\bscore", re.IGNORECASE)
-CAVEAT_WORDS = re.compile(r"\bdirectional|\blow confidence|\bsmall sample", re.IGNORECASE)
+CAVEAT_WORDS = re.compile(r"\bdirectional|\bsmall sample", re.IGNORECASE)
 """Ways a sentence can flag a figure from too few postings; the insights use 'directional'."""
+CONFIDENCE_LABEL = re.compile(r"\b(?:high|medium|low)[- ]confidence\b", re.IGNORECASE)
+"""A confidence label in the summary reads as jargon; the brief prints it beside each figure."""
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,7 @@ class DraftRules:
     allowed_numbers: set[Figure]
     titles: tuple[str, ...]
     skills: tuple[str, ...]
+    lead_skills: tuple[str, ...] = ()  # the ranked skills an ad may lead with (facts.py)
     tips: Mapping[str, AdTip] = field(default_factory=dict)
     score: str | None = None  # the outlook score as shown; the summary may not quote it
     required: tuple[Requirement, ...] = ()  # facts the insights must state (brief.required)
@@ -143,6 +146,11 @@ def _summary_problems(summary: str, rules: DraftRules) -> list[str]:
     if not 2 <= sentences <= 3:
         problems.append(f"summary has {sentences} sentences; write 3.")
     problems += _score_problems("summary", summary, rules)
+    if CONFIDENCE_LABEL.search(summary):
+        problems.append(
+            "summary names a confidence level; say the limit in plain words instead, e.g. "
+            "'from 7 stated salaries' or 'directional: based on 7 of 50 postings'."
+        )
     problems += _caveat_problems(summary, rules.facts)
     return problems + _figure_problems("summary", summary, rules.allowed_numbers)
 
@@ -160,6 +168,17 @@ def _tip_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
     for tip in draft.ad_tips:
         problems += _figure_problems(f"ad tip {tip.tip_key}", tip.text, rules.allowed_numbers)
     return problems
+
+
+def _lead_skill_problems(chosen: list[str], allowed: tuple[str, ...]) -> list[str]:
+    """Lead skills come from LEAD SKILLS only: common enough, and at most five of them."""
+    unknown = [s for s in chosen if _match(s, allowed) is None]
+    options = ", ".join(allowed) or "none (leave lead_skills empty)"
+    if unknown:
+        return [f"lead_skills {unknown} are not in LEAD SKILLS; choose from: {options}."]
+    if len(chosen) > MAX_LEAD_SKILLS:
+        return [f"lead_skills lists {len(chosen)}; choose at most {MAX_LEAD_SKILLS}."]
+    return []
 
 
 def draft_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
@@ -183,10 +202,7 @@ def draft_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
             )
     problems += _tip_problems(draft, rules)
     problems += required_problems(draft.insights, rules.required)
-    unknown = [s for s in draft.lead_skills if _match(s, rules.skills) is None]
-    if unknown:
-        allowed = ", ".join(rules.skills) or "none (leave lead_skills empty)"
-        problems.append(f"lead_skills {unknown} are not top skills; choose from: {allowed}.")
+    problems += _lead_skill_problems(draft.lead_skills, rules.lead_skills)
     if _match(draft.suggested_title, rules.titles) is None:
         problems.append(f"suggested_title must be one of: {', '.join(rules.titles)}.")
     return problems

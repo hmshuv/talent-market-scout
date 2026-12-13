@@ -24,12 +24,14 @@ import altair as alt
 import streamlit as st
 from langchain_core.runnables import RunnableConfig
 
+from scout.analysis.scoring import describe_label
 from scout.brief.markdown import (
     ADZUNA_ATTRIBUTION,
     recommendation_lines,
     run_notes_lines,
     technical_lines,
 )
+from scout.brief.money import pay_noun
 from scout.config import ConfigError, SourceMode, config_problems, get_settings
 from scout.durable import durable_graph, restore
 from scout.memory import profile
@@ -420,17 +422,20 @@ def stop_card(notice: StopNotice) -> None:
 # ---------------------------------------------------------------------------
 def outlook(record: RunRecord) -> None:
     hiring = record.brief.hiring_outlook
-    label = hiring.label or "Not scored"
-    st.badge(f"Hiring outlook: {label}", color=view.OUTLOOK_COLOURS.get(label, "gray"))
+    label = describe_label(hiring.label, hiring.lean)
+    colour = view.OUTLOOK_COLOURS.get(hiring.label or "", "gray")
+    st.badge(f"Hiring outlook: {label}", color=colour)
     st.write(hiring.reason)
     st.caption(f"Confidence {hiring.confidence}: {hiring.confidence_reason}. {hiring.caveat}")
 
 
 def headline(record: RunRecord, metrics: MarketMetrics) -> None:
-    shown = view.tiles(record.brief, metrics)
+    shown = view.tiles(metrics, record.brief.run_notes)
     for column, tile in zip(st.columns(len(shown)), shown, strict=True):
         with column.container(border=True):
             st.metric(tile.label, tile.value)
+            if tile.confidence:
+                st.badge(f"{tile.confidence} confidence", color="gray")
             st.caption(tile.caption)
 
 
@@ -454,14 +459,17 @@ def charts(metrics: MarketMetrics) -> None:
     left, right = st.columns(2)
     with left:
         bar(view.skill_rows(metrics), "share", "skill", "Share of postings that list skills", "%")
+        employers = view.employer_chart(metrics)
+        if employers.note:
+            st.caption(employers.note)
         bar(view.employer_rows(metrics), "postings", "employer", "Employers with 2+ postings")
     with right:
         bar(view.freshness_rows(metrics), "share", "window", "Posted within", "%")
         bar(
             view.pay_rows(metrics),
-            "annual",
+            "pay",
             "figure",
-            f"Annual pay ({metrics.pay.currency})",
+            f"{pay_noun(metrics.pay.period).capitalize()} ({metrics.pay.currency})",
             ",.0f",
         )
 

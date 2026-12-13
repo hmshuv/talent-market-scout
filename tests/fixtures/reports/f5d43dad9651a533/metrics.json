@@ -1,6 +1,7 @@
 {
   "location_label": "Bangalore",
   "elsewhere_ids": [],
+  "unspecified_location_ids": [],
   "previous": null,
   "demand": {
     "relevant_count": 57,
@@ -468,6 +469,14 @@
     "median": 1100000.0,
     "p75": 1550000.0,
     "iqr_to_median": 0.6681818181818182,
+    "minimum": 600000.0,
+    "maximum": 2100000.0,
+    "minimum_ids": [
+      "8000000035"
+    ],
+    "maximum_ids": [
+      "jsearch-21530c0c8a"
+    ],
     "disclosed_count": 11,
     "disclosed_ids": [
       "8000000015",
@@ -495,7 +504,7 @@
   "skills": {
     "basis": "all",
     "analysed_count": 57,
-    "with_skills_count": 17,
+    "with_skills_count": 18,
     "with_skills_ids": [
       "8000000001",
       "8000000002",
@@ -503,6 +512,7 @@
       "8000000008",
       "jsearch-d06f8faa66",
       "8000000010",
+      "8000000015",
       "8000000033",
       "8000000035",
       "8000000044",
@@ -519,7 +529,7 @@
       {
         "label": "SQL",
         "count": 9,
-        "share": 0.5294117647058824,
+        "share": 0.5,
         "evidence_ids": [
           "8000000002",
           "jsearch-d06f8faa66",
@@ -535,7 +545,7 @@
       {
         "label": "Python",
         "count": 5,
-        "share": 0.29411764705882354,
+        "share": 0.2777777777777778,
         "evidence_ids": [
           "jsearch-d06f8faa66",
           "jsearch-21530c0c8a",
@@ -547,7 +557,7 @@
       {
         "label": "Microsoft Excel",
         "count": 4,
-        "share": 0.23529411764705882,
+        "share": 0.2222222222222222,
         "evidence_ids": [
           "jsearch-38df7c68a3",
           "jsearch-d6473e3684",
@@ -558,7 +568,7 @@
       {
         "label": "Power BI",
         "count": 4,
-        "share": 0.23529411764705882,
+        "share": 0.2222222222222222,
         "evidence_ids": [
           "8000000002",
           "jsearch-d06f8faa66",
@@ -569,7 +579,7 @@
       {
         "label": "A/B testing",
         "count": 2,
-        "share": 0.11764705882352941,
+        "share": 0.1111111111111111,
         "evidence_ids": [
           "jsearch-d06f8faa66",
           "jsearch-39becf6e64"
@@ -578,7 +588,7 @@
       {
         "label": "DAX",
         "count": 2,
-        "share": 0.11764705882352941,
+        "share": 0.1111111111111111,
         "evidence_ids": [
           "8000000002",
           "jsearch-c77ba87f64"
@@ -587,7 +597,7 @@
       {
         "label": "Tableau",
         "count": 2,
-        "share": 0.11764705882352941,
+        "share": 0.1111111111111111,
         "evidence_ids": [
           "jsearch-d06f8faa66",
           "jsearch-3c8870a142"
@@ -596,7 +606,7 @@
       {
         "label": "Amplitude",
         "count": 1,
-        "share": 0.058823529411764705,
+        "share": 0.05555555555555555,
         "evidence_ids": [
           "jsearch-39becf6e64"
         ]
@@ -604,7 +614,7 @@
       {
         "label": "BigQuery",
         "count": 1,
-        "share": 0.058823529411764705,
+        "share": 0.05555555555555555,
         "evidence_ids": [
           "jsearch-21530c0c8a"
         ]
@@ -612,7 +622,7 @@
       {
         "label": "Databricks",
         "count": 1,
-        "share": 0.058823529411764705,
+        "share": 0.05555555555555555,
         "evidence_ids": [
           "8000000010"
         ]
@@ -620,7 +630,7 @@
       {
         "label": "ERP",
         "count": 1,
-        "share": 0.058823529411764705,
+        "share": 0.05555555555555555,
         "evidence_ids": [
           "8000000001"
         ]
@@ -628,7 +638,7 @@
       {
         "label": "Google Analytics 4",
         "count": 1,
-        "share": 0.058823529411764705,
+        "share": 0.05555555555555555,
         "evidence_ids": [
           "jsearch-d6473e3684"
         ]
@@ -636,25 +646,25 @@
       {
         "label": "hypothesis testing",
         "count": 1,
-        "share": 0.058823529411764705,
+        "share": 0.05555555555555555,
         "evidence_ids": [
           "jsearch-21530c0c8a"
         ]
       },
       {
-        "label": "LIMS",
+        "label": "Ind AS 109",
         "count": 1,
-        "share": 0.058823529411764705,
+        "share": 0.05555555555555555,
         "evidence_ids": [
-          "8000000001"
+          "8000000015"
         ]
       },
       {
-        "label": "Looker Studio",
+        "label": "LIMS",
         "count": 1,
-        "share": 0.058823529411764705,
+        "share": 0.05555555555555555,
         "evidence_ids": [
-          "jsearch-d6473e3684"
+          "8000000001"
         ]
       }
     ],
@@ -675,7 +685,7 @@
     },
     "skills": {
       "level": "Low",
-      "reason": "17 postings list skills, top skill in 9 of 17; directional: based on 17 of 57 postings"
+      "reason": "18 postings list skills, top skill in 9 of 18"
     }
   },
   "outlook": {
@@ -708,7 +718,7 @@
         "difficulty": null,
         "weight": 0.2,
         "direction": null,
-        "explanation": "Not scored: 17 postings list skills (needs 30)."
+        "explanation": "Not scored: 18 postings list skills (needs 30)."
       },
       {
         "name": "pay_spread",
@@ -740,12 +750,12 @@
       "gap_note": null
     },
     "skills": {
-      "with_data": 17,
+      "with_data": 18,
       "base": 57,
-      "share": 0.2982456140350877,
+      "share": 0.3157894736842105,
       "eligible": true,
-      "demoted": true,
-      "caveat": "directional: based on 17 of 57 postings",
+      "demoted": false,
+      "caveat": null,
       "gap_note": null
     },
     "seniority": {

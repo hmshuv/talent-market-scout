@@ -123,7 +123,8 @@ def test_both_models_failing_gives_a_template_brief_and_a_warning(
         "(66%) went up in the last 14 days"
     )
     assert second.startswith("Median stated pay is ₹")
-    assert "Low confidence" in second
+    assert "confidence" not in brief.summary.casefold(), "plain words, not a confidence label"
+    assert "from 7 stated salaries" in second
     assert "directional: based on 7 of 50 postings" in second
     assert third.startswith("Next step: show the salary range in the ad: 86%")
     assert "score" not in brief.summary.casefold()
@@ -343,3 +344,22 @@ def test_national_claim_is_replaced_even_if_the_city_already_appears():
     assert "in Bangalore" in summary
     assert "across India" not in summary
     assert summary.endswith("Lead with SQL.")
+
+
+def test_a_one_sentence_lead_without_the_location_is_rewritten_not_prefixed():
+    from scout.brief.assemble import scope_summary
+
+    text = "For Data Analyst Intern in India, 18 postings were analysed."
+    location = "India (country-wide, remote)"
+    summary = scope_summary(text, "Data Analyst Intern", location, fixture_state()["metrics"])
+    assert summary.count(location) == 1
+    assert not summary.startswith(f"{location} —")
+
+
+def test_the_brief_title_keeps_the_requested_level(install_models: InstallModels) -> None:
+    install_models([ConnectionError("down")], [ConnectionError("down")])
+    state = fixture_state()
+    state["request"] = state["request"].model_copy(update={"seniority": "intern"})
+    brief = write_brief(state)["brief"]
+    assert brief.role == "Data Analyst Intern"
+    assert "Data Analyst Intern" in brief.summary

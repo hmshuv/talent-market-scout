@@ -21,6 +21,7 @@ from scout.knowledge import entries
 from scout.schemas import (
     BriefDraft,
     Confidence,
+    CoverageKey,
     HiringOutlook,
     Insight,
     MarketBrief,
@@ -46,7 +47,6 @@ TEMPLATE_GROUPS = (
 then PPO mentions (intern searches only).
 Work mode is left to its ad tip. A group with required facts is worded by their sentences
 (brief.required), so the template meets the same coverage rule as a written draft."""
-TEMPLATE_LEAD_SKILLS = 5
 CONFIDENCE_ORDER: tuple[Confidence, ...] = ("Low", "Medium", "High")
 
 
@@ -95,6 +95,7 @@ def salary_band(metrics: MarketMetrics) -> SalaryBand | None:
     confidence = metrics.confidence["compensation"]
     return SalaryBand(
         currency=pay.currency,
+        period=pay.period,
         p25=pay.p25,
         median=pay.median,
         p75=pay.p75,
@@ -143,6 +144,7 @@ def hiring_outlook(metrics: MarketMetrics, reason: str) -> HiringOutlook:
     outlook = metrics.outlook
     return HiringOutlook(
         label=outlook.label,
+        lean=outlook.lean,
         reason=reason,
         score=outlook.score,
         confidence=outlook.confidence.level,
@@ -201,7 +203,7 @@ def assemble(draft: BriefDraft, context: BriefContext) -> MarketBrief:
         for i in draft.insights
         if not any(key.startswith("trend.") for key in i.metric_keys)
     ]
-    skills = [canonical(skill, rules.skills) for skill in draft.lead_skills]
+    skills = [canonical(skill, rules.lead_skills) for skill in draft.lead_skills]
     title = " ".join(draft.suggested_title.split())  # checked against the allowed titles
     recommendations = _recommendations(context, title, skills)
     reworded = {tip.tip_key: tip.text.strip() for tip in draft.ad_tips}
@@ -233,15 +235,18 @@ def _template_insights(rules: DraftRules) -> list[Insight]:
 
 
 def scope_summary(summary: str, role: str, location: str, metrics: MarketMetrics) -> str:
-    """Never let a wider attempted query become the population in the lead sentence."""
+    """Never let a wider attempted query become the population in the lead sentence.
+
+    A lead that misses the location is replaced by code's own size-and-pace sentence, which
+    names it; prefixing 'Bangalore — ' instead read as a duplicate once the model's sentence
+    named the place in other words ('For Data Analyst in Bangalore, ...').
+    """
     if location not in summary or (
         re.search(r"(?i)\b(all of|across|throughout) (india|uk|us)\b|country-wide", summary)
         and "country-wide" not in location
     ):
-        parts = re.split(r"(?<=[.!?])\s+", summary, maxsplit=1)
-        if len(parts) == 2:
-            return f"{size_and_pace(role, location, metrics)} {parts[1]}"
-        return f"{location} — {summary}"
+        rest = re.split(r"(?<=[.!?])\s+", summary.strip(), maxsplit=1)[1:]
+        return " ".join([size_and_pace(role, location, metrics), *rest])
     return summary
 
 
@@ -261,17 +266,25 @@ def size_and_pace(role: str, location: str, metrics: MarketMetrics) -> str:
     )
 
 
+def _caveat(metrics: MarketMetrics, metric: CoverageKey) -> str:
+    """The plain-words caveat of a thin metric ('; directional: based on 7 of 50 postings')."""
+    coverage = metrics.coverage.get(metric)
+    return f"; {coverage.caveat}" if coverage is not None and coverage.caveat else ""
+
+
 def _key_finding(context: BriefContext) -> str:
+    """The pay or skills finding in plain words: its base and any caveat, never a confidence
+    label (the brief prints confidence beside each figure, not inside the summary)."""
     metrics = context.metrics
-    band, pay = salary_band(metrics), metrics.pay
-    if band is not None and pay.median is not None:
-        median = format_money(pay.median, pay.currency)
-        caveat = f"{band.confidence} confidence: {band.confidence_reason}"
-        return f"Median stated pay is {median} ({caveat})."
+    band = salary_band(metrics)
+    if band is not None:
+        median = format_money(band.median, band.currency, band.period)
+        base = f"from {band.sample_size} stated salaries{_caveat(metrics, 'pay')}"
+        return f"Median stated pay is {median}, {base}."
     skills = [f for key, f in context.rules.facts.items() if key.startswith("skills.top[")]
     if skills:
-        top = skills[0]
-        return f"The most requested skill is {top.text} ({top.confidence.level} confidence)."
+        top = skills[0].text.replace(": in ", " is asked for in ", 1)
+        return f"{top}{_caveat(metrics, 'skills')}."
     return f"Only {_sentence(context.rules.facts['salary.disclosure'].text)}"
 
 
@@ -294,7 +307,7 @@ def _template_outlook_reason(metrics: MarketMetrics) -> str:
     scored = [s for s in metrics.outlook.signals if s.difficulty is not None]
     if not scored:
         return "No outlook signal had enough data to score."
-    easy = metrics.outlook.label == "Favourable"
+    easy = metrics.outlook.label == "Favourable" or metrics.outlook.lean == "favourable"
 
     def support(signal: OutlookSignal) -> float:
         difficulty = signal.difficulty or 0.0
@@ -307,7 +320,7 @@ def _template_outlook_reason(metrics: MarketMetrics) -> str:
 
 def template_brief(context: BriefContext) -> MarketBrief:
     """A plain brief from the facts alone, for when no model produced a usable draft."""
-    skills = list(context.rules.skills[:TEMPLATE_LEAD_SKILLS])
+    skills = list(context.rules.lead_skills)
     return _brief(
         context,
         _template_summary(context),

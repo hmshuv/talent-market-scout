@@ -115,7 +115,7 @@ def _pay(facts: FactSheet, metrics: MarketMetrics) -> list[Requirement]:
     pay = metrics.pay
     found: list[Requirement] = []
     if "salary.median" in facts and pay.median is not None:
-        median = short_money(pay.median, pay.currency)
+        median = short_money(pay.median, pay.currency, pay.period)
         statement = f"Median stated pay is {median}, from {pay.sample_size} salaries."
         found.append(
             Requirement(
@@ -128,7 +128,7 @@ def _pay(facts: FactSheet, metrics: MarketMetrics) -> list[Requirement]:
             )
         )
     if "salary.range" in facts and pay.p25 is not None and pay.p75 is not None:
-        low, high = short_money(pay.p25, pay.currency), short_money(pay.p75, pay.currency)
+        low, high = (short_money(v, pay.currency, pay.period) for v in (pay.p25, pay.p75))
         found.append(
             Requirement(
                 what="the middle 50% of pay",

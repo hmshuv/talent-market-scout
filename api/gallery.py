@@ -8,8 +8,11 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, cast
 
-from scout.sources.library import RecordedSearch, library
+from scout.schemas import MarketBrief, MarketMetrics
+from scout.sources.library import RecordedSearch, library, recorded_on
 from scout.state import ScoutState
+
+from .reports import present, project
 
 
 def identifier(item: RecordedSearch) -> str:
@@ -25,15 +28,56 @@ def folder(item: RecordedSearch) -> Path:
     return Path("tests/fixtures/reports") / key
 
 
+def _saved(path: Path) -> tuple[MarketMetrics, MarketBrief]:
+    """The sample's metrics and brief, validated: a malformed file is refused, not served."""
+    metrics = MarketMetrics.model_validate_json((path / "metrics.json").read_text())
+    return metrics, MarketBrief.model_validate_json((path / "brief.json").read_text())
+
+
 def load(item: RecordedSearch) -> dict[str, Any]:
+    """The saved run's posting-level view (age bins, evidence links) plus every figure
+    re-presented by the current code from its validated metrics and brief."""
     path = folder(item)
     meta: dict[str, Any] = json.loads((path / "metadata.json").read_text())
     if meta.pop("recording") != asdict(item):
         raise ValueError("Recording changed")
-    for name in ("brief", "metrics", "trace"):
-        meta[name] = json.loads((path / f"{name}.json").read_text())
-    meta["markdown"] = (path / "brief.md").read_text()
-    return meta
+    stored = {key: meta[key] for key in ("weeks", "synthetic", "evidence")}
+    return {
+        **stored,
+        **present(*_saved(path)),
+        "trace": json.loads((path / "trace.json").read_text()),
+        "markdown": (path / "brief.md").read_text(),
+    }
+
+
+def entry(item: RecordedSearch) -> dict[str, Any]:
+    """A gallery row: '30 postings · recorded 12 Dec'. Unreadable samples are still listed
+    (opening one explains the problem) but without figures."""
+    try:
+        postings: int | None = _postings(folder(item) / "metrics.json")
+    except (OSError, ValueError):
+        postings = None
+    return {
+        "id": identifier(item),
+        "title": item.request_text,
+        "pages": item.pages,
+        "postings": postings,
+        "recorded_at": recorded_on(item.request_text),
+    }
+
+
+def _postings(path: Path) -> int:
+    return MarketMetrics.model_validate_json(path.read_text()).demand.relevant_count
+
+
+def _servable(dest: Path) -> bool:
+    """Keep a built sample only while the current schemas accept it and every posting was
+    analysed; anything else is rebuilt rather than served stale."""
+    try:
+        _, brief = _saved(dest)
+    except (OSError, ValueError):
+        return False
+    return not any("could not be analysed" in w for w in brief.run_notes.warnings)
 
 
 def build(item: RecordedSearch, root: Path) -> None:
@@ -41,15 +85,9 @@ def build(item: RecordedSearch, root: Path) -> None:
     from scout.graph import build_graph, memory_checkpointer
     from scout.ui.runner import answer, new_run_config, start, step
 
-    from .reports import project
-
     dest = root / identifier(item)
-    if (dest / "metadata.json").exists():
-        previous = load(item)
-        if not any(
-            "could not be analysed" in w for w in previous["brief"]["run_notes"]["warnings"]
-        ):
-            return
+    if _servable(dest):
+        return
     from scout.sources.library import replay_only
 
     if not replay_only():
@@ -71,9 +109,9 @@ def build(item: RecordedSearch, root: Path) -> None:
         raise ValueError("No usable extractions")
     if set(state["postings"]) - set(state["extractions"]) - set(state.get("irrelevant_ids", [])):
         raise ValueError("Incomplete extraction. Retry with the cache before publishing.")
-    data = project(cast(ScoutState, state))
-    for field in ("brief", "markdown", "metrics"):
-        data.pop(field)
+    # Only the posting-level view is stored; load() re-presents every figure from metrics.
+    projected = project(cast(ScoutState, state))
+    data = {key: projected[key] for key in ("weeks", "synthetic", "evidence")}
     data["recording"] = asdict(item)
     dest.mkdir(parents=True, exist_ok=True)
     for file in ("brief.json", "metrics.json", "brief.md", "trace.json"):
@@ -92,11 +130,11 @@ if __name__ == "__main__":
         ALLOW_LIVE_MODE="false",
     )
     failures = []
-    for entry in library():
+    for recorded in library():
         try:
-            build(entry, Path("fixtures/live/reports"))
+            build(recorded, Path("fixtures/live/reports"))
         except Exception as exc:
-            print(entry.request_text, type(exc).__name__, flush=True)
-            failures.append(entry.request_text)
+            print(recorded.request_text, type(exc).__name__, flush=True)
+            failures.append(recorded.request_text)
     if failures:
         raise SystemExit(1)

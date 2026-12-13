@@ -17,6 +17,7 @@ from scout.analysis.salary import ASSUMPTIONS as PAY_ASSUMPTIONS
 from scout.analysis.salary import pay_metrics
 from scout.analysis.scoring import (
     demand_confidence,
+    describe_label,
     hiring_outlook,
     pay_confidence,
     skills_confidence,
@@ -164,6 +165,6 @@ def compute_metrics(state: ScoutState) -> dict[str, Any]:
                 report("compute_metrics", "no earlier run to compare")
         except (ValueError, sqlite3.Error, OSError) as exc:
             tech.append(f"Earlier snapshot unavailable: {exc}")
-    label = metrics.outlook.label or "not scored"
+    label = describe_label(metrics.outlook.label, metrics.outlook.lean)
     report("compute_metrics", f"Outlook: {label}; {metrics.pay.sample_size} salaries used")
     return {"metrics": metrics, "warnings": warnings, **({"tech_notes": tech} if tech else {})}

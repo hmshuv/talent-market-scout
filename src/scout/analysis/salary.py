@@ -122,14 +122,39 @@ class _Quartiles(TypedDict):
     median: float | None
     p75: float | None
     iqr_to_median: float | None
+    minimum: float | None
+    maximum: float | None
+    minimum_ids: list[str]
+    maximum_ids: list[str]
 
 
 def _quartiles(samples: Sequence[PaySample]) -> _Quartiles:
+    """Quartiles and the range of the kept salaries, each end with the postings that state it,
+    so the pay strip's min and max labels are as traceable as its median."""
     if not samples:
-        return _Quartiles(p25=None, median=None, p75=None, iqr_to_median=None)
-    p25, median, p75 = (float(v) for v in np.percentile([s.annual for s in samples], [25, 50, 75]))
-    spread = (p75 - p25) / median if median else None
-    return _Quartiles(p25=p25, median=median, p75=p75, iqr_to_median=spread)
+        return _Quartiles(
+            p25=None,
+            median=None,
+            p75=None,
+            iqr_to_median=None,
+            minimum=None,
+            maximum=None,
+            minimum_ids=[],
+            maximum_ids=[],
+        )
+    values = [s.annual for s in samples]
+    p25, median, p75 = (float(v) for v in np.percentile(values, [25, 50, 75]))
+    low, high = min(values), max(values)
+    return _Quartiles(
+        p25=p25,
+        median=median,
+        p75=p75,
+        iqr_to_median=(p75 - p25) / median if median else None,
+        minimum=low,
+        maximum=high,
+        minimum_ids=[s.posting_id for s in samples if s.annual == low],
+        maximum_ids=[s.posting_id for s in samples if s.annual == high],
+    )
 
 
 def pay_metrics(
@@ -155,6 +180,7 @@ def pay_metrics(
         kept, outliers, method = remove_outliers(same_currency, currency, intern)
     metrics = PayMetrics(
         currency=currency,
+        period="monthly" if intern else "annual",
         sample_size=len(kept),
         evidence_ids=[s.posting_id for s in kept],
         disclosed_count=len(disclosed),

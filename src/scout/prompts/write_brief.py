@@ -36,7 +36,8 @@ figure you write is checked against these and the draft is rejected if one does 
 summary: exactly 3 sentences.
 1. Market size and pace: how many ads are listed or analysed, and how fresh they are.
 2. The most important pay or skills finding. If its metric is directional, the same \
-sentence must say so (e.g. "directional, based on 7 of 50 postings").
+sentence must say so (e.g. "directional, based on 7 of 50 postings"). Never write a \
+confidence label ("Low confidence") in the summary: state the limit in plain words.
 3. What the client should do, drawn from AD TIPS.
 Code appends the dated trend.* facts verbatim. Leave them out of the draft insights.
 Never infer difficulty from sample size. Only an API total measures market size.
@@ -65,8 +66,8 @@ say the pay figures lean towards senior roles.
 ad_tips: every entry of AD TIPS exactly once, by its tip_key. You may reword a tip for a \
 client (keep its figures); you may not add, merge or drop tips.
 suggested_title: exactly one of ALLOWED TITLES, in Title Case.
-lead_skills: up to 8 skill names copied from the skills.top metrics, most asked first. \
-Empty if METRICS has no skills.top entries.
+lead_skills: up to 5 skill names copied from LEAD SKILLS, most asked first. Empty if LEAD \
+SKILLS is (none). Never add a skill from elsewhere, even a top skill.
 outlook_reason: one sentence explaining the given label from its strongest scored signals, \
 with their figures. Each signal says whether it makes hiring harder or easier; keep that \
 direction. Do not change or question the label.
@@ -127,6 +128,7 @@ def build_write_brief_messages(
         _lines("OUTLOOK", outlook),
         _lines("DATA GAPS (not enough postings to report)", [f"- {gap}" for gap in data_gaps]),
         _lines("WARNINGS (for context only)", [f"- {warning}" for warning in warnings]),
+        _lines("LEAD SKILLS (in >= 15% of skill-listing postings)", list(rules.lead_skills)),
         _lines("ALLOWED TITLES", [f"- {title}" for title in rules.titles]),
     ]
     return [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content="\n\n".join(sections))]

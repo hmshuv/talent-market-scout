@@ -18,6 +18,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
+from scout.analysis.scoring import describe_label
 from scout.config import ConfigError, config_problems
 from scout.durable import durable_graph, restore
 from scout.memory import open_store, profile
@@ -114,7 +115,8 @@ def _summary(values: Mapping[str, Any]) -> list[str]:
     ]
     if (metrics := values.get("metrics")) is not None:
         score = metrics.outlook.score
-        outlook = f"{metrics.outlook.label} ({score:.2f})" if score is not None else "not scored"
+        shown = describe_label(metrics.outlook.label, metrics.outlook.lean)
+        outlook = f"{shown} ({score:.2f})" if score is not None else "not scored"
         lines.append(
             f"Analysed: {metrics.demand.relevant_count} relevant postings, "
             f"{metrics.pay.sample_size} usable salaries. Outlook: {outlook}."

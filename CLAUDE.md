@@ -235,6 +235,9 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
   of an ad's skills (Bangalore: 9 of 10 JSearch postings listed skills vs 10 of 49 Adzuna
   snippets), so mixing them dilutes every share; under 20, one posting moves a share 5+ points.
 - Skills the brief may name: top 8, each in >= 2 postings (one mention is noise, not a signal).
+- Lead skills (the ad's 'lead with'): at most 5, each in >= 15% of skill-listing postings
+  (facts.lead_skill_options; validator and template enforce it). Skills chart: top 10 asked for
+  by 2+ postings, the rest folded under "+N more" (ui/view.skill_chart).
 - Metric groups: each fact belongs to one question (volume, freshness, employers, seniority,
   work_mode, pay_disclosure, pay_level, skills). At most one insight per group, and one insight
   may not mix groups; two figures on one question go in one combined insight.
@@ -257,6 +260,8 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
   middle 50% = pay_level), and come before optional groups.
 - Top employers: named only if they hold >= 2 postings (top 5 of those); with none, the gap note
   says "no employer posted more than one of the N postings".
+  The UI then shows "N employers, none with more than one posting (fragmented hiring)"
+  instead of a list of 1s (ui/view.employer_chart).
 - Seniority context: a level held by >= 60% of the postings that state a level (and >= 5 state
   one) is exposed as a metric, fires the level tip ("Make the level explicit in the title (e.g.
   'Senior Data Analyst' or 'Data Analyst II'); 71% of postings that state a level are senior (15
@@ -278,7 +283,9 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 - Intern, internship, fresher, trainee, "0-1 years" -> seniority intern (by code, from the
   user's words and from posting titles). Intern searches: variants end in "intern", the
   relevance prefilter counts any intern-level title, and pay uses a stipend floor (INR
-  12,000/yr) instead of the INR 1 lakh full-time floor.
+  12,000/yr) instead of the INR 1 lakh full-time floor. Stipends are stored annual and
+  shown monthly (`PayMetrics.period`: "₹15,000/month"), and the brief title keeps the level
+  ("Data Analyst Intern").
 - PPO / pre-placement offer is a preference, never a search word. Intern runs compute
   `conversion`: postings mentioning a PPO or full-time conversion (whole-word, over full text
   when >= 20 postings have it), a required fact with evidence ids.
@@ -298,7 +305,9 @@ Difficulty score in [0, 1], weighted mean over signals with enough data (weights
 | employer_spread | 0.05 | 1 − top-5 employer share | ≥ 10 postings |
 
 Cut-offs: **Favourable < 0.40 ≤ Competitive < 0.60 ≤ Hard to fill.** Outlook confidence: 4–5 signals
-scored = High, 3 = Medium, ≤ 2 = Low. Weights were picked (steps of 0.05) to keep all four reference
+scored = High, 3 = Medium, ≤ 2 = Low. Favourable and Hard to fill need at least Medium confidence;
+at Low the label is Competitive with a lean ("Competitive, leaning hard to fill": score >= 0.50
+leans hard), so two signals never carry an extreme label. Weights were picked (steps of 0.05) to keep all four reference
 scenarios furthest from a cut-off (margin ≥ 0.09): common/large/fresh 0.31 Favourable; common/tight
 pay/fresh 0.50 Competitive; niche <15 postings 0.70 Hard to fill; niche stale 0.49 Competitive.
 Every brief carries the caveat: "Outlook reflects employer demand and competition; candidate supply

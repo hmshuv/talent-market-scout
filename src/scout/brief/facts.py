@@ -14,10 +14,11 @@ from pydantic import BaseModel, Field
 
 from scout.analysis.coverage import MIN_POSTINGS_WITH_DATA, cap, repeat_employers
 from scout.analysis.scoring import (
+    describe_label,
     level_for,
     skills_confidence,
 )
-from scout.brief.money import format_money, percent
+from scout.brief.money import format_money, pay_noun, percent
 from scout.schemas import (
     ConversionMetrics,
     Counted,
@@ -34,9 +35,13 @@ from scout.schemas import (
 TOP_EMPLOYER_FACTS = 5
 """The same five the top-5 share is computed over, so the named list and the share agree."""
 TOP_SKILL_FACTS = 8
-"""Matches the 8 lead skills a brief may recommend."""
+"""The skills an insight may name: enough to describe the market without listing noise."""
 MIN_SKILL_MENTIONS = 2
 """A skill named in a single posting is an anecdote, not something the market asks for."""
+MAX_LEAD_SKILLS = 5
+"""An ad that leads with more than five skills reads as a wish list and deters applicants."""
+MIN_LEAD_SKILL_SHARE = 0.15
+"""A skill fewer than 15% of skill-listing postings ask for is a niche extra, not a lead."""
 
 
 class Fact(BaseModel):
@@ -242,9 +247,10 @@ def _pay_level(sheet: _Sheet, pay: PayMetrics, confidence: MetricConfidence) -> 
     """Tagged with pay coverage so a thin band is marked directional (cap is idempotent)."""
     if pay.median is None or pay.p25 is None or pay.p75 is None:
         return
-    p25, median, p75 = (format_money(v, pay.currency) for v in (pay.p25, pay.median, pay.p75))
+    shown = (format_money(v, pay.currency, pay.period) for v in (pay.p25, pay.median, pay.p75))
+    p25, median, p75 = shown
     figures = {
-        "salary.median": f"median annual pay {median}",
+        "salary.median": f"median {pay_noun(pay.period)} {median}",
         "salary.p25": f"lower quartile {p25}",
         "salary.p75": f"upper quartile {p75}",
         "salary.range": f"middle 50% of salaries {p25} to {p75}",
@@ -265,6 +271,13 @@ def ranked_skills(skills: SkillMetrics) -> list[Counted]:
     """The skills a brief may name: the top ones, each asked for by 2+ postings."""
     top = skills.top_skills[:TOP_SKILL_FACTS]
     return [item for item in top if item.count >= MIN_SKILL_MENTIONS]
+
+
+def lead_skill_options(skills: SkillMetrics) -> list[Counted]:
+    """The skills an ad may lead with: ranked skills in >= 15% of skill-listing postings,
+    at most five, most asked first."""
+    common = [i for i in ranked_skills(skills) if i.share >= MIN_LEAD_SKILL_SHARE]
+    return common[:MAX_LEAD_SKILLS]
 
 
 def _basis_noun(skills: SkillMetrics) -> str:
@@ -404,7 +417,7 @@ def outlook_lines(metrics: MarketMetrics) -> list[str]:
     if outlook.score is None or outlook.label is None:
         return ["Outlook: not scored (no signal had enough data)."]
     lines = [
-        f"Label (decided by code): {outlook.label}.",
+        f"Label (decided by code): {describe_label(outlook.label, outlook.lean)}.",
         f"Confidence: {outlook.confidence.level} ({outlook.confidence.reason}).",
     ]
     for signal in outlook.signals:

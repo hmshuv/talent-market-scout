@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from scout.analysis.scoring import describe_label
 from scout.brief.money import format_money, percent
 from scout.schemas import (
     HiringOutlook,
@@ -81,7 +82,7 @@ def _header(brief: MarketBrief, request_text: str) -> list[str]:
 
 
 def _outlook(outlook: HiringOutlook) -> list[str]:
-    label = outlook.label or "Not scored"
+    label = describe_label(outlook.label, outlook.lean)
     return [
         "",
         f"## Hiring outlook: {label}",
@@ -104,7 +105,8 @@ def _pay_line(recommendations: Recommendations, notes: RunNotes) -> str:
     if band is None:
         gap = next((g for g in notes.data_gaps if g.startswith("pay")), "too few stated salaries")
         return f"Not reported: {gap}. See run notes."
-    low, mid, high = (format_money(v, band.currency) for v in (band.p25, band.median, band.p75))
+    values = (band.p25, band.median, band.p75)
+    low, mid, high = (format_money(v, band.currency, band.period) for v in values)
     display = f"{band.currency} " if notes.display_currency == band.currency else ""
     return (
         f"{display}median {mid}; middle half {low} to {high}; from {band.sample_size} stated "

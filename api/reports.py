@@ -1,5 +1,11 @@
-"""Project the original graph output into the browser report and evidence views."""
+"""Project graph output into the browser's report: every figure computed here, in Python.
 
+Why: the browser only lays figures out. Tiles, the pay strip, the skills chart and the dated
+changes come from scout.ui.view, the same functions Streamlit draws, so the two interfaces
+cannot disagree with each other or with brief.md.
+"""
+
+from dataclasses import asdict
 from typing import Any
 
 from scout.analysis.demand import _ages
@@ -7,7 +13,60 @@ from scout.brief.facts import build_facts
 from scout.brief.markdown import public_url
 from scout.brief.money import percent, short_money
 from scout.knowledge import entries
+from scout.schemas import MarketBrief, MarketMetrics
 from scout.state import ScoutState
+from scout.ui import view
+
+
+def present(metrics: MarketMetrics, brief: MarketBrief | None = None) -> dict[str, Any]:
+    """The figures that depend only on the metrics and the brief, so a saved sample is
+    re-presented by the current code instead of serving a stale projection."""
+    pay, chart, employers = metrics.pay, view.skill_chart(metrics), view.employer_chart(metrics)
+    result: dict[str, Any] = {
+        "salary": [
+            short_money(v, pay.currency, pay.period)
+            for v in (pay.p25, pay.median, pay.p75)
+            if v is not None
+        ],
+        "fresh": percent(metrics.demand.posted_within[1].share)
+        if len(metrics.demand.posted_within) > 1
+        else None,
+        "disclosure": percent(pay.disclosure_rate),
+        "metrics": metrics.model_dump(mode="json"),
+        "tiles": [asdict(t) for t in view.tiles(metrics, brief.run_notes if brief else None)],
+        "pay_strip": asdict(strip) if (strip := view.pay_strip(metrics)) else None,
+        "skill_chart": asdict(chart) if chart else None,
+        "employer_chart": {
+            "bars": [item.model_dump() for item in employers.bars],
+            "note": employers.note,
+        },
+        "changes": [asdict(change) for change in view.changes(metrics)],
+        "facts": _facts(metrics),
+        "categories": {
+            item.label: entries("skills").get(item.label, {}).get("category", "Other")
+            for item in metrics.skills.top_skills
+        },
+    }
+    if brief is not None:
+        result["brief"] = brief.model_dump(mode="json")
+    return result
+
+
+def _facts(metrics: MarketMetrics) -> list[dict[str, Any]]:
+    """Each quotable fact with its evidence, for linking the brief's figures to postings."""
+    facts = [
+        f.model_dump(include={"text", "evidence_ids", "query"})
+        for f in build_facts(metrics).values()
+    ]
+    if ids := metrics.unspecified_location_ids:
+        facts.append(
+            {"text": f"{len(ids)} without a specific location", "evidence_ids": ids, "query": None}
+        )
+    if metrics.elsewhere_ids:
+        facts.append(
+            {"text": metrics.location_label, "evidence_ids": metrics.elsewhere_ids, "query": None}
+        )
+    return facts
 
 
 def project(state: ScoutState) -> dict[str, Any]:
@@ -17,35 +76,19 @@ def project(state: ScoutState) -> dict[str, Any]:
     if not metrics:
         return {}
     _, ages = _ages({k: postings[k] for k in metrics.demand.evidence_ids if k in postings})
-    pay = metrics.pay
     # Equal-width weekly bins preserve relative frequency. Every observation has an ID.
     bins: dict[int, list[str]] = {}
     for key, age in ages.items():
         bins.setdefault(int(age // 7), []).append(key)
-    result: dict[str, Any] = {
+    result = present(metrics, state.get("brief"))
+    result |= {
         "weeks": [
             {"label": f"{i * 7}\u2013{i * 7 + 6} days", "ids": bins.get(i, [])}
             for i in range(max(bins, default=-1) + 1)
         ],
-        "salary": [
-            short_money(v, pay.currency) for v in (pay.p25, pay.median, pay.p75) if v is not None
-        ],
-        "fresh": percent(metrics.demand.posted_within[1].share)
-        if len(metrics.demand.posted_within) > 1
-        else None,
-        "disclosure": percent(pay.disclosure_rate),
-        "metrics": metrics.model_dump(mode="json"),
-        "facts": [
-            f.model_dump(include={"text", "evidence_ids", "query"})
-            for f in build_facts(metrics).values()
-        ],
         "synthetic": any(
             (p.url or "").startswith("https://example.com/synthetic/") for p in postings.values()
         ),
-        "categories": {
-            item.label: entries("skills").get(item.label, {}).get("category", "Other")
-            for item in metrics.skills.top_skills
-        },
         "evidence": {
             k: {
                 "title": p.title,
@@ -57,15 +100,6 @@ def project(state: ScoutState) -> dict[str, Any]:
             for k, p in postings.items()
         },
     }
-    if metrics.unspecified_location_ids:
-        ids = metrics.unspecified_location_ids
-        result["facts"].append(
-            {"text": f"{len(ids)} without a specific location", "evidence_ids": ids, "query": None}
-        )
-    if metrics.elsewhere_ids:
-        result["facts"].append(
-            {"text": metrics.location_label, "evidence_ids": metrics.elsewhere_ids, "query": None}
-        )
-    if brief := state.get("brief"):
-        result.update(brief=brief.model_dump(mode="json"), markdown=state.get("brief_markdown", ""))
+    if "brief" in result:
+        result["markdown"] = state.get("brief_markdown", "")
     return result

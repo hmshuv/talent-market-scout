@@ -1,12 +1,12 @@
 {
   "role": "Data Analyst",
   "location": "Bangalore",
-  "generated_at": "2026-12-13T07:54:19.431469Z",
-  "summary": "There are 57 relevant postings analysed out of 211 ads listed on Adzuna for a Data Analyst in Bangalore, with 36 posted in the last 14 days. The median annual pay is ₹11 LPA, directional, based on 11 stated salaries. To attract candidates, show the salary range since most competing ads do not.",
+  "generated_at": "2026-12-13T08:37:31.175424Z",
+  "summary": "There are 211 ads listed on Adzuna for a Data Analyst in Bangalore, with 57 relevant postings analysed. Median annual pay is ₹11 LPA, directional based on 11 stated salaries, and the middle 50% runs from ₹8.2 LPA to ₹15.5 LPA. To stand out in this market, state the salary range in the ad, as 81% of competing postings do not.",
   "insights": [
     {
       "dimension": "demand",
-      "statement": "There are 57 relevant postings analysed.",
+      "statement": "There are 57 relevant postings analysed out of 211 ads listed on Adzuna.",
       "confidence": "High",
       "confidence_reason": "57 relevant postings",
       "posting_count": 57,
@@ -75,7 +75,7 @@
     },
     {
       "dimension": "demand",
-      "statement": "Freshness is high: 36 of 57 postings (63%) were posted in the last 14 days.",
+      "statement": "Posted in the last 14 days: 36 of 57 dated postings (63%).",
       "confidence": "High",
       "confidence_reason": "57 dated postings",
       "posting_count": 36,
@@ -123,7 +123,7 @@
     },
     {
       "dimension": "demand",
-      "statement": "The top hiring employers are Lumen Analytics Labs (3), Marketlens Research (2), Northgate Systems (2), Orbit Digital (2), and TalentHive (2).",
+      "statement": "The top hiring employers are Lumen Analytics Labs (3), Marketlens Research (2), Northgate Systems (2), Orbit Digital (2), and TalentHive (2), out of 57 postings.",
       "confidence": "High",
       "confidence_reason": "57 postings",
       "posting_count": 11,
@@ -146,7 +146,7 @@
     },
     {
       "dimension": "compensation",
-      "statement": "Median annual pay is ₹11 LPA and the middle 50% of salaries runs from ₹8.2 LPA to ₹15.5 LPA, directional, from 11 stated salaries.",
+      "statement": "Median annual pay is ₹11 LPA and the middle 50% of salaries spans from ₹8.2 LPA to ₹15.5 LPA, from 11 stated salaries; this is directional and skewed toward senior roles as 13 of 16 postings that state a level are senior.",
       "confidence": "Low",
       "confidence_reason": "11 salaries, IQR/median 0.67; directional: based on 11 of 57 postings; skewed toward senior roles (13 of 16 that state a level)",
       "posting_count": 11,
@@ -169,7 +169,7 @@
     },
     {
       "dimension": "compensation",
-      "statement": "Salary disclosure is low, with 11 of 57 postings (19%) stating pay.",
+      "statement": "Salary disclosure is present in 11 of 57 postings (19%).",
       "confidence": "High",
       "confidence_reason": "57 postings checked for pay",
       "posting_count": 11,
@@ -192,9 +192,9 @@
     },
     {
       "dimension": "skills",
-      "statement": "The most requested skills are SQL (9), Python (5), and Microsoft Excel (4), directional, based on 17 postings that list skills.",
+      "statement": "The most requested skills are SQL in 9 of 18 postings that list skills (50%), Python in 5 (28%), and Microsoft Excel in 4 (22%).",
       "confidence": "Low",
-      "confidence_reason": "17 postings list skills, SQL in 9 of 17; directional: based on 17 of 57 postings",
+      "confidence_reason": "18 postings list skills, SQL in 9 of 18",
       "posting_count": 10,
       "evidence_ids": [
         "8000000002",
@@ -218,8 +218,7 @@
       "SQL": "Databases",
       "Python": "Programming",
       "Microsoft Excel": "Analytics",
-      "Power BI": "Analytics",
-      "Tableau": "Analytics"
+      "Power BI": "Analytics"
     },
     "suggested_title": "Data Analyst",
     "title_note": "add the level you are hiring for (see the job ad tips)",
@@ -238,13 +237,10 @@
       "SQL",
       "Python",
       "Microsoft Excel",
-      "Power BI",
-      "A/B testing",
-      "DAX",
-      "Tableau"
+      "Power BI"
     ],
     "lead_skills_confidence": "Low",
-    "lead_skills_reason": "17 postings list skills, top skill in 9 of 17; directional: based on 17 of 57 postings",
+    "lead_skills_reason": "18 postings list skills, top skill in 9 of 18",
     "ad_tips": [
       {
         "key": "tip.show_salary",
@@ -423,7 +419,7 @@
   },
   "hiring_outlook": {
     "label": "Competitive",
-    "reason": "63% of postings went up in the last 14 days, which makes hiring harder because many new ads mean employers are competing for candidates right now.",
+    "reason": "63% of postings went up in the last 14 days which makes hiring harder because many new ads mean employers are competing for candidates right now.",
     "score": 0.5098945497835914,
     "confidence": "High",
     "confidence_reason": "4 of 5 signals had enough data",
@@ -472,8 +468,7 @@
     "technical": {
       "notes": [
         "Skipped 'data analyst' in bangalore (in) page 2: ADZUNA_MODE=replay never calls the API.",
-        "Removed 2 cross-source duplicate(s): 8000000009 (kept jsearch-d06f8faa66), jsearch-20ff376864 (kept 8000000015).",
-        "The brief was worded by google:gemini-3.5-flash-lite: google:gemini-3.8-flash failed or was out of quota."
+        "Removed 2 cross-source duplicate(s): 8000000009 (kept jsearch-d06f8faa66), jsearch-20ff376864 (kept 8000000015)."
       ],
       "queries_run": [
         "Model call 1: search_jobs(title_variants=['data analyst'], location='Bangalore', country='in', max_days_old=30, target_postings=100)",
@@ -488,9 +483,7 @@
         "google:gemini-3.5-flash-lite",
         "google:gemini-3.5-flash-lite"
       ],
-      "models_out_of_quota": [
-        "google:gemini-3.8-flash: quota used up until 13 Dec 2026 08:00 UTC (GoogleRateLimitError: Error calling model 'gemini-3.8-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'c)"
-      ],
+      "models_out_of_quota": [],
       "extraction_cache_hits": 0
     }
   }

@@ -9,6 +9,7 @@ metrics (50 postings), so the volume caption's '5 postings' is fixed_brief's spl
 from __future__ import annotations
 
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ import pytest
 
 from scout.graph import build_graph, memory_checkpointer
 from scout.nodes.render import evidence
-from scout.schemas import MarketMetrics, Posting, SearchPlan
+from scout.schemas import Comparison, Counted, MarketMetrics, Posting, SearchPlan
 from scout.sources.budget import describe_query, source_budgets
 from scout.ui import modes, runner, view
 from scout.ui.saved import SavedRunError, from_state, list_runs, load_run
@@ -35,25 +36,31 @@ def metrics() -> MarketMetrics:
 # Tiles and chart rows
 # ---------------------------------------------------------------------------
 def test_tiles_show_volume_freshness_pay_and_top_skill(metrics: MarketMetrics) -> None:
-    volume, fresh, pay, skill = view.tiles(fixed_brief(), metrics)
+    volume, fresh, pay, skill = view.tiles(metrics, fixed_brief().run_notes)
     assert (volume.value, fresh.value, skill.value) == ("50", "66%", "SQL")
     assert volume.caption.endswith("1 duplicate removed; 211 listed on Adzuna")
     assert fresh.caption == "33 of 50 dated postings"
-    assert pay.value == "₹14.5 LPA (₹14,50,000)"
+    assert pay.value == "₹14.5 LPA"
     assert pay.caption == (
-        "middle 50% ₹11 LPA (₹11,00,000) to ₹15.5 LPA (₹15,50,000); 3 stated salaries; "
-        "directional: based on 7 of 50 postings"
+        "middle 50% ₹11 LPA to ₹15.5 LPA; 7 stated salaries; directional: based on 7 of 50 postings"
     )
     assert skill.caption == "in 4 of 11 postings that list skills"
+    assert (volume.confidence, pay.confidence) == (None, "Low"), "badge only below High"
+    assert len(pay.evidence_ids) == 7
+    assert len(fresh.evidence_ids) == 33
+
+
+def test_tiles_need_no_brief_so_streamed_metrics_show_them(metrics: MarketMetrics) -> None:
+    volume = view.tiles(metrics)[0]
+    assert (volume.value, volume.caption) == ("50", "after review; 211 listed on Adzuna")
 
 
 def test_tiles_say_not_enough_data_instead_of_a_number(metrics: MarketMetrics) -> None:
-    brief = fixed_brief()
-    brief.recommendations.salary_band = None
     thin = metrics.model_copy(deep=True)
+    thin.coverage["pay"].eligible = False
     thin.coverage["skills"].eligible = False
     thin.demand.dated_count = 0
-    _, fresh, pay, skill = view.tiles(brief, thin)
+    _, fresh, pay, skill = view.tiles(thin)
     assert (fresh.value, fresh.caption) == ("n/a", "no posting dates")
     assert (pay.value, pay.caption) == ("Not enough data", "7 of 50 postings state pay")
     assert (skill.value, skill.caption) == ("Not enough data", "too few postings list skills")
@@ -63,9 +70,7 @@ def test_tiles_say_not_enough_data_instead_of_a_number(metrics: MarketMetrics) -
 def test_full_text_basis_is_named_on_the_skill_tile(metrics: MarketMetrics) -> None:
     full = metrics.model_copy(deep=True)
     full.skills.basis = "full_text"
-    assert view.tiles(fixed_brief(), full)[3].caption == (
-        "in 4 of 11 full-text postings that list skills"
-    )
+    assert view.tiles(full)[3].caption == ("in 4 of 11 full-text postings that list skills")
 
 
 def test_chart_rows_hold_the_metric_figures(metrics: MarketMetrics) -> None:
@@ -78,7 +83,34 @@ def test_chart_rows_hold_the_metric_figures(metrics: MarketMetrics) -> None:
     employers = view.employer_rows(metrics)
     assert len(employers) == 5
     assert all(row["postings"] >= 2 for row in employers)
-    assert [row["annual"] for row in view.pay_rows(metrics)] == [1_100_000, 1_450_000, 1_550_000]
+    assert [row["pay"] for row in view.pay_rows(metrics)][1:4] == [
+        1_100_000, 1_450_000, 1_550_000,
+    ]  # fmt: skip
+    stipend = metrics.model_copy(deep=True)
+    stipend.pay.period = "monthly"
+    assert [row["pay"] for row in view.pay_rows(stipend)][2] == 120_833  # ₹14.5 LPA / 12
+
+
+def test_a_stipend_tile_names_the_period_once(metrics: MarketMetrics) -> None:
+    stipend = metrics.model_copy(deep=True)
+    stipend.pay.period = "monthly"
+    tile = next(t for t in view.tiles(stipend) if t.label.startswith("Median"))
+    assert tile.label == "Median monthly stipend"
+    assert "/month" not in tile.value + tile.caption
+    assert tile.value == "₹1,20,833"
+
+
+def test_one_posting_per_employer_reads_as_fragmented_hiring(metrics: MarketMetrics) -> None:
+    assert view.employer_chart(metrics).note is None
+    spread = metrics.model_copy(deep=True)
+    for item in spread.demand.top_employers:
+        item.count = 1
+    spread.demand.unique_employers = 41
+    chart = view.employer_chart(spread)
+    assert chart.bars == ()
+    assert chart.note == "41 employers, none with more than one posting (fragmented hiring)."
+    spread.demand.unique_employers = 0
+    assert view.employer_chart(spread).note == "No named employers."
 
 
 def test_no_pay_chart_without_an_eligible_band(metrics: MarketMetrics) -> None:
@@ -322,3 +354,86 @@ def test_describe_query_reads_either_source() -> None:
     assert describe_query(adzuna) == "'data analyst' in Pune (in) page 1"
     jsearch = {"query": "data analyst in pune", "country": "in", "page": 2}
     assert describe_query(jsearch) == "'data analyst in pune' (in) page 2"
+
+
+# ---------------------------------------------------------------------------
+# Pay strip, skills chart and dated changes (shared by Streamlit and the web API)
+# ---------------------------------------------------------------------------
+def test_the_pay_strip_spans_min_to_max_with_the_middle_50_shaded(metrics: MarketMetrics) -> None:
+    strip = view.pay_strip(metrics)
+    assert strip is not None
+    low, p25, median, p75, high = strip.marks
+    assert (low.at, high.at) == (0.0, 100.0)
+    assert strip.band == (p25.at, p75.at)
+    assert low.at < p25.at <= median.at <= p75.at < high.at
+    assert low.evidence_ids == tuple(metrics.pay.minimum_ids)
+    assert high.evidence_ids == tuple(metrics.pay.maximum_ids)
+    for mark in strip.marks:
+        assert mark.value in strip.description, "the text alternative states every figure"
+    assert "7 stated salaries" in strip.description
+
+
+def test_no_pay_strip_below_the_floor_or_without_a_range(metrics: MarketMetrics) -> None:
+    thin = metrics.model_copy(deep=True)
+    thin.coverage["pay"].eligible = False
+    assert view.pay_strip(thin) is None
+    old = metrics.model_copy(deep=True)
+    old.pay.minimum = None  # metrics saved before the range was recorded
+    assert view.pay_strip(old) is None
+
+
+def test_a_single_salary_value_sits_mid_strip(metrics: MarketMetrics) -> None:
+    flat = metrics.model_copy(deep=True)
+    pay = flat.pay
+    pay.minimum = pay.p25 = pay.median = pay.p75 = pay.maximum = 1_000_000
+    strip = view.pay_strip(flat)
+    assert strip is not None
+    assert {mark.at for mark in strip.marks} == {50.0}
+
+
+def test_the_skills_chart_draws_ten_and_folds_the_rest(metrics: MarketMetrics) -> None:
+    many = metrics.model_copy(deep=True)
+    ids = [f"p{i}" for i in range(20)]
+    many.skills.top_skills = [
+        Counted(label=f"Skill {i}", count=14 - i, share=(14 - i) / 20, evidence_ids=ids[: 14 - i])
+        for i in range(14)
+    ]
+    chart = view.skill_chart(many)
+    assert chart is not None
+    assert [bar.count for bar in chart.bars] == list(range(14, 4, -1))
+    assert [bar.label for bar in chart.more] == [f"Skill {i}" for i in range(10, 14)]
+    assert chart.base == "of 11 postings that list skills"
+
+
+def test_a_single_mention_is_folded_not_drawn(metrics: MarketMetrics) -> None:
+    chart = view.skill_chart(metrics)
+    assert chart is not None
+    assert all(bar.count >= 2 for bar in chart.bars)
+    assert {bar.count for bar in chart.more} == {1}
+
+
+def test_changes_are_the_briefs_dated_trend_facts(metrics: MarketMetrics) -> None:
+    assert view.changes(metrics) == [], "a first run has nothing to compare"
+    later = metrics.model_copy(
+        update={
+            "previous": Comparison(
+                date=datetime(2026, 12, 1, tzinfo=UTC),
+                run="r1",
+                count=40,
+                employers=30,
+                disclosure=0.1,
+            )
+        }
+    )
+    texts = [change.text for change in view.changes(later)]
+    assert texts[0].startswith("Sample comparison since 2026-12-01: analysed postings 40 to 50")
+    assert texts[1].startswith("Pay disclosure since 2026-12-01: 10% of 40 postings")
+
+
+@pytest.mark.parametrize(
+    ("count", "noun", "shown"),
+    [(1, "stated salary", "1 stated salary"), (7, "stated salary", "7 stated salaries"),
+     (2, "day", "2 days"), (0, "posting", "0 postings")],
+)  # fmt: skip
+def test_counts_read_naturally(count: int, noun: str, shown: str) -> None:
+    assert view.plural(count, noun) == shown

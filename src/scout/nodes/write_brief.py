@@ -18,11 +18,12 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from scout.brief.ad_tips import ad_tips
+from scout.brief.ad_tips import ad_tips, titled
 from scout.brief.assemble import BriefContext, assemble, template_brief
 from scout.brief.facts import (
     FactSheet,
     build_facts,
+    lead_skill_options,
     outlook_lines,
     quotable_texts,
     ranked_skills,
@@ -45,12 +46,14 @@ MIN_GROUPS_FOR_MODEL = 3
 """A draft needs 3 insights, one per metric group; with fewer groups the call cannot succeed."""
 
 
-def _skills(metrics: MarketMetrics) -> tuple[str, ...]:
-    """The ranked skills the model is shown; none if skills are a data gap."""
+def _skills(metrics: MarketMetrics, lead: bool = False) -> tuple[str, ...]:
+    """The ranked skills the model is shown (or, with lead, those an ad may lead with); none
+    if skills are a data gap."""
     coverage = metrics.coverage.get("skills")
     if coverage is None or not coverage.eligible:
         return ()
-    return tuple(item.label for item in ranked_skills(metrics.skills))
+    items = lead_skill_options(metrics.skills) if lead else ranked_skills(metrics.skills)
+    return tuple(item.label for item in items)
 
 
 def _rules(state: ScoutState, facts: FactSheet, outlook: list[str], role: str) -> DraftRules:
@@ -73,6 +76,7 @@ def _rules(state: ScoutState, facts: FactSheet, outlook: list[str], role: str) -
         allowed_numbers=allowed_values(sources),
         titles=allowed_titles(state["plan"].title_variants, relevant),
         skills=_skills(metrics),
+        lead_skills=_skills(metrics, lead=True),
         tips=tips,
         score=score_text(score) if score is not None else None,
         required=required_facts(facts, metrics),
@@ -187,15 +191,17 @@ def write_brief(state: ScoutState) -> dict[str, Any]:
     metrics = state["metrics"]
     facts = build_facts(metrics)
     outlook = outlook_lines(metrics)
-    role = state["request"].role or state["plan"].title_variants[0]
+    request = state["request"]
+    role = request.role or state["plan"].title_variants[0]
     context = BriefContext(
-        role=role,
+        # The title keeps the level asked for ('Data Analyst Intern'); intake parses it apart.
+        role=role if request.seniority == "any" else titled(role, request.seniority),
         location=metrics.location_label or state["plan"].place,
         generated_at=datetime.now(UTC),
         metrics=metrics,
         rules=_rules(state, facts, outlook, role),
         run_notes=run_notes(state, [], []),
-        seniority=state["request"].seniority,
+        seniority=request.seniority,
     )
     groups = {fact.group for fact in facts.values()}
     attempts: list[str] = []

@@ -104,7 +104,10 @@ never change defaults. For a region you can select a city or search the whole st
 The gallery reads completed pipeline outputs, including the original model trace.
 The bundled example uses synthetic postings. To prepare private recordings, run
 `uv run python -m api.gallery` from the repo root with model keys configured.
-It forces replay, approves each recorded query and skips completed reports.
+It forces replay, approves each recorded query and rebuilds any report the current schemas
+reject (for example after a brief rule changes); valid reports are skipped. Opening a sample
+re-presents its figures (tiles, pay strip, skills chart) with the current code, so a display
+change needs no rebuild.
 Keep `fixtures/live/reports/` beside the job recordings and out of Git.
 A missing report is an error. The gallery never estimates missing figures.
 
@@ -161,7 +164,9 @@ fetch -> analyse_batch (50 postings per call, in parallel) -> merge -> compute_m
 ```
 
 - **Python computes, the LLM writes.** Counts, medians, quartiles and shares come from postings.
-  Confidence levels and the hiring outlook are assigned by code from fixed thresholds.
+  Confidence levels and the hiring outlook are assigned by code from fixed thresholds. An extreme
+  label (Favourable, Hard to fill) needs at least Medium outlook confidence; at Low it reads
+  "Competitive, leaning hard to fill".
 - **Every insight cites its evidence.** `Insight.evidence_ids` lists the posting ids, and validators
   check that every figure in the prose matches a computed fact.
 - **Failures never crash a run.** An API or model failure becomes a note in the brief, and the run
@@ -270,8 +275,9 @@ error boundary keeps a rendering fault in one panel from blanking the page.
 - **Adzuna's remote matching is a keyword.** Adzuna has no remote filter, so "remote" is added to
   its query and only ads that say it are found. When Adzuna's total is below the postings found
   across sources, it is not used as the market size.
-- **Intern pay is shown as annual.** Stipends are stated monthly; they are annualised like any other
-  salary, with a lower sanity floor (INR 12,000 a year) for intern searches.
+- **Intern pay is stored annual and shown monthly.** Stipends are annualised like any other salary
+  for the statistics (with a lower sanity floor, INR 12,000 a year), then shown per month
+  ("₹15,000/month"), because an annual figure reads as a salary.
 - **Models mangle currency signs when copying a salary quote.** The check ignores currency signs, but
   a quote with a garbled sign in place of the amount's first characters is dropped (3 of 10 stated
   stipends in the first live intern run).

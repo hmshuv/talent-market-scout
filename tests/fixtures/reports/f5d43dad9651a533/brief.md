@@ -1,17 +1,17 @@
 # Talent market brief: Data Analyst, Bangalore
 
-**Request:** "Data Analyst, Bangalore"\
+**Request:** "Data Analyst, Bangalore"  
 **Date:** 13 Dec 2026 · **Sources:** 58 postings: 49 Adzuna, 9 JSearch, 2 duplicates removed; 57 analysed; 211 listed on Adzuna
 
 ## Summary
 
-There are 57 relevant postings analysed out of 211 ads listed on Adzuna for a Data Analyst in Bangalore, with 36 posted in the last 14 days. The median annual pay is ₹11 LPA, directional, based on 11 stated salaries. To attract candidates, show the salary range since most competing ads do not.
+There are 211 ads listed on Adzuna for a Data Analyst in Bangalore, with 57 relevant postings analysed. Median annual pay is ₹11 LPA, directional based on 11 stated salaries, and the middle 50% runs from ₹8.2 LPA to ₹15.5 LPA. To stand out in this market, state the salary range in the ad, as 81% of competing postings do not.
 
 ## Hiring outlook: Competitive
 
 **Competitive** · confidence High (4 of 5 signals had enough data)
 
-63% of postings went up in the last 14 days, which makes hiring harder because many new ads mean employers are competing for candidates right now.
+63% of postings went up in the last 14 days which makes hiring harder because many new ads mean employers are competing for candidates right now.
 
 > Outlook reflects employer demand and competition; candidate supply isn't observable from job postings.
 
@@ -19,7 +19,7 @@ There are 57 relevant postings analysed out of 211 ads listed on Adzuna for a Da
 
 - **Title to advertise:** Data Analyst; add the level you are hiring for (see the job ad tips)
 - **Salary band (annual):** median ₹11 LPA (₹11,00,000); middle half ₹8.2 LPA (₹8,15,000) to ₹15.5 LPA (₹15,50,000); from 11 stated salaries (19% of postings state pay). _Low confidence: 11 salaries, IQR/median 0.67; directional: based on 11 of 57 postings; skewed toward senior roles (13 of 16 that state a level)_
-- **Lead skills:** SQL, Python, Microsoft Excel, Power BI, A/B testing, DAX, Tableau. _Low confidence: 17 postings list skills, top skill in 9 of 17; directional: based on 17 of 57 postings_
+- **Lead skills:** SQL, Python, Microsoft Excel, Power BI. _Low confidence: 18 postings list skills, top skill in 9 of 18_
 - **Skill areas:** Databases, Programming, Analytics
 - **Job ad tips:**
   - Show the salary range in the ad: 81% of competing postings (46 of 57) don't, so a stated range stands out. _(46 postings)_
@@ -31,33 +31,33 @@ There are 57 relevant postings analysed out of 211 ads listed on Adzuna for a Da
 
 | # | Dimension | Insight | Confidence | Postings |
 |---|---|---|---|---|
-| 1 | Demand | There are 57 relevant postings analysed. | High | 57 |
-| 2 | Demand | Freshness is high: 36 of 57 postings (63%) were posted in the last 14 days. | High | 36 |
-| 3 | Demand | The top hiring employers are Lumen Analytics Labs (3), Marketlens Research (2), Northgate Systems (2), Orbit Digital (2), and TalentHive (2). | High | 11 |
-| 4 | Compensation | Median annual pay is ₹11 LPA and the middle 50% of salaries runs from ₹8.2 LPA to ₹15.5 LPA, directional, from 11 stated salaries. | Low | 11 |
-| 5 | Compensation | Salary disclosure is low, with 11 of 57 postings (19%) stating pay. | High | 11 |
-| 6 | Skills | The most requested skills are SQL (9), Python (5), and Microsoft Excel (4), directional, based on 17 postings that list skills. | Low | 10 |
+| 1 | Demand | There are 57 relevant postings analysed out of 211 ads listed on Adzuna. | High | 57 |
+| 2 | Demand | Posted in the last 14 days: 36 of 57 dated postings (63%). | High | 36 |
+| 3 | Demand | The top hiring employers are Lumen Analytics Labs (3), Marketlens Research (2), Northgate Systems (2), Orbit Digital (2), and TalentHive (2), out of 57 postings. | High | 11 |
+| 4 | Compensation | Median annual pay is ₹11 LPA and the middle 50% of salaries spans from ₹8.2 LPA to ₹15.5 LPA, from 11 stated salaries; this is directional and skewed toward senior roles as 13 of 16 postings that state a level are senior. | Low | 11 |
+| 5 | Compensation | Salary disclosure is present in 11 of 57 postings (19%). | High | 11 |
+| 6 | Skills | The most requested skills are SQL in 9 of 18 postings that list skills (50%), Python in 5 (28%), and Microsoft Excel in 4 (22%). | Low | 10 |
 
 ## Evidence
 
-1. **There are 57 relevant postings analysed.**
+1. **There are 57 relevant postings analysed out of 211 ads listed on Adzuna.**
    [Data Analyst, Lumen Analytics Labs](https://example.com/synthetic/adzuna/8000000001); [Data Analyst, Northgate Systems](https://example.com/synthetic/adzuna/8000000002); [Data Analyst, Asha’s Online Academy](https://example.com/synthetic/adzuna/8000000003) and 54 more.
    Confidence High: 57 relevant postings.
-2. **Freshness is high: 36 of 57 postings (63%) were posted in the last 14 days.**
+2. **Posted in the last 14 days: 36 of 57 dated postings (63%).**
    [Data Analyst, Northgate Systems](https://example.com/synthetic/adzuna/8000000002); [Data Analyst, Asha’s Online Academy](https://example.com/synthetic/adzuna/8000000003); [Data Analyst, brightpath](https://example.com/synthetic/adzuna/8000000004) and 33 more.
    Confidence High: 57 dated postings.
-3. **The top hiring employers are Lumen Analytics Labs (3), Marketlens Research (2), Northgate Systems (2), Orbit Digital (2), and TalentHive (2).**
+3. **The top hiring employers are Lumen Analytics Labs (3), Marketlens Research (2), Northgate Systems (2), Orbit Digital (2), and TalentHive (2), out of 57 postings.**
    [Data Analyst, Lumen Analytics Labs](https://example.com/synthetic/adzuna/8000000001); [Senior Data Analyst, Lumen Analytics Labs](https://example.com/synthetic/adzuna/8000000016); [BI/Data Analyst - Power Platform, Lumen Analytics Labs](https://example.com/synthetic/adzuna/8000000033) and 8 more.
    Confidence High: 57 postings.
-4. **Median annual pay is ₹11 LPA and the middle 50% of salaries runs from ₹8.2 LPA to ₹15.5 LPA, directional, from 11 stated salaries.**
+4. **Median annual pay is ₹11 LPA and the middle 50% of salaries spans from ₹8.2 LPA to ₹15.5 LPA, from 11 stated salaries; this is directional and skewed toward senior roles as 13 of 16 postings that state a level are senior.**
    [Sr. Data Analyst, Quickstep Consulting](https://example.com/synthetic/adzuna/8000000015); [Senior Data Analyst, Savewise](https://example.com/synthetic/adzuna/8000000018); [Clinical Data Analyst, TalentHive](https://example.com/synthetic/adzuna/8000000026) and 8 more.
    Confidence Low: 11 salaries, IQR/median 0.67; directional: based on 11 of 57 postings; skewed toward senior roles (13 of 16 that state a level).
-5. **Salary disclosure is low, with 11 of 57 postings (19%) stating pay.**
+5. **Salary disclosure is present in 11 of 57 postings (19%).**
    [Sr. Data Analyst, Quickstep Consulting](https://example.com/synthetic/adzuna/8000000015); [Senior Data Analyst, Savewise](https://example.com/synthetic/adzuna/8000000018); [Clinical Data Analyst, TalentHive](https://example.com/synthetic/adzuna/8000000026) and 8 more.
    Confidence High: 57 postings checked for pay.
-6. **The most requested skills are SQL (9), Python (5), and Microsoft Excel (4), directional, based on 17 postings that list skills.**
+6. **The most requested skills are SQL in 9 of 18 postings that list skills (50%), Python in 5 (28%), and Microsoft Excel in 4 (22%).**
    [Data Analyst, Northgate Systems](https://example.com/synthetic/adzuna/8000000002); [Data Analyst, Cloudnest Pvt Ltd](https://example.com/synthetic/jsearch/1); [Data Analyst, Riverbend Logistics](https://example.com/synthetic/jsearch/3) and 7 more.
-   Confidence Low: 17 postings list skills, SQL in 9 of 17; directional: based on 17 of 57 postings.
+   Confidence Low: 18 postings list skills, SQL in 9 of 18.
 
 ## Run notes
 
@@ -91,10 +91,6 @@ There are 57 relevant postings analysed out of 211 ads listed on Adzuna for a Da
 **Notes:**
 - Skipped 'data analyst' in bangalore (in) page 2: ADZUNA_MODE=replay never calls the API.
 - Removed 2 cross-source duplicate(s): 8000000009 (kept jsearch-d06f8faa66), jsearch-20ff376864 (kept 8000000015).
-- The brief was worded by google:gemini-3.5-flash-lite: google:gemini-3.8-flash failed or was out of quota.
-
-**Models skipped until their quota resets:**
-- google:gemini-3.8-flash: quota used up until 13 Dec 2026 08:00 UTC (GoogleRateLimitError: Error calling model 'gemini-3.8-flash' (RESOURCE_EXHAUSTED): 429 RESOURCE_EXHAUSTED. {'error': {'c)
 
 **Models used:**
 - google:gemini-3.5-flash-lite

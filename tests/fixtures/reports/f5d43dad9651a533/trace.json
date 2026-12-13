@@ -3,15 +3,15 @@
     "node": "intake",
     "event": "start",
     "message": "intake started",
-    "invocation": "f3c59cb69cfa491c82952b4991d20a57",
-    "at": "2026-12-13T07:53:44.028165+00:00"
+    "invocation": "e3bf93700b1c490fabd9578877dcdd08",
+    "at": "2026-12-13T08:37:14.038221+00:00"
   },
   {
     "node": "intake",
     "event": "cache",
     "message": "Intake miss",
-    "invocation": "f3c59cb69cfa491c82952b4991d20a57",
-    "at": "2026-12-13T07:53:44.031092+00:00",
+    "invocation": "e3bf93700b1c490fabd9578877dcdd08",
+    "at": "2026-12-13T08:37:14.041469+00:00",
     "cache": "intake",
     "hit": false
   },
@@ -19,102 +19,102 @@
     "node": "intake",
     "event": "model",
     "message": "google:gemini-3.5-flash-lite",
-    "invocation": "f3c59cb69cfa491c82952b4991d20a57",
-    "at": "2026-12-13T07:53:45.124854+00:00",
+    "invocation": "e3bf93700b1c490fabd9578877dcdd08",
+    "at": "2026-12-13T08:37:15.405242+00:00",
     "ok": true,
-    "latency_ms": 1093.44,
+    "latency_ms": 1363.04,
     "model": "google:gemini-3.5-flash-lite"
   },
   {
     "node": "intake",
     "event": "finish",
-    "message": "intake done (1097.6 ms)",
-    "invocation": "f3c59cb69cfa491c82952b4991d20a57",
-    "at": "2026-12-13T07:53:45.125768+00:00",
+    "message": "intake done (1369.7 ms)",
+    "invocation": "e3bf93700b1c490fabd9578877dcdd08",
+    "at": "2026-12-13T08:37:15.407943+00:00",
     "status": "done",
-    "latency_ms": 1097.6
+    "latency_ms": 1369.7
   },
   {
     "node": "plan",
     "event": "start",
     "message": "plan started",
-    "invocation": "6ba83c8512d449eab85cc6fa583ee4b9",
-    "at": "2026-12-13T07:53:45.126712+00:00"
+    "invocation": "809e7d2f42ac484f8fd5a571771569cc",
+    "at": "2026-12-13T08:37:15.410010+00:00"
   },
   {
     "node": "plan",
     "event": "model",
     "message": "google:gemini-3.5-flash-lite",
-    "invocation": "6ba83c8512d449eab85cc6fa583ee4b9",
-    "at": "2026-12-13T07:53:50.889950+00:00",
+    "invocation": "809e7d2f42ac484f8fd5a571771569cc",
+    "at": "2026-12-13T08:37:16.127108+00:00",
     "ok": true,
-    "latency_ms": 853.46,
+    "latency_ms": 715.52,
     "model": "google:gemini-3.5-flash-lite"
   },
   {
     "node": "plan",
     "event": "finish",
-    "message": "plan done (5764.48 ms)",
-    "invocation": "6ba83c8512d449eab85cc6fa583ee4b9",
-    "at": "2026-12-13T07:53:50.891177+00:00",
+    "message": "plan done (718.72 ms)",
+    "invocation": "809e7d2f42ac484f8fd5a571771569cc",
+    "at": "2026-12-13T08:37:16.128747+00:00",
     "status": "done",
-    "latency_ms": 5764.48
+    "latency_ms": 718.72
   },
   {
     "node": "approve_plan",
     "event": "start",
     "message": "approve_plan started",
-    "invocation": "5fc9d3e07d6a4c67b4f4368798d4b3c9",
-    "at": "2026-12-13T07:53:50.892371+00:00"
+    "invocation": "f0b9cb15119249bc8ec5d9fef767f713",
+    "at": "2026-12-13T08:37:16.130192+00:00"
   },
   {
     "node": "approve_plan",
     "event": "finish",
-    "message": "approve_plan paused (34.3 ms)",
-    "invocation": "5fc9d3e07d6a4c67b4f4368798d4b3c9",
-    "at": "2026-12-13T07:53:50.926676+00:00",
+    "message": "approve_plan paused (0.73 ms)",
+    "invocation": "f0b9cb15119249bc8ec5d9fef767f713",
+    "at": "2026-12-13T08:37:16.130926+00:00",
     "status": "paused",
-    "latency_ms": 34.3
+    "latency_ms": 0.73
   },
   {
     "node": "approve_plan",
     "event": "start",
     "message": "approve_plan started",
-    "invocation": "90a36513012c4144a738f72f85882675",
-    "at": "2026-12-13T07:53:50.928942+00:00"
+    "invocation": "1f651f26645d4c6ebefcef135a7e14e9",
+    "at": "2026-12-13T08:37:16.134236+00:00"
   },
   {
     "node": "approve_plan",
     "event": "finish",
-    "message": "approve_plan done (0.39 ms)",
-    "invocation": "90a36513012c4144a738f72f85882675",
-    "at": "2026-12-13T07:53:50.929339+00:00",
+    "message": "approve_plan done (0.53 ms)",
+    "invocation": "1f651f26645d4c6ebefcef135a7e14e9",
+    "at": "2026-12-13T08:37:16.134774+00:00",
     "status": "done",
-    "latency_ms": 0.39
+    "latency_ms": 0.53
   },
   {
     "node": "fetch",
     "event": "start",
     "message": "fetch started",
-    "invocation": "a479a12dfec14753b9cbb11b08a42f75",
-    "at": "2026-12-13T07:53:50.930202+00:00"
+    "invocation": "4f47189dda7749c4a35550cf37468b8e",
+    "at": "2026-12-13T08:37:16.135791+00:00"
   },
   {
     "node": "fetch",
     "event": "model",
     "message": "google:gemini-3.5-flash-lite",
-    "invocation": "a479a12dfec14753b9cbb11b08a42f75",
-    "at": "2026-12-13T07:53:56.960677+00:00",
+    "invocation": "4f47189dda7749c4a35550cf37468b8e",
+    "at": "2026-12-13T08:37:16.909894+00:00",
     "ok": true,
-    "latency_ms": 926.79,
+    "latency_ms": 769.08,
     "model": "google:gemini-3.5-flash-lite"
   },
   {
     "node": "fetch",
     "event": "cache",
     "message": "Adzuna page 1: fixture",
-    "invocation": "a479a12dfec14753b9cbb11b08a42f75",
-    "at": "2026-12-13T07:53:56.964047+00:00",
+    "invocation": "4f47189dda7749c4a35550cf37468b8e",
+    "at": "2026-12-13T08:37:16.913957+00:00",
     "cache": "adzuna",
     "served": "fixture",
     "key": "aef7492f86fcec2d",
@@ -124,8 +124,8 @@
     "node": "fetch",
     "event": "cache",
     "message": "JSearch page 1: fixture",
-    "invocation": "a479a12dfec14753b9cbb11b08a42f75",
-    "at": "2026-12-13T07:53:56.965989+00:00",
+    "invocation": "4f47189dda7749c4a35550cf37468b8e",
+    "at": "2026-12-13T08:37:16.916451+00:00",
     "cache": "jsearch",
     "served": "fixture",
     "key": "c0f492556336f6e6",
@@ -135,17 +135,17 @@
     "node": "fetch",
     "event": "tool_latency",
     "message": "search_jobs",
-    "invocation": "a479a12dfec14753b9cbb11b08a42f75",
-    "at": "2026-12-13T07:53:56.967014+00:00",
+    "invocation": "4f47189dda7749c4a35550cf37468b8e",
+    "at": "2026-12-13T08:37:16.917442+00:00",
     "ok": true,
-    "latency_ms": 5.64
+    "latency_ms": 6.61
   },
   {
     "node": "fetch",
     "event": "tool",
     "message": "search_jobs: 60 postings",
-    "invocation": "a479a12dfec14753b9cbb11b08a42f75",
-    "at": "2026-12-13T07:53:56.967459+00:00",
+    "invocation": "4f47189dda7749c4a35550cf37468b8e",
+    "at": "2026-12-13T08:37:16.917714+00:00",
     "tool": "search_jobs",
     "args": {
       "title_variants": [
@@ -166,32 +166,32 @@
   {
     "node": "fetch",
     "event": "finish",
-    "message": "fetch done (6086.64 ms)",
-    "invocation": "a479a12dfec14753b9cbb11b08a42f75",
-    "at": "2026-12-13T07:53:57.016830+00:00",
+    "message": "fetch done (836.03 ms)",
+    "invocation": "4f47189dda7749c4a35550cf37468b8e",
+    "at": "2026-12-13T08:37:16.971831+00:00",
     "status": "done",
-    "latency_ms": 6086.64
+    "latency_ms": 836.03
   },
   {
     "node": "analyse_batch",
     "event": "start",
     "message": "analyse_batch started",
-    "invocation": "2a24462269d14eaaae407c11c24a82f2",
-    "at": "2026-12-13T07:53:57.018896+00:00"
+    "invocation": "667003fb1c5e424a8ce1833c52f6ae5c",
+    "at": "2026-12-13T08:37:16.973642+00:00"
   },
   {
     "node": "analyse_batch",
     "event": "start",
     "message": "analyse_batch started",
-    "invocation": "699b2bbe715c4701aa5c1fd02f330680",
-    "at": "2026-12-13T07:53:57.018954+00:00"
+    "invocation": "b6106f864b2241ad8b699407094dcb52",
+    "at": "2026-12-13T08:37:16.973685+00:00"
   },
   {
     "node": "analyse_batch",
     "event": "cache",
     "message": "Extraction: 0 hits, 8 misses",
-    "invocation": "2a24462269d14eaaae407c11c24a82f2",
-    "at": "2026-12-13T07:53:57.021953+00:00",
+    "invocation": "667003fb1c5e424a8ce1833c52f6ae5c",
+    "at": "2026-12-13T08:37:16.975362+00:00",
     "cache": "extraction",
     "hits": [],
     "misses": [
@@ -209,8 +209,8 @@
     "node": "analyse_batch",
     "event": "cache",
     "message": "Extraction: 0 hits, 50 misses",
-    "invocation": "699b2bbe715c4701aa5c1fd02f330680",
-    "at": "2026-12-13T07:53:57.022145+00:00",
+    "invocation": "b6106f864b2241ad8b699407094dcb52",
+    "at": "2026-12-13T08:37:16.978416+00:00",
     "cache": "extraction",
     "hits": [],
     "misses": [
@@ -270,146 +270,112 @@
     "node": "analyse_batch",
     "event": "model",
     "message": "google:gemini-3.5-flash-lite",
-    "invocation": "2a24462269d14eaaae407c11c24a82f2",
-    "at": "2026-12-13T07:54:04.949171+00:00",
+    "invocation": "667003fb1c5e424a8ce1833c52f6ae5c",
+    "at": "2026-12-13T08:37:18.890398+00:00",
     "ok": true,
-    "latency_ms": 2912.73,
+    "latency_ms": 1914.66,
     "model": "google:gemini-3.5-flash-lite"
   },
   {
     "node": "analyse_batch",
     "event": "finish",
-    "message": "analyse_batch done (7938.96 ms)",
-    "invocation": "2a24462269d14eaaae407c11c24a82f2",
-    "at": "2026-12-13T07:54:04.957837+00:00",
+    "message": "analyse_batch done (1924.88 ms)",
+    "invocation": "667003fb1c5e424a8ce1833c52f6ae5c",
+    "at": "2026-12-13T08:37:18.898535+00:00",
     "status": "done",
-    "latency_ms": 7938.96
+    "latency_ms": 1924.88
   },
   {
     "node": "analyse_batch",
     "event": "model",
     "message": "google:gemini-3.5-flash-lite",
-    "invocation": "699b2bbe715c4701aa5c1fd02f330680",
-    "at": "2026-12-13T07:54:19.388074+00:00",
+    "invocation": "b6106f864b2241ad8b699407094dcb52",
+    "at": "2026-12-13T08:37:31.129768+00:00",
     "ok": true,
-    "latency_ms": 11354.35,
+    "latency_ms": 14150.99,
     "model": "google:gemini-3.5-flash-lite"
   },
   {
     "node": "analyse_batch",
     "event": "finish",
-    "message": "analyse_batch done (22400.3 ms)",
-    "invocation": "699b2bbe715c4701aa5c1fd02f330680",
-    "at": "2026-12-13T07:54:19.419190+00:00",
+    "message": "analyse_batch done (14186.6 ms)",
+    "invocation": "b6106f864b2241ad8b699407094dcb52",
+    "at": "2026-12-13T08:37:31.160363+00:00",
     "status": "done",
-    "latency_ms": 22400.31
+    "latency_ms": 14186.65
   },
   {
     "node": "merge",
     "event": "start",
     "message": "merge started",
-    "invocation": "1090b71eb94f4b10944796fe2bb1e42a",
-    "at": "2026-12-13T07:54:19.420514+00:00"
+    "invocation": "e69fec201f0148beb921292aa63383c2",
+    "at": "2026-12-13T08:37:31.161853+00:00"
   },
   {
     "node": "merge",
     "event": "finish",
-    "message": "merge done (0.25 ms)",
-    "invocation": "1090b71eb94f4b10944796fe2bb1e42a",
-    "at": "2026-12-13T07:54:19.420771+00:00",
+    "message": "merge done (0.21 ms)",
+    "invocation": "e69fec201f0148beb921292aa63383c2",
+    "at": "2026-12-13T08:37:31.162062+00:00",
     "status": "done",
-    "latency_ms": 0.25
+    "latency_ms": 0.21
   },
   {
     "node": "compute_metrics",
     "event": "start",
     "message": "compute_metrics started",
-    "invocation": "607533c7dcd644cc9aab7722f8be5e33",
-    "at": "2026-12-13T07:54:19.421569+00:00"
+    "invocation": "cb5231a5f1ac4aca9f8a7aa488cd840f",
+    "at": "2026-12-13T08:37:31.163109+00:00"
   },
   {
     "node": "compute_metrics",
     "event": "finish",
-    "message": "compute_metrics done (8.37 ms)",
-    "invocation": "607533c7dcd644cc9aab7722f8be5e33",
-    "at": "2026-12-13T07:54:19.429943+00:00",
+    "message": "compute_metrics done (10.94 ms)",
+    "invocation": "cb5231a5f1ac4aca9f8a7aa488cd840f",
+    "at": "2026-12-13T08:37:31.174058+00:00",
     "status": "done",
-    "latency_ms": 8.37
+    "latency_ms": 10.94
   },
   {
     "node": "write_brief",
     "event": "start",
     "message": "write_brief started",
-    "invocation": "da5cbf039884482694f24a2c77da553e",
-    "at": "2026-12-13T07:54:19.430916+00:00"
-  },
-  {
-    "node": "write_brief",
-    "event": "model_skip",
-    "message": "Skipping google:gemini-3.8-flash: quota",
-    "invocation": "da5cbf039884482694f24a2c77da553e",
-    "at": "2026-12-13T07:54:19.432858+00:00",
-    "model": "google:gemini-3.8-flash"
+    "invocation": "b8649db636614d1398bf40daef26296b",
+    "at": "2026-12-13T08:37:31.174994+00:00"
   },
   {
     "node": "write_brief",
     "event": "model",
     "message": "google:gemini-3.5-flash-lite",
-    "invocation": "da5cbf039884482694f24a2c77da553e",
-    "at": "2026-12-13T07:54:22.874544+00:00",
-    "ok": false,
-    "latency_ms": 3441.16,
-    "model": "google:gemini-3.5-flash-lite"
-  },
-  {
-    "node": "write_brief",
-    "event": "model_failure",
-    "message": "InvalidOutputError",
-    "invocation": "da5cbf039884482694f24a2c77da553e",
-    "at": "2026-12-13T07:54:22.875194+00:00",
-    "model": "google:gemini-3.5-flash-lite"
-  },
-  {
-    "node": "write_brief",
-    "event": "retry",
-    "message": "Repairing BriefDraft",
-    "invocation": "da5cbf039884482694f24a2c77da553e",
-    "at": "2026-12-13T07:54:22.875568+00:00",
-    "model": "google:gemini-3.5-flash-lite"
-  },
-  {
-    "node": "write_brief",
-    "event": "model",
-    "message": "google:gemini-3.5-flash-lite",
-    "invocation": "da5cbf039884482694f24a2c77da553e",
-    "at": "2026-12-13T07:54:28.109954+00:00",
+    "invocation": "b8649db636614d1398bf40daef26296b",
+    "at": "2026-12-13T08:37:33.876906+00:00",
     "ok": true,
-    "latency_ms": 2674.58,
+    "latency_ms": 2700.07,
     "model": "google:gemini-3.5-flash-lite"
   },
   {
     "node": "write_brief",
     "event": "finish",
-    "message": "write_brief done (8680.94 ms)",
-    "invocation": "da5cbf039884482694f24a2c77da553e",
-    "at": "2026-12-13T07:54:28.111837+00:00",
+    "message": "write_brief done (2704.33 ms)",
+    "invocation": "b8649db636614d1398bf40daef26296b",
+    "at": "2026-12-13T08:37:33.879330+00:00",
     "status": "done",
-    "latency_ms": 8680.94
+    "latency_ms": 2704.33
   },
   {
     "node": "render",
     "event": "start",
     "message": "render started",
-    "invocation": "c543392e0dbc432b8e95c77655c52125",
-    "at": "2026-12-13T07:54:28.113609+00:00"
+    "invocation": "bcccd5e8a6c24c5da118da50690e3f5d",
+    "at": "2026-12-13T08:37:33.881239+00:00"
   },
   {
     "node": "render",
     "event": "finish",
-    "message": "render done (3.04 ms)",
-    "invocation": "c543392e0dbc432b8e95c77655c52125",
-    "at": "2026-12-13T07:54:28.116651+00:00",
+    "message": "render done (4.78 ms)",
+    "invocation": "bcccd5e8a6c24c5da118da50690e3f5d",
+    "at": "2026-12-13T08:37:33.886028+00:00",
     "status": "done",
-    "latency_ms": 3.04
+    "latency_ms": 4.78
   }
 ]

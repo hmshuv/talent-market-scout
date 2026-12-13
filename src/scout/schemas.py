@@ -28,6 +28,11 @@ from scout.config import SourceName
 # ---------------------------------------------------------------------------
 Confidence = Literal["High", "Medium", "Low"]
 OutlookLabel = Literal["Favourable", "Competitive", "Hard to fill"]
+ShownPeriod = Literal["annual", "monthly"]
+"""How pay figures are shown. Values are always stored annual; an intern search shows them per
+month, because stipends are quoted monthly and '₹1.8 LPA' reads as a salary, not a stipend."""
+OutlookLean = Literal["favourable", "hard to fill"]
+"""Which way a Low-confidence Competitive label leans (analysis/scoring.py)."""
 Dimension = Literal["demand", "compensation", "skills"]
 WorkMode = Literal["remote", "hybrid", "onsite", "any"]
 Seniority = Literal["intern", "junior", "mid", "senior", "lead", "any"]
@@ -486,7 +491,7 @@ class Insight(BaseModel):
 
 class SalaryBand(BaseModel):
     currency: str
-    period: PayPeriod = "annual"
+    period: ShownPeriod = "annual"
     p25: float
     median: float
     p75: float
@@ -535,7 +540,9 @@ class Recommendations(BaseModel):
         None, description="None when too few real salaries; run notes explain why."
     )
     lead_skills: list[str] = Field(
-        default_factory=list, max_length=8, description="Empty when postings list too few skills."
+        default_factory=list,
+        max_length=5,
+        description="At most 5, each in >= 15% of skill-listing postings; empty when none is.",
     )
     lead_skills_confidence: Confidence | None = None
     lead_skills_reason: str = ""
@@ -551,6 +558,9 @@ OUTLOOK_CAVEAT = (
 
 class HiringOutlook(BaseModel):
     label: OutlookLabel | None = Field(description="None when no signal had enough data.")
+    lean: OutlookLean | None = Field(
+        None, description="Set at Low confidence, where the label is held at Competitive."
+    )
     reason: str = Field(description="One line, citing the signal that drove the label.")
     score: float | None = Field(
         None, ge=0, le=1, description="Code-computed difficulty score (0 easy, 1 hard)."
@@ -659,7 +669,9 @@ class BriefDraft(BaseModel):
     insights: list[InsightDraft] = Field(min_length=3, max_length=8)
     suggested_title: str = Field(description="A title from the allowed list.")
     lead_skills: list[str] = Field(
-        default_factory=list, max_length=8, description="From the computed top skills only."
+        default_factory=list,
+        max_length=8,
+        description="From LEAD SKILLS only; code rejects more than 5 with a retry message.",
     )
     outlook_reason: str = Field(description="One line explaining the given outlook label.")
     ad_tips: list[AdTipDraft] = Field(
@@ -719,12 +731,19 @@ OutlierMethod = Literal["iqr", "sanity_bounds"]
 
 class PayMetrics(BaseModel):
     currency: str | None
+    period: ShownPeriod = Field(
+        "annual", description="'monthly' for intern searches; the values below stay annual."
+    )
     sample_size: int = Field(0, ge=0, description="Salaries used after exclusions.")
     evidence_ids: list[str] = Field(default_factory=list)
     p25: float | None = None
     median: float | None = None
     p75: float | None = None
     iqr_to_median: float | None = Field(None, description="Spread: (p75 - p25) / median.")
+    minimum: float | None = Field(None, description="Lowest kept salary: the pay strip's left end.")
+    maximum: float | None = Field(None, description="Highest kept salary: the strip's right end.")
+    minimum_ids: list[str] = Field(default_factory=list, description="Postings at the minimum.")
+    maximum_ids: list[str] = Field(default_factory=list, description="Postings at the maximum.")
     disclosed_count: int = Field(0, ge=0, description="Relevant postings with real pay.")
     disclosed_ids: list[str] = Field(
         default_factory=list, description="Those postings: the evidence for the disclosure rate."
@@ -798,6 +817,9 @@ class OutlookSignal(BaseModel):
 class OutlookMetrics(BaseModel):
     score: float | None = Field(description="Weighted difficulty in [0, 1]; None if no signals.")
     label: OutlookLabel | None
+    lean: OutlookLean | None = Field(
+        None, description="Low confidence only: the side of Competitive the score falls on."
+    )
     confidence: MetricConfidence
     signals: list[OutlookSignal]
     cutoffs: str

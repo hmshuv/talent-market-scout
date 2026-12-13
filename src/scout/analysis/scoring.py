@@ -18,6 +18,7 @@ from scout.schemas import (
     Direction,
     MetricConfidence,
     OutlookLabel,
+    OutlookLean,
     OutlookMetrics,
     OutlookSignal,
     PayMetrics,
@@ -65,6 +66,9 @@ that one posting moves the value by 10 points or more."""
 MIN_SKILL_POSTINGS = HIGH_MIN_N
 """Top-3 skill coverage swings by a third when one of a dozen postings changes, so the
 specialisation signal needs 30+ postings that list skills."""
+LEAN_MIDPOINT = (FAVOURABLE_BELOW + HARD_TO_FILL_FROM) / 2
+"""At Low confidence the label is held at Competitive; the score's side of the band's middle
+(0.50) says which way it leans."""
 HIGH_OUTLOOK_SIGNALS = 4
 MEDIUM_OUTLOOK_SIGNALS = 3
 """Outlook confidence: 4-5 of the 5 signals scored is High, 3 Medium, fewer Low."""
@@ -240,6 +244,23 @@ def label_for(score: float) -> OutlookLabel:
     return "Competitive" if score < HARD_TO_FILL_FROM else "Hard to fill"
 
 
+def confident_label(score: float, level: Confidence) -> tuple[OutlookLabel, OutlookLean | None]:
+    """The label and, at Low confidence, the lean. Favourable and Hard to fill are strong
+    claims a client acts on; one or two scored signals cannot carry them, so a Low outlook
+    stays Competitive and says which way the evidence points."""
+    label = label_for(score)
+    if level != "Low":
+        return label, None
+    return "Competitive", "favourable" if score < LEAN_MIDPOINT else "hard to fill"
+
+
+def describe_label(label: OutlookLabel | None, lean: OutlookLean | None) -> str:
+    """'Competitive, leaning hard to fill': the label as every surface prints it."""
+    if label is None:
+        return "Not scored"
+    return f"{label}, leaning {lean}" if lean else label
+
+
 def outlook_confidence(scored: int, total: int) -> MetricConfidence:
     """More scored signals means the label rests on more independent evidence."""
     if scored >= HIGH_OUTLOOK_SIGNALS:
@@ -262,9 +283,11 @@ def hiring_outlook(demand: DemandMetrics, pay: PayMetrics, skills: SkillMetrics)
     confidence = outlook_confidence(len(scored), len(signals))
     total = sum(s.weight for s in scored)
     score = sum(s.weight * (s.difficulty or 0.0) for s in scored) / total if total else None
+    label, lean = (None, None) if score is None else confident_label(score, confidence.level)
     return OutlookMetrics(
         score=score,
-        label=None if score is None else label_for(score),
+        label=label,
+        lean=lean,
         confidence=confidence,
         signals=signals,
         cutoffs=CUTOFFS,

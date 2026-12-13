@@ -9,8 +9,15 @@ from __future__ import annotations
 
 import pytest
 
-from scout.analysis.scoring import EXPLANATIONS, direction_of, hiring_outlook
+from scout.analysis.scoring import (
+    EXPLANATIONS,
+    confident_label,
+    describe_label,
+    direction_of,
+    hiring_outlook,
+)
 from scout.schemas import (
+    Confidence,
     Counted,
     DemandMetrics,
     Direction,
@@ -111,3 +118,29 @@ def test_an_unscored_signal_says_why_and_has_no_direction() -> None:
     assert signals["pay_spread"].explanation == "Not scored: 7 stated salaries (needs 10)."
     assert "unknown" in signals["market_size"].explanation
     assert signals["freshness"].explanation == "Not scored: 0 dated postings (needs 10)."
+
+
+@pytest.mark.parametrize(
+    ("score", "level", "label", "lean"),
+    [
+        (0.31, "Low", "Competitive", "favourable"),
+        (0.70, "Low", "Competitive", "hard to fill"),
+        (0.45, "Low", "Competitive", "favourable"),
+        (0.55, "Low", "Competitive", "hard to fill"),
+        (0.31, "Medium", "Favourable", None),
+        (0.70, "High", "Hard to fill", None),
+        (0.50, "Medium", "Competitive", None),
+    ],
+)
+def test_strong_labels_need_at_least_medium_confidence(
+    score: float, level: Confidence, label: str, lean: str | None
+) -> None:
+    """One or two scored signals cannot carry 'Favourable' or 'Hard to fill': the label holds
+    at Competitive and says which way the score leans (its side of 0.50)."""
+    assert confident_label(score, level) == (label, lean)
+
+
+def test_the_lean_is_printed_with_the_label() -> None:
+    assert describe_label("Competitive", "hard to fill") == "Competitive, leaning hard to fill"
+    assert describe_label("Favourable", None) == "Favourable"
+    assert describe_label(None, None) == "Not scored"

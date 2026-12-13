@@ -171,13 +171,11 @@ def test_no_ppo_fact_below_the_floor_of_five_postings() -> None:
 
 
 def test_an_intern_brief_shows_a_ppo_tile() -> None:
-    from tests.test_render import fixed_brief
-
     base = fixture_state()["metrics"]
-    assert len(view.tiles(fixed_brief(), base)) == 4, "no PPO tile outside intern searches"
+    assert len(view.tiles(base)) == 4, "no PPO tile outside intern searches"
     metrics, _ = build_metrics(intern_state(3, 12))
     with_ppo: Any = base.model_copy(update={"conversion": metrics.conversion})
-    tile = view.tiles(fixed_brief(), with_ppo)[-1]
+    tile = view.tiles(with_ppo)[-1]
     assert (tile.label, tile.value, tile.caption) == ("Mention a PPO", "25%", "3 of 12 postings")
 
 

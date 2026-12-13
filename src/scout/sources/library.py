@@ -112,13 +112,29 @@ def _from_record(source: SourceName, query: dict[str, Any]) -> RecordedSearch | 
 
 
 def _records(folder: Path) -> Iterable[dict[str, Any]]:
+    """Each readable recording in the folder: its query and when it was recorded."""
     for path in sorted(folder.glob("*.json")):
         try:
             record = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue  # an unreadable recording fails loudly when replayed, not here
         if isinstance(record, dict) and isinstance(record.get("query"), dict):
-            yield record["query"]
+            yield record
+
+
+def recorded_on(request_text: str) -> str | None:
+    """When the newest page replayed for this request was recorded (ISO 8601), so the
+    gallery can say how old a sample's postings are."""
+    dates = [
+        str(record["recorded_at"])
+        for name, folders in FOLDERS.items()
+        for folder in folders
+        for record in _records(folder)
+        if record.get("recorded_at")
+        and (search := _from_record(name, record["query"])) is not None
+        and search.request_text == request_text
+    ]
+    return max(dates, default=None)
 
 
 def recorded_searches(sources: Iterable[SourceName] | None = None) -> list[RecordedSearch]:
@@ -128,7 +144,8 @@ def recorded_searches(sources: Iterable[SourceName] | None = None) -> list[Recor
     pages: dict[tuple[Any, ...], set[int]] = {}
     for name in names:
         for folder in FOLDERS[name]:
-            for query in _records(folder):
+            for record in _records(folder):
+                query = record["query"]
                 search = _from_record(name, query)
                 if search is None:
                     continue

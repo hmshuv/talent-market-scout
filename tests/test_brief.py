@@ -10,9 +10,9 @@ import pytest
 
 from scout.brief.ad_tips import ad_tips
 from scout.brief.assemble import insight_from
-from scout.brief.facts import build_facts, outlook_lines
+from scout.brief.facts import build_facts, lead_skill_options, outlook_lines
 from scout.brief.grounding import allowed_values, ungrounded_figures
-from scout.brief.money import format_money, indian_grouping, score_text
+from scout.brief.money import format_money, indian_grouping, score_text, short_money
 from scout.brief.required import names_in, required_problems
 from scout.brief.validate import DraftRules, allowed_titles, draft_problems
 from scout.nodes.compute_metrics import build_metrics
@@ -35,6 +35,20 @@ from tests.brief_fixture import QUERY, fixture_state, rules_for
 )
 def test_format_money(amount: float, currency: str, shown: str) -> None:
     assert format_money(amount, currency) == shown
+
+
+@pytest.mark.parametrize(
+    ("annual", "currency", "shown"),
+    [
+        (180_000, "INR", "₹15,000/month"),
+        (1_440_000, "INR", "₹1,20,000/month"),
+        (15_000, "USD", "$1,250/month"),
+    ],
+)
+def test_intern_pay_is_shown_per_month(annual: float, currency: str, shown: str) -> None:
+    """Stipends are quoted monthly; '₹1.8 LPA' would read as a salary."""
+    assert format_money(annual, currency, "monthly") == shown
+    assert short_money(annual, currency, "monthly") == shown
 
 
 @pytest.mark.parametrize(
@@ -230,7 +244,7 @@ def test_a_grounded_draft_has_no_problems() -> None:
         ({"summary": "211 ads are listed. The outlook score is high."}, "summary mentions the"),
         ({"outlook_reason": "A small set of 50 postings makes hiring harder."}, "Sample size"),
         ({"outlook_reason": "Pay rose 12%."}, "outlook_reason uses figures"),
-        ({"lead_skills": ["SQL", "Kubernetes"]}, "lead_skills ['Kubernetes'] are not top skills"),
+        ({"lead_skills": ["SQL", "Kubernetes"]}, "lead_skills ['Kubernetes'] are not in LEAD"),
         ({"suggested_title": "Data Scientist"}, "suggested_title must be one of: data analyst"),
         ({"ad_tips": []}, "ad_tips must reword each AD TIPS entry once"),
     ],
@@ -367,6 +381,35 @@ def test_a_directional_figure_in_the_summary_must_carry_its_caveat() -> None:
     assert draft_problems(draft(*GOOD, summary=caveated), rules) == []
 
 
+@pytest.mark.parametrize("label", ["Low confidence", "medium-confidence", "HIGH CONFIDENCE"])
+def test_a_summary_naming_a_confidence_level_is_rejected(label: str) -> None:
+    """Confidence is printed beside each figure; inside the summary it reads as jargon."""
+    caveated = SUMMARY.format(finding=f"Median pay is ₹14.5 LPA ({label}, directional)")
+    problems = draft_problems(draft(*GOOD, summary=caveated), rules_for(fixture_state()))
+    assert any("summary names a confidence level" in p for p in problems)
+
+
+def test_lead_skills_are_common_skills_and_at_most_five() -> None:
+    """SQL 36%, Power BI 27%, Python 18% of skill-listing postings lead; Excel (1) cannot."""
+    state = fixture_state()
+    rules = rules_for(state)
+    assert rules.lead_skills == ("SQL", "Power BI", "Python")
+    problems = draft_problems(draft(*GOOD, lead_skills=["SQL", "Excel"]), rules)
+    assert any("lead_skills ['Excel'] are not in LEAD SKILLS" in p for p in problems)
+    six = replace(rules, lead_skills=("SQL", "Power BI", "Python", "A", "B", "C"))
+    problems = draft_problems(draft(*GOOD, lead_skills=list(six.lead_skills)), six)
+    assert any("choose at most 5" in p for p in problems)
+
+
+def test_a_skill_under_15_percent_of_skill_listing_postings_cannot_lead() -> None:
+    """Python is in 2 of 11 (18%); with 3 more listing postings it is 2 of 14 (14%)."""
+    metrics = fixture_state()["metrics"]
+    top = metrics.skills.top_skills
+    diluted = [item.model_copy(update={"share": item.count / 14}) for item in top]
+    skills = metrics.skills.model_copy(update={"top_skills": diluted, "with_skills_count": 14})
+    assert [i.label for i in lead_skill_options(skills)] == ["SQL", "Power BI"]
+
+
 def test_firm_figures_in_the_summary_need_no_caveat() -> None:
     """50 is also a firm figure (postings analysed), so quoting it is never flagged."""
     firm = SUMMARY.format(finding="Only 7 of 50 postings (14%) state a salary")
@@ -475,3 +518,15 @@ def test_each_requirement_is_met_by_its_own_template_sentence() -> None:
             dimension="demand", statement=requirement.statement, metric_keys=[requirement.keys[0]]
         )
         assert required_problems([insight], [requirement]) == [], requirement.what
+
+
+def test_an_intern_search_states_its_pay_facts_as_a_monthly_stipend() -> None:
+    state = fixture_state()
+    state["request"] = state["request"].model_copy(update={"seniority": "intern"})
+    metrics = build_metrics(state)[0]
+    assert metrics.pay.period == "monthly"
+    assert metrics.pay.median is not None, "values stay annual; only the display changes"
+    median = build_facts(metrics)["salary.median"].text
+    assert median.startswith("median monthly stipend ₹")
+    assert "/month" in median
+    assert "LPA" not in median
