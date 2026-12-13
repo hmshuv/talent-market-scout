@@ -48,17 +48,24 @@ def test_a_stalled_model_hands_over_at_its_attempt_limit(install_models: Install
     assert ATTEMPT <= time.monotonic() - began < ATTEMPT + 0.3
 
 
-def test_intake_hands_over_sooner_than_other_fast_nodes(install_models: InstallModels) -> None:
+def test_intake_hands_over_sooner_than_other_fast_nodes(
+    install_models: InstallModels, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A person waits on intake (and on each clarify answer it parses): its attempt limit is
-    tighter than the fast purpose's, and only inside intake."""
+    tighter than the fast purpose's, and only inside intake.
+
+    The purpose and node limits are widened far past the cap, so only the cap can end the
+    hung attempt, however slow the machine running the test."""
     assert config.INTAKE_ATTEMPT_TIMEOUT_S == 8.0
-    short = ATTEMPT / 2
+    short, purpose_limit = 0.1, 5.0
+    monkeypatch.setattr(llm, "ATTEMPT_TIMEOUT_S", {"fast": purpose_limit, "quality": 5.0})
+    monkeypatch.setattr(llm, "NODE_DEADLINE_S", 4 * purpose_limit)
     install_models([HANG], [VALID])
     node = bounded(lambda state: structured_call(ClarityAssessment, PROMPT, purpose="fast"), short)
     began = time.monotonic()
     _, label = node({})
     assert label == "openai:fallback-model"
-    assert short <= time.monotonic() - began < ATTEMPT
+    assert short <= time.monotonic() - began < purpose_limit / 2
     assert llm._attempt_cap.get() is None, "the cap ends with the node"
 
 
