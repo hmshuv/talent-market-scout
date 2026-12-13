@@ -413,6 +413,16 @@ class UiSettings(BaseSettings):
         "the job sources' tiny live budgets (Adzuna: 25 calls in total). On a shared UI, "
         "visitors' live runs are capped by PublicLiveSettings unless OWNER_MODE=true.",
     )
+    expose_docs: bool = Field(
+        False,
+        description="Serve /docs and /openapi.json. Off in production: the schema maps every "
+        "route for a visitor and helps no one using the workspace.",
+    )
+    log_format: Literal["text", "json"] = Field(
+        "text",
+        description="json in the container: one object per line with the run id, for log "
+        "search; text keeps local development readable.",
+    )
 
 
 class PublicLiveSettings(BaseSettings):

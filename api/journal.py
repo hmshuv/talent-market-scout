@@ -42,6 +42,11 @@ class Journal:
         finally:
             conn.close()
 
+    def ping(self) -> None:
+        """Raise sqlite3.Error when the journal cannot be opened (the health check)."""
+        with self.db() as db:
+            db.execute("SELECT 1")
+
     def limit(self, ip: str, limit: int = 30) -> None:
         """Sliding minute, with an atomic count and insertion across competing threads."""
         now = self.clock()

@@ -3,14 +3,18 @@
 import asyncio
 import hashlib
 import json
+import logging
+import re
 import secrets
 import sqlite3
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 from uuid import uuid4
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
@@ -21,9 +25,20 @@ from scout.durable import durable_graph
 from scout.sources.library import library
 from scout.ui import runner
 
-from .gallery import identifier, load
+from .gallery import entry, identifier, load
 from .journal import Journal
 from .service import admit, check_edits, execute, resume
+from .web import (
+    cache_control,
+    configure_json_logs,
+    content_security_policy,
+    run_id,
+    security_headers,
+)
+
+log = logging.getLogger("api")
+RUN_PATH = re.compile(r"^/runs/([a-f0-9]{32})(?:/|$)")
+"""Requests about one run: their log lines carry its id."""
 
 
 class Start(BaseModel):
@@ -52,9 +67,22 @@ def catalog() -> dict[str, Any]:
 
 
 def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> FastAPI:
-    app = FastAPI(title="Talent Market Scout", version="1.0")
+    """The workspace API and its static export, from one process (see docs/deployment.md)."""
+    ui = get_ui_settings()
+    if ui.log_format == "json":
+        configure_json_logs()
+    docs = ui.expose_docs
+    app = FastAPI(
+        title="Talent Market Scout",
+        version="1.0",
+        docs_url="/docs" if docs else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if docs else None,
+    )
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
     db = Journal(root / "api.sqlite")
     store = memory.open_store(root / "memory.sqlite")
+    headers = security_headers(content_security_policy(static) if static.is_dir() else "")
 
     @lru_cache(maxsize=1)
     def graph() -> Any:
@@ -72,7 +100,22 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
             return JSONResponse({"detail": "Request is too large."}, 413)
         token = request.cookies.get("scout") or secrets.token_hex(32)
         request.state.user = hashlib.sha256(token.encode()).hexdigest()
-        response = await call_next(request)
+        match = RUN_PATH.match(request.url.path)
+        run = run_id.set(match.group(1) if match else None)
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+            if not request.url.path.startswith("/_next/"):
+                elapsed = (time.perf_counter() - started) * 1000
+                log.info(
+                    "%s %s %s %.0fms",
+                    request.method,
+                    request.url.path,
+                    response.status_code,
+                    elapsed,
+                )
+        finally:
+            run_id.reset(run)
         if not request.cookies.get("scout") and not request.url.path.startswith("/_next/"):
             response.set_cookie(
                 "scout",
@@ -82,11 +125,16 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
                 secure=request.url.scheme == "https",
                 max_age=2592000,
             )
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "same-origin"
-        if not request.url.path.startswith("/_next/"):
-            response.headers["Cache-Control"] = "private, no-store"
+        response.headers.update(headers)
+        response.headers["Cache-Control"] = cache_control(request.url.path)
         return response
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        """For the container and the host's health checks: the process answers and its
+        journal opens. It never touches a model or a job source."""
+        db.ping()
+        return {"status": "ok"}
 
     @app.exception_handler(ConfigError)
     async def configuration(request: Request, exc: ConfigError) -> JSONResponse:
@@ -109,10 +157,7 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
         return {
             "live": get_ui_settings().allow_live_mode,
             "configured": configured,
-            "samples": [
-                {"id": key, "title": i.request_text, "pages": i.pages}
-                for key, i in catalog().items()
-            ],
+            "samples": [entry(i) for i in catalog().values()],
         }
 
     @app.get("/samples/{key}")

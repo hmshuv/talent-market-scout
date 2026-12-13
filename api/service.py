@@ -20,6 +20,7 @@ from scout.ui import runner
 
 from .journal import Journal
 from .reports import project
+from .web import run_id
 
 
 def admit(mode: SourceMode, key: str, ip: str, *, start: bool) -> None:
@@ -106,7 +107,7 @@ def heading(request: HiringRequest) -> str:
 
 def execute(graph: Any, db: Journal, key: str, user: str, mode: SourceMode, payload: Any) -> None:
     """Persist custom events immediately and expose only the report projection of updates."""
-    token = web_mode.set(mode)
+    token, run = web_mode.set(mode), run_id.set(key)
     partial: ScoutState = {}
 
     def event(raw: Any) -> None:
@@ -140,9 +141,10 @@ def execute(graph: Any, db: Journal, key: str, user: str, mode: SourceMode, payl
             data["request"] = state["request"].model_dump(mode="json")
             db.publish(key, {"type": "complete"}, data)
     except Exception:
-        logging.exception("Graph worker failed for %s", key)
+        logging.exception("Graph worker failed")
         db.publish(
             key, {"type": "failed", "message": "The search was interrupted. Try a recorded sample."}
         )
     finally:
         web_mode.reset(token)
+        run_id.reset(run)

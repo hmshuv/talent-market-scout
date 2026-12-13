@@ -91,8 +91,10 @@ npm --prefix web run build
 uv run uvicorn api.main:create_app --factory --no-proxy-headers
 ```
 
-FastAPI serves the static App Router export and [API documentation](http://127.0.0.1:8000/docs).
-Keep the browser cookie across requests. Start with `POST /runs`, stream
+FastAPI serves the static App Router export. Set `EXPOSE_DOCS=true` to also serve the
+[API documentation](http://127.0.0.1:8000/docs); it is off by default so a public deployment
+does not publish its route map. `GET /health` answers for health checks without touching a
+model or a job source. Keep the browser cookie across requests. Start with `POST /runs`, stream
 `GET /runs/{id}/events` and send the pause ID and answer to `POST /runs/{id}/resume`.
 Read the result at `GET /runs/{id}`. Browse recordings at `GET /samples`. Inspect
 or clear remembered preferences with `GET /prefs` or `DELETE /prefs`. Remove individual
@@ -272,6 +274,9 @@ error boundary keeps a rendering fault in one panel from blanking the page.
 - **Free quotas are small.** Adzuna's key allows 25 calls in total and JSearch 150 requests a month.
   Responses are cached, and the guards stop live calls before a budget is exceeded.
 - **Countries:** India, the US and the UK only.
+- **One stalled model call can hold a run.** Fast-chain models have a 120s timeout with two SDK
+  retries; one cold extraction took 223s once (the same run took 15s on retry).
+- **GZip, not Brotli.** Brotli would add a dependency for a few kilobytes on a static export.
 - **Adzuna's remote matching is a keyword.** Adzuna has no remote filter, so "remote" is added to
   its query and only ads that say it are found. When Adzuna's total is below the postings found
   across sources, it is not used as the market size.

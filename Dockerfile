@@ -1,5 +1,7 @@
 FROM node:22-bookworm-slim AS frontend
-ENV NEXT_TELEMETRY_DISABLED=1
+# The public address, so link previews get an absolute image URL (docker build --build-arg).
+ARG SITE_URL=http://localhost:8000
+ENV NEXT_TELEMETRY_DISABLED=1 SITE_URL=$SITE_URL
 WORKDIR /web
 COPY web/package*.json ./
 RUN npm ci --no-audit --no-fund
@@ -13,7 +15,7 @@ COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /srv/scout
 ENV PATH="/srv/scout/.venv/bin:$PATH" PYTHONUNBUFFERED=1 \
     ALLOW_LIVE_MODE=false OWNER_MODE=false JSEARCH_MODE=replay ADZUNA_MODE=replay \
-    PORT=8000 OPENBLAS_NUM_THREADS=1
+    PORT=8000 OPENBLAS_NUM_THREADS=1 LOG_FORMAT=json EXPOSE_DOCS=false
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-install-project --no-dev --no-cache
 COPY src/ src/
@@ -25,5 +27,6 @@ COPY tests/fixtures/ tests/fixtures/
 COPY --from=frontend /web/out web/out
 USER scout
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:'+os.environ['PORT']+'/', timeout=3)"
-CMD ["sh","-c","exec uvicorn api.main:create_app --factory --host 0.0.0.0 --port $PORT --no-proxy-headers"]
+HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:'+os.environ['PORT']+'/health', timeout=3)"
+# The app logs each request as JSON with its run id, so uvicorn's access log is off.
+CMD ["sh","-c","exec uvicorn api.main:create_app --factory --host 0.0.0.0 --port $PORT --no-proxy-headers --no-access-log"]

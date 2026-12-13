@@ -41,11 +41,14 @@ not durable interviews or metered live runs.
 
 1. Connect the reviewed repository revision in Render and create a Web Service.
 2. Choose Docker, the root Dockerfile, one Free instance, and health check path
-   `/samples`. Leave the start command blank. The image reads Render's `PORT`.
-3. Keep `ALLOW_LIVE_MODE=false`, `OWNER_MODE=false`, `ADZUNA_MODE=replay` and
+   `/health`. Leave the start command blank. The image reads Render's `PORT`.
+3. Set `SITE_URL` to the service's public address (for example
+   `https://talent-market-scout.onrender.com`). Render passes it to the build, so link
+   previews in chat apps and social posts load the Open Graph image.
+4. Keep `ALLOW_LIVE_MODE=false`, `OWNER_MODE=false`, `ADZUNA_MODE=replay` and
    `JSEARCH_MODE=replay`. Do not enter model keys or job keys. Replay blocks job
    calls, but an interactive analysis with keys can still spend model quota.
-4. Open `/samples`. Verify both `live` and `configured` are false. Open a sample
+5. Open `/samples`. Verify both `live` and `configured` are false. Open a sample
    in the browser and check the evidence links and both downloads.
 
 Never publish the local recordings or copy a local environment file into an image.
