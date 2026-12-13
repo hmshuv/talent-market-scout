@@ -39,6 +39,8 @@ summary: exactly 3 sentences.
 sentence must say so (e.g. "directional, based on 7 of 50 postings").
 3. What the client should do, drawn from AD TIPS.
 Code appends the dated trend.* facts verbatim. Leave them out of the draft insights.
+Never infer difficulty from sample size. Only an API total measures market size.
+Use the exact REQUEST place in sentence one.
 Never mention a score (the outlook's is internal) in the summary or the outlook_reason.
 
 insights: 3 to 8 sentences, at most ONE per metric group (the group is shown in brackets \

@@ -60,7 +60,9 @@ def test_resume_and_country_preference_across_restarts(install_models: InstallMo
     other = runner.new_run_config(user_id="bob", thread_id=config["configurable"]["thread_id"])
     with pytest.raises(ValueError, match="No paused"):
         restore(graph, other)
-    resumed = runner.step(graph, runner.answer(first.pause, ["India"]), config, print)
+    resumed = runner.step(
+        graph, runner.answer(first.pause, {"answers": ["India"], "remember": True}), config, print
+    )
     assert resumed.pause.kind == "approve_plan"
     second = runner.step(
         durable_graph(), runner.start("devops"), runner.new_run_config(user_id="alice"), print
@@ -78,10 +80,15 @@ def test_recall_suggests_but_still_asks(install_models: InstallModels) -> None:
     config = runner.new_run_config(user_id="alice")
     text = "Engineer, Texas"
     a = runner.step(graph, runner.start(text), config, print)
-    runner.step(graph, runner.answer(a.pause, ["Software Engineer"]), config, print)
+    runner.step(
+        graph,
+        runner.answer(a.pause, {"answers": ["Software Engineer", "Whole state"], "remember": True}),
+        config,
+        print,
+    )
     b = runner.step(graph, runner.start(text), runner.new_run_config(user_id="alice"), print)
     assert b.pause.kind == "clarify"
-    assert "Previously: Software Engineer" in b.pause.payload["questions"][0]
+    assert b.pause.payload["options"][0][0] == "Software Engineer"
 
 
 def _turn(*names: str) -> AIMessage:
@@ -142,7 +149,7 @@ def test_profile_fields_and_explicit_override(install_models: InstallModels) -> 
             graph, runner.start(text), runner.new_run_config(user_id="tester"), print
         )
 
-    plan("Senior Data Analyst, India, WFH. Display INR, use Adzuna")
+    plan("I usually hire Senior Data Analyst, India, WFH. By default display INR, use Adzuna")
     prefs = memory.profile(graph.store, "tester")["prefs"]
     assert prefs == {
         "seniority": "senior",
@@ -151,7 +158,7 @@ def test_profile_fields_and_explicit_override(install_models: InstallModels) -> 
         "currency": "INR",
         "sources": ["adzuna"],
     }
-    second = plan("junior nurse, Texas")
+    second = plan("junior nurse, Austin")
     assert second.values["request"].seniority == "junior"
     assert second.values["request"].work_mode == "remote"
     assert second.values["request"].currency == "USD"
@@ -192,3 +199,11 @@ def test_tool_arguments_cannot_escalate_target_or_profile(
     assert jobs.searches[0].target_postings == 100
     assert "plan-bound" in result.warnings[0]
     assert "approved posting target" in result.warnings[1]
+
+
+def test_refine_does_not_save_even_with_default_language(monkeypatch, tmp_path):
+    store = memory.open_store(tmp_path / "profile.sqlite")
+    monkeypatch.setattr(memory, "context", lambda: (store, "alice", "one"))
+    req = HiringRequest(raw_text="Always remote, India", work_mode="remote", country_code="in")
+    memory.defaults(req, [], remember=True, refine=True)
+    assert memory.profile(store, "alice")["prefs"] == {}

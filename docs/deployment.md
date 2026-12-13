@@ -10,9 +10,9 @@ docker run --rm -p 127.0.0.1:8000:8000 talent-market-scout
 ```
 
 Open [the workspace](http://127.0.0.1:8000) and choose **Samples**. This image ships
-only synthetic postings. Preview generation uses deterministic title matching,
-dictionary skills and listed pay. It needs no provider credentials. Its results can
-differ from a full analysis with a model. Static fonts are fetched at build time.
+only synthetic postings. The gallery reads saved full-pipeline reports and traces.
+Serving them needs no provider credentials. Prepare private recordings with
+`uv run python -m api.gallery` before mounting the directory. Static fonts are fetched at build time.
 
 For private analysis with models, export the model keys in your shell first. This
 command passes only those two keys and mounts the local recordings read-only.

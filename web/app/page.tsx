@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import {
   api,
   MissingRecording,
+  preferenceLabel,
+  reportTitle,
   thread,
   type Catalog,
   type EventData,
@@ -32,8 +34,8 @@ const blank: Catalog = { samples: [], live: false, configured: false }
 function Preferences() {
   const [profile, change] = useState<Prefs>()
   const [error, fail] = useState('')
-  const read = (method = 'GET') =>
-    api<Prefs>('/prefs', undefined, method)
+  const read = (method = 'GET', path = '/prefs') =>
+    api<Prefs>(path, undefined, method)
       .then(change)
       .catch((e) => fail(message(e)))
   useEffect(() => {
@@ -50,7 +52,15 @@ function Preferences() {
               {Object.entries(values).length ? (
                 Object.entries(values).map(([k, v]) => (
                   <p key={k}>
-                    {k.replaceAll('_', ' ')} · {String(v)}
+                    {preferenceLabel(name, k, v)} ·{' '}
+                    <button
+                      aria-label={'Delete ' + preferenceLabel(name, k, v)}
+                      onClick={() =>
+                        void read('DELETE', '/prefs/' + name + '?key=' + encodeURIComponent(k))
+                      }
+                    >
+                      Delete
+                    </button>
                   </p>
                 ))
               ) : (
@@ -96,18 +106,14 @@ export default function Workspace() {
   const done = !!report?.brief || !!stop
   const refine = !!key && !!report?.brief
   const [scope, setScope] = useState('')
-  const title = sample?.title || scope || turns[0]?.user || 'Market brief'
-  function approved(plan: Extract<Pause, { kind: 'approve_plan' }>['payload']['plan']) {
-    setScope(
-      plan.title_variants[0].replace(/(^| )\w/g, (s) => s.toUpperCase()) + ', ' + plan.location,
-    )
-  }
-
+  const [remember, save] = useState(false)
+  const title = reportTitle(sample?.title, scope)
   function reset() {
     revision.current++
     stream.current?.close()
     offset.current = '0'
     setScope('')
+    save(false)
     id('')
     setSample(undefined)
     setTurns([])
@@ -138,6 +144,7 @@ export default function Workspace() {
       const next = await api<Report>('/samples/' + item.id)
       if (gen === revision.current) {
         setReport(next)
+        trace(next.trace ?? [])
         progress('')
       }
     } catch (e) {
@@ -175,6 +182,9 @@ export default function Workspace() {
         case 'trace':
           trace((old) => [...old, data])
           break
+        case 'parsed':
+          setScope(data.title)
+          break
         case 'fetched':
           fetched(data.count)
           break
@@ -183,7 +193,7 @@ export default function Workspace() {
           break
         case 'pause':
           source.close()
-          if (data.kind === 'approve_plan') approved(data.payload.plan)
+          setScope(data.title)
           ask(data)
           work(false)
           progress('')
@@ -227,7 +237,13 @@ export default function Workspace() {
     progress('Reading the request…')
     setTurns([...historyTurns, { user: text }])
     try {
-      const run = await api<{ id: string }>('/runs', { request: text, mode, previous: old })
+      const run = await api<{ id: string }>('/runs', {
+        request: text,
+        mode,
+        previous: old,
+        remember: remember && !refine,
+      })
+      save(false)
       id(run.id)
       history.replaceState(null, '', '?run=' + run.id)
       listen(run.id)
@@ -236,12 +252,12 @@ export default function Workspace() {
       setDraft(text)
     }
   }
-  async function answer(value: unknown, label: string, alt?: string) {
+  async function answer(value: unknown, label: string, alt?: string, keep = false) {
     if (!pause || busy) return
     fail('')
     work(true)
     try {
-      await api('/runs/' + key + '/resume', { pause_id: pause.id, value })
+      await api('/runs/' + key + '/resume', { pause_id: pause.id, value, remember: keep })
       if (value === 'cancel') {
         reset()
         if (alt) {
@@ -251,8 +267,6 @@ export default function Workspace() {
         }
         return
       }
-      if (pause.kind === 'approve_plan' && typeof value === 'object')
-        approved({ ...pause.payload.plan, ...value })
       setTurns((t) => [
         ...t,
         {
@@ -294,8 +308,9 @@ export default function Workspace() {
           if (ignore) return
           setMode(saved.mode)
           setTurns(thread(saved.history))
+          setScope(saved.title ?? '')
           if (saved.pause) {
-            if (saved.pause.kind === 'approve_plan') approved(saved.pause.payload.plan)
+            setScope(saved.pause.title)
             ask(saved.pause)
             trace(saved.trace)
             offset.current = String(saved.cursor)
@@ -378,7 +393,11 @@ export default function Workspace() {
         </span>
       </a>
     ))
-  const props = { busy, cancel: () => answer('cancel', ''), reply: answer }
+  const props = {
+    busy,
+    cancel: () => answer('cancel', ''),
+    reply: (value: unknown, label: string, keep?: boolean) => answer(value, label, undefined, keep),
+  }
   const credits = lines.reduce((sum, x) => sum + (x.credits ?? 0), 0)
   return (
     <>
@@ -477,9 +496,9 @@ export default function Workspace() {
             {sample && (
               <>
                 <p className="bubble">{sample.title}</p>
-                <h3>Recorded sample</h3>
+                <h3>Saved analysis</h3>
                 <p>
-                  Explore the postings behind each underlined number. This preview uses saved data
+                  Explore the postings behind each underlined number. This report uses saved results
                   and spends no API credits.
                 </p>
                 {gallery.length > 1 && <h3>Other recorded searches</h3>}
@@ -494,6 +513,7 @@ export default function Workspace() {
             {pause?.kind === 'clarify' && <Question key={pause.id} pause={pause} {...props} />}
             {pause?.kind === 'approve_plan' && (
               <PlanCard
+                runId={key}
                 key={pause.id}
                 pause={pause}
                 {...props}
@@ -587,6 +607,16 @@ export default function Workspace() {
                   {busy ? 'Working…' : refine ? 'Run follow-up' : 'Run search'} ↑
                 </button>
               </div>
+              {!refine && (
+                <label className="flex gap-2 items-center">
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={(e) => save(e.target.checked)}
+                  />{' '}
+                  Remember this
+                </label>
+              )}
             </form>
           )}
         </section>

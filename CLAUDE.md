@@ -56,7 +56,7 @@ stop, broaden or fan out. Keep graph routes pure and test them without providers
   (.cache/memory.sqlite). Use independent connections because Store manages transactions.
   Tests use InMemorySaver except when exercising persistence or the app itself.
 - `("prefs", user_id)` learns explicit country, seniority, mode, display currency and source
-  preferences from user text and answers. Never learn from model-rewritten raw text. Fill
+  preferences only on an explicit default statement or Remember this. Never learn from refinements. Never learn from model-rewritten raw text. Fill
   only missing fields, document defaults in assumptions and never enable a disabled source.
   `("clarifications", user_id)` suggests past answers while keeping the human interrupt.
 - `("runs", role_slug, location_slug)` stores dated aggregates keyed by profile and thread,
@@ -291,7 +291,7 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 Difficulty score in [0, 1], weighted mean over signals with enough data (weights renormalised):
 | Signal | Weight | Difficulty curve | Scored when |
 |---|---|---|---|
-| market_size | 0.30 | 1 − log10(ads/20)/2, clamped: ≤20 ads → 1, 200 → 0.5, ≥2,000 → 0 | any relevant posting |
+| market_size | 0.30 | 1 − log10(ads/20)/2, clamped: ≤20 ads → 1, 200 → 0.5, ≥2,000 → 0 | Adzuna API count only, otherwise unknown and omitted |
 | freshness | 0.35 | share posted in the last 14 days | ≥ 10 dated postings |
 | skill_specialisation | 0.20 | 1 − top-3 skill coverage of skill-listing postings | ≥ 30 postings list skills |
 | pay_spread | 0.10 | 1 − min(IQR/median ÷ 0.5, 1) (tight band = harder) | ≥ 10 salaries |

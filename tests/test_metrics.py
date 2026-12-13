@@ -292,7 +292,7 @@ def test_market_size_curve_is_logarithmic_between_niche_and_common() -> None:
     assert difficulty == pytest.approx({5: 1.0, 20: 1.0, 200: 0.5, 2_000: 0.0, 50_000: 0.0})
 
 
-def test_single_posting_scores_only_the_market_size() -> None:
+def test_single_posting_has_no_market_size() -> None:
     """Every other signal needs 10+ data points (30+ for skills), so one posting leaves them
     out rather than letting a single ad decide freshness or spread."""
     postings = {"only": posting("only", company=None)}
@@ -301,10 +301,10 @@ def test_single_posting_scores_only_the_market_size() -> None:
     pay, _ = pay_metrics(postings, extractions, "INR")
     outlook = hiring_outlook(demand, pay, skill_metrics(extractions))
     scored = {s.name: s.difficulty for s in outlook.signals if s.difficulty is not None}
-    assert scored == {"market_size": 1.0}  # 1 relevant posting, no Adzuna total
-    assert outlook.score == pytest.approx(1.0)
+    assert scored == {}
+    assert outlook.score is None
     assert (outlook.confidence.level, outlook.confidence.reason) == (
-        "Low", "1 of 5 signals had enough data",
+        "Low", "0 of 5 signals had enough data",
     )  # fmt: skip
     assert demand.median_age_days == 0
     assert demand.top_employers == []
@@ -486,3 +486,38 @@ def test_without_snippets_there_is_no_snippet_caveat() -> None:
     metrics = build_metrics(mixed_state(full_text=10, snippets=0))[0]
     assert metrics.skills.basis == "all"
     assert TRUNCATION_ASSUMPTION not in metrics.assumptions
+
+
+@pytest.mark.parametrize("size", [19, 29])
+def test_jsearch_only_reference_drops_market_size(size):
+    """Fourteen-day freshness and employer spread are the only available signals."""
+    jobs = {
+        str(i): posting(str(i), 0 if i < 10 else 25, company=f"Firm {i}", source="jsearch")
+        for i in range(size)
+    }
+    extracted = all_relevant(jobs)
+    demand = demand_metrics(jobs, extracted)
+    outlook = hiring_outlook(
+        demand, pay_metrics(jobs, extracted, "INR").metrics, skill_metrics(extracted)
+    )
+    market = next(s for s in outlook.signals if s.name == "market_size")
+    assert market.value is None
+    assert market.difficulty is None
+    assert "unknown" in market.explanation
+    assert outlook.score == pytest.approx((0.35 * 10 / size + 0.05 * (1 - 5 / size)) / 0.40)
+
+
+@pytest.mark.parametrize(
+    ("role", "repeat"),
+    [
+        ("AI Engineer", "Artificial Intelligence"),
+        ("Data Analyst", "Data Analysis"),
+        ("Senior Product Manager", "Product Management"),
+    ],
+)
+def test_role_only_mentions_do_not_inflate_skill_denominator(role, repeat):
+    skills = skill_metrics(
+        {"a": ex("a", skills=[repeat]), "b": ex("b", skills=[repeat, "SQL"])}, role=role
+    )
+    assert skills.with_skills_ids == ["b"]
+    assert [(s.label, s.share) for s in skills.top_skills] == [("SQL", 1.0)]

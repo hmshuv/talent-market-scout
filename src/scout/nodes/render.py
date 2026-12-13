@@ -83,7 +83,7 @@ def render(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     brief = state.get("brief")
     if brief is None:  # write_brief always sets one; guard so a bad resume cannot crash here
         return {"warnings": ["No brief was produced, so nothing was rendered."]}
-    markdown = render_markdown(brief, state.get("postings", {}), state["request"].raw_text)
+    markdown = render_markdown(brief, state.get("postings", {}), f"{brief.role}, {brief.location}")
     folder = run_folder(brief, _runs_dir(config))
     try:
         # The same role can finish twice in one second. Never overwrite earlier evidence.
@@ -104,7 +104,9 @@ def render(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     notes = []
     if metrics is not None and "plan" in state:
         try:
-            memory.snapshot(state["plan"], metrics, folder.name, state["request"])
+            memory.snapshot(
+                state.get("approved_scope", state["plan"]), metrics, folder.name, state["request"]
+            )
         except (sqlite3.Error, OSError) as exc:
             notes.append(f"Snapshot unavailable: {exc}")
     report("render", f"Saved the brief: {folder}")

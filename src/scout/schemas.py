@@ -102,7 +102,10 @@ class ClarifyQuestion(BaseModel):
     """One question for the user, tagged with what it asks about."""
 
     about: QuestionTopic = Field(description="role or location.")
-    text: str = Field(description="The question, answerable in a few words.")
+    text: str = Field(description="The question stem only, without listing choices.")
+    options: list[str] = Field(
+        default_factory=list, description="All suggested answers, one per chip."
+    )
 
 
 class QA(BaseModel):
@@ -833,7 +836,11 @@ class Comparison(BaseModel):
 
 
 class MarketMetrics(BaseModel):
-    """Everything compute_metrics produces; write_brief may only cite numbers from here."""
+    """The computed fact sheet, including the actual geography of retained postings."""
+
+    location_label: str = ""
+    elsewhere_ids: list[str] = Field(default_factory=list)
+    unspecified_location_ids: list[str] = Field(default_factory=list)
 
     previous: Comparison | None = None
     demand: DemandMetrics

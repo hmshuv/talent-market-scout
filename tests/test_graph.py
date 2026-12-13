@@ -127,7 +127,9 @@ def test_clarify_then_resume_reaches_plan(
     graph = new_graph()
     paused = start(graph, "data analyst")
     assert pause_kind(paused) == "clarify"
-    assert paused["__interrupt__"][0].value["questions"] == ["Which city?"]
+    assert paused["__interrupt__"][0].value["questions"] == [
+        "Where should we search? India · US · UK"
+    ]
 
     paused = resume(graph, paused, ["Bangalore"])
     assert pause_kind(paused) == "approve_plan"
@@ -180,7 +182,9 @@ INTERN = assessment(
     True, role="AI Engineer", location="India", location_scope="country", country_code="in",
     seniority="intern", work_mode="remote",
 )  # fmt: skip
-ASKS_COUNTRY = assessment(False, ["Which country?"], role="AI Engineer", work_mode="remote")
+ASKS_COUNTRY = assessment(
+    False, ["Where should we search? India · US · UK"], role="AI Engineer", work_mode="remote"
+)
 
 
 def test_remote_intern_answered_india_plans_a_remote_country_wide_search(
@@ -372,8 +376,7 @@ def test_broaden_is_capped_at_two_and_reported(
     assert len(result["postings"]) == 15
     assert result["warnings"] == [
         "Only 5 relevant postings (target 30): widened to postings from the last 90 days (was 30).",
-        "Only 10 relevant postings (target 30): widened the search from Bangalore to all of "
-        "India, so demand and pay figures describe India, not Bangalore alone.",
+        "Only 10 relevant postings (target 30): widened the search from Bangalore to all of India.",
         "Only 15 relevant postings after 2 of 2 broadening step(s) (target 30); figures from "
         "this sample carry lower confidence.",
     ]

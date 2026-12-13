@@ -62,6 +62,7 @@ def _rules(state: ScoutState, facts: FactSheet, outlook: list[str], role: str) -
         *(tip.text for tip in tips.values()),
         *outlook,
         *metrics.data_gaps,
+        metrics.location_label,
         request.raw_text,
         *(qa.answer for qa in state.get("clarifications", [])),
     ]
@@ -106,9 +107,7 @@ def _sources(state: ScoutState) -> dict[str, Any]:
     }
 
 
-def run_notes(
-    state: ScoutState, extra_notes: list[str], extra_models: list[str], *, offline: bool = False
-) -> RunNotes:
+def run_notes(state: ScoutState, extra_notes: list[str], extra_models: list[str]) -> RunNotes:
     """Run notes come entirely from state: the client's record of what was asked, searched and
     kept, and the technical record of how it was served."""
     metrics = state["metrics"]
@@ -116,7 +115,7 @@ def run_notes(
         notes=[*state.get("tech_notes", []), *extra_notes],
         queries_run=state.get("queries_run", []),
         models_used=[*state.get("models_used", []), *extra_models],
-        models_out_of_quota=[] if offline else _out_of_quota(),
+        models_out_of_quota=_out_of_quota(),
         extraction_cache_hits=state.get("extraction_cache_hits", 0),
     )
     return RunNotes(
@@ -132,7 +131,21 @@ def run_notes(
         broaden_attempts=state.get("broaden_attempts", 0),
         **_sources(state),
         searches=state.get("searches", []),
-        assumptions=list(dict.fromkeys([*state.get("assumptions", []), *metrics.assumptions])),
+        assumptions=list(
+            dict.fromkeys(
+                [
+                    *(
+                        a
+                        for a in state.get("assumptions", [])
+                        if not a.startswith("used saved preference:")
+                        or a.removeprefix("used saved preference: ")
+                        in state.get("saved_fields", {}).values()
+                    ),
+                    *metrics.assumptions,
+                    f"Location analysed: {metrics.location_label or state['plan'].place}.",
+                ]
+            )
+        ),
         warnings=state.get("warnings", []),
         technical=technical,
     )
@@ -145,7 +158,7 @@ def _drafted(
     metrics, rules = context.metrics, context.rules
     messages = build_write_brief_messages(
         state["request"],
-        state["plan"].place,
+        metrics.location_label or state["plan"].place,
         state.get("clarifications", []),
         rules,
         outlook,
@@ -168,7 +181,7 @@ def _fallback_note(brief: MarketBrief, label: str) -> dict[str, Any]:
     return {"tech_notes": [note]}
 
 
-def write_brief(state: ScoutState, *, offline: bool = False) -> dict[str, Any]:
+def write_brief(state: ScoutState) -> dict[str, Any]:
     """Write the brief with the quality model, or from templates if that fails."""
     report("write_brief", "Writing the brief around the computed figures")
     metrics = state["metrics"]
@@ -177,17 +190,13 @@ def write_brief(state: ScoutState, *, offline: bool = False) -> dict[str, Any]:
     role = state["request"].role or state["plan"].title_variants[0]
     context = BriefContext(
         role=role,
-        location=state["plan"].place,
+        location=metrics.location_label or state["plan"].place,
         generated_at=datetime.now(UTC),
         metrics=metrics,
         rules=_rules(state, facts, outlook, role),
-        run_notes=run_notes(state, [], [], offline=offline),
+        run_notes=run_notes(state, [], []),
         seniority=state["request"].seniority,
     )
-    if offline:
-        # The keyless preview never extracts work modes. Absence is not evidence of omission.
-        tips = {k: tip for k, tip in context.rules.tips.items() if k != "tip.state_work_mode"}
-        return {"brief": template_brief(replace(context, rules=replace(context.rules, tips=tips)))}
     groups = {fact.group for fact in facts.values()}
     attempts: list[str] = []
     if len(groups) < MIN_GROUPS_FOR_MODEL:

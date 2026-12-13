@@ -25,7 +25,7 @@ from scout.analysis.hiring_terms import (
     names_intern_level,
     without_conversion_terms,
 )
-from scout.knowledge import hints
+from scout.knowledge import contains, entries, hints
 from scout.llm import StructuredCallError, structured_call
 from scout.progress import report
 from scout.prompts.intake import build_intake_messages
@@ -161,6 +161,44 @@ def questions_to_ask(
     return kept[:MAX_CLARIFY_QUESTIONS]
 
 
+REGION_QUESTION = "Whole state, or a specific city?"
+
+
+def options_for(q: ClarifyQuestion, raw: str) -> ClarifyQuestion:
+    """Render the same choices in the sentence and in the controls."""
+    if q.text == REGION_QUESTION:
+        return q
+    choices = q.options
+    if not choices and q.about == "role":
+        families = {
+            "engineer": [
+                "Software Engineer",
+                "Data Engineer",
+                "Mechanical Engineer",
+                "Civil Engineer",
+            ],
+            "analyst": ["Data Analyst", "Business Analyst", "Financial Analyst"],
+            "marketing": [
+                "Marketing Manager",
+                "Digital Marketing Specialist",
+                "Product Marketing Manager",
+            ],
+        }
+        choices = next(
+            (v for k, v in families.items() if contains(raw, k)),
+            ["Data Analyst", "Software Engineer", "Product Manager"],
+        )
+    elif not choices:
+        choices = (
+            ["Cambridge, UK", "Cambridge, MA, US"]
+            if contains(raw, "Cambridge")
+            else ["India", "US", "UK"]
+        )
+    options = list(dict.fromkeys(x.strip() for x in choices if x.strip()))
+    stem = "Which role should we research?" if q.about == "role" else "Where should we search?"
+    return q.model_copy(update={"text": stem + " " + " · ".join(options), "options": options})
+
+
 def _out_of_rounds_warning(request: HiringRequest, ambiguities: list[str]) -> str:
     rounds = f"{MAX_CLARIFY_ROUNDS} clarification rounds"
     if is_searchable(request):
@@ -206,6 +244,9 @@ def _resolved(raw: str, answers: list[QA]) -> dict[str, Any]:
     """Later answers take precedence over the original wording."""
     known = hints(raw)
     for answer in answers:
+        if REGION_QUESTION in answer.question and contains(answer.answer, "whole state"):
+            known.update(hints(answer.answer))
+            continue
         if answer.about == "role" and known.get("role") is None:
             known.pop("role", None)
         if answer.about == "location" and known.get("country_code") is None:
@@ -251,9 +292,19 @@ def intake(state: ScoutState, *, use_cache: bool = True) -> dict[str, Any]:
     currency = None
     sources: list[str] = []
     used: list[str] = []
+    inherited: dict[str, str] = {}
+    latest_count = state.get("latest_answer_count", 1)
+    refine = bool(state.get("parent_run"))
+    remember = state.get("remember", False) and not refine
     try:
         parsed, used, sources, currency = memory.defaults(
-            parsed, clarifications, blocked="country_code" in known or bool(parsed.location)
+            parsed,
+            clarifications,
+            blocked="country_code" in known or bool(parsed.location),
+            remember=remember,
+            refine=refine,
+            latest_count=latest_count,
+            inherited=inherited,
         )
     except (sqlite3.Error, OSError) as exc:
         notes.append(f"Preferences unavailable: {exc}")
@@ -261,19 +312,40 @@ def intake(state: ScoutState, *, use_cache: bool = True) -> dict[str, Any]:
     questions = questions_to_ask(assessment, parsed)
     if known.get("role"):
         questions = [q for q in questions if q.about != "role"]
+    if parsed.location_scope == "region" and not any(
+        REGION_QUESTION in a.question for a in clarifications
+    ):
+        cities = [
+            k
+            for k, v in entries("locations").items()
+            if v["scope"] == "city" and v["region"] == parsed.location
+        ]
+        questions = [q for q in questions if q.about != "location"][: MAX_CLARIFY_QUESTIONS - 1]
+        questions.append(
+            ClarifyQuestion(
+                about="location", text=REGION_QUESTION, options=[*cities[:3], "Whole state"]
+            )
+        )
     try:
-        questions = memory.suggest(request.raw_text, clarifications, questions)
+        if not refine:
+            questions = memory.suggest(
+                request.raw_text, clarifications[-latest_count:], questions, remember=remember
+            )
     except (sqlite3.Error, OSError) as exc:
         notes.append(f"Clarification memory unavailable: {exc}")
     update: dict[str, Any] = {
         "request": parsed,
         "models_used": models,
+        "remember": False,
+        "saved_fields": inherited,
+        "reconsider": False,
         "preferred_sources": sources,
         "display_currency": currency,
         **({"tech_notes": notes} if notes else {}),
         "pending_questions": [],
         "assumptions": [*used, *assumptions],
     }
+    questions = [options_for(q, request.raw_text) for q in questions]
     if questions and rounds < MAX_CLARIFY_ROUNDS:
         update["pending_questions"] = questions
         report("intake", f"Need {len(questions)} answer(s) before searching")

@@ -16,9 +16,12 @@ export type Recordings = {
   nothing_recorded: boolean
   alternatives: { text: string; edits: Partial<Plan> }[]
 }
-export type Pause = { id: string; topics: string[] } & (
-  | { kind: 'clarify'; payload: { questions: string[]; round: number } }
-  | { kind: 'approve_plan'; payload: { plan: Plan; recordings: Recordings | null } }
+export type Pause = { id: string; title: string; topics: string[] } & (
+  | { kind: 'clarify'; payload: { questions: string[]; options: string[][]; round: number } }
+  | {
+      kind: 'approve_plan'
+      payload: { saved: Record<string, string>; plan: Plan; recordings: Recordings | null }
+    }
 )
 export type Line = {
   node: string
@@ -107,6 +110,7 @@ export type Brief = {
 }
 export type Fact = { text: string; evidence_ids: string[]; query: string | null }
 export type Report = {
+  trace?: Line[]
   facts: Fact[]
   synthetic: boolean
   weeks: { label: string; ids: string[] }[]
@@ -122,8 +126,9 @@ export type Report = {
 export type HistoryItem =
   | { type: 'request'; text: string }
   | ({ type: 'pause' } & Pause)
-  | { type: 'answer'; value: string[] | Partial<Plan> | 'approve' }
+  | { type: 'answer'; value: string[] | Partial<Plan> | 'approve' | { remove_default: string } }
 export type Result = Report & {
+  title?: string
   mode: string
   cursor: number
   partial?: Report
@@ -135,6 +140,7 @@ export type Result = Report & {
   request?: { raw_text: string }
 }
 export type EventData =
+  | { type: 'parsed'; title: string }
   | ({ type: 'trace' } & Line)
   | ({ type: 'pause' } & Pause)
   | ({ type: 'metrics' } & Report)
@@ -162,7 +168,11 @@ export function thread(items: HistoryItem[]) {
       })
     if (item.type === 'answer')
       turns.push({
-        user: Array.isArray(item.value) ? item.value.join(' · ') : 'Approved search plan',
+        user: Array.isArray(item.value)
+          ? item.value.join(' · ')
+          : typeof item.value === 'object' && 'remove_default' in item.value
+            ? 'Removed saved preference'
+            : 'Approved search plan',
       })
   }
   return turns
@@ -203,15 +213,33 @@ export function stages(trace: Line[], pause?: Pause, ended = false) {
     return { name, state }
   })
 }
-export function suggestions(question: string, topic: string) {
-  const previous = question.match(/Previously: (.+)\.$/)?.[1]
-  let values = ['India', 'US', 'UK']
-  if (topic === 'role')
-    values = /analyst/i.test(question)
-      ? ['Data Analyst', 'Business Analyst', 'Financial Analyst']
-      : ['Software Engineer', 'Data Engineer', 'AI/ML Engineer']
-  else if (/cambridge/i.test(question)) values = ['Cambridge, UK', 'Cambridge, MA, US']
-  return [...new Set(previous ? [previous, ...values] : values)]
+export function preferenceLabel(space: string, key: string, value: string | string[]) {
+  const label = Array.isArray(value) ? value.join(', ') : value
+  if (space === 'clarifications')
+    return 'When you say ‘' + key.slice(key.indexOf(':') + 1) + '’, I’ll suggest ' + label + '.'
+  const countries: Record<string, string> = { in: 'India', gb: 'the UK', us: 'the US' }
+  const phrases: Record<string, string> = {
+    country_code: 'Search in ' + (countries[label] ?? label) + ' by default.',
+    work_mode: 'Default work mode: ' + label,
+    seniority: 'Default seniority: ' + label,
+    currency: 'Preferred currency: ' + label,
+    sources: 'Preferred sources: ' + label,
+  }
+  return phrases[key] ?? label
+}
+export function reportTitle(sample?: string, scope?: string) {
+  return sample || scope || 'Market brief'
+}
+export function planFields(form: FormData, titles: string[]) {
+  return {
+    title_variants: titles,
+    location: String(form.get('location')),
+    location_scope: form.get('scope'),
+    country_code: form.get('country'),
+    remote: form.has('remote'),
+    max_days_old: Number(form.get('days')),
+    target_postings: Number(form.get('target')),
+  }
 }
 export function safeLink(link: string | null) {
   return link && /^https?:\/\//i.test(link) ? link : null

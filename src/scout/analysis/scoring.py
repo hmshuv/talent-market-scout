@@ -174,10 +174,17 @@ def _clamp(value: float) -> float:
 
 
 def _market_size(demand: DemandMetrics) -> OutlookSignal:
-    volume = demand.market_size if demand.market_size is not None else demand.relevant_count
+    volume = demand.market_size
+    if volume is None:
+        return _signal(
+            "market_size",
+            None,
+            None,
+            "Market size unknown. No API total. Remaining signals are reweighted.",
+        )
     span = math.log10(COMMON_ADS / NICHE_ADS)
     difficulty = 1 - _clamp(math.log10(max(volume, 1) / NICHE_ADS) / span)
-    source = "ads listed on Adzuna" if demand.market_size is not None else "relevant postings"
+    source = "ads listed on Adzuna"
     scored = difficulty if demand.relevant_count else None
     shown = f"{volume} {source}" if scored is not None else "Not scored: no relevant postings."
     return _signal("market_size", float(volume), scored, shown)

@@ -59,6 +59,7 @@ or a pay budget ("8-12 LPA", "150k"). Never put them in role.
 is_clear is true when role and country_code are both known and unambiguous. Seniority, work \
 mode and a city are optional: never ask about them.
 
+Put every offered answer in options, never embedded in text.
 When is_clear is false, write 1 to 3 questions, each tagged:
 - about "role": which kind of role, offering concrete options;
 - about "location": only when no country can be inferred at all, asking for a country (a \
@@ -81,8 +82,10 @@ Example 2
 Original request: "need engineers in pune"
 Clarifications: none
 Result: is_clear=false; ambiguities=["'engineers' could be software, data, mechanical or \
-civil"]; questions=[{about: "role", text: "Which kind of engineer: software, data, \
-mechanical or civil?"}]; parsed: role=null, location="Pune", location_scope="city", \
+civil"]; questions=[{about: "role", text: "Which kind of engineer?", \
+options: ["Software Engineer","Data Engineer",\
+"Mechanical Engineer","Civil Engineer"]}]; parsed: role=null, location="Pune", \
+location_scope="city", \
 country_code="in". (No location question: Pune is in India.)
 
 Example 3

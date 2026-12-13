@@ -109,5 +109,5 @@ def test_an_unscored_signal_says_why_and_has_no_direction() -> None:
     signals = {s.name: s for s in hiring_outlook(demand, pay, skills).signals}
     assert signals["pay_spread"].direction is None
     assert signals["pay_spread"].explanation == "Not scored: 7 stated salaries (needs 10)."
-    assert signals["market_size"].explanation == "Not scored: no relevant postings."
+    assert "unknown" in signals["market_size"].explanation
     assert signals["freshness"].explanation == "Not scored: 0 dated postings (needs 10)."

@@ -312,3 +312,34 @@ def test_pay_is_not_called_skewed_without_a_dominant_level() -> None:
         state["extractions"][pid] = item.model_copy(update={"seniority": "any"})
     reason = build_metrics(state)[0].confidence["compensation"].reason
     assert "skewed" not in reason
+
+
+@pytest.mark.parametrize("extras", [0, 12])
+def test_only_analysed_broadened_postings_change_the_label(extras, install_models):
+    state = fixture_state()
+    state["approved_scope"] = state["plan"]
+    state["plan"] = state["plan"].model_copy(
+        update={"location": "India", "location_scope": "country"}
+    )
+    ids = list(state["extractions"])[:extras]
+    state["wider_ids"] = [*ids, "lost"]
+    for pid in ids:
+        state["postings"][pid].location = "Pune"
+    state["metrics"], _ = build_metrics(state)
+    install_models([draft_from_prompt])
+    brief = write_brief(state)["brief"]
+    label = "Bangalore" + (" + 12 elsewhere in India" if extras else "")
+    assert brief.location == label
+    assert label in brief.summary
+    assert f"Location analysed: {label}." in brief.run_notes.assumptions
+    assert state["metrics"].elsewhere_ids == ids
+
+
+def test_national_claim_is_replaced_even_if_the_city_already_appears():
+    from scout.brief.assemble import scope_summary
+
+    text = "Bangalore — a search across India found 50 ads. Lead with SQL."
+    summary = scope_summary(text, "Data Analyst", "Bangalore", fixture_state()["metrics"])
+    assert "in Bangalore" in summary
+    assert "across India" not in summary
+    assert summary.endswith("Lead with SQL.")

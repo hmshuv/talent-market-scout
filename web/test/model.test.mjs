@@ -1,6 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { candidates, fragments, stages, thread, safeLink, suggestions } from '../app/model.ts'
+import {
+  candidates,
+  fragments,
+  stages,
+  thread,
+  safeLink,
+  preferenceLabel,
+  reportTitle,
+  planFields,
+} from '../app/model.ts'
 
 test('stopped runs distinguish reached steps from skipped work', () => {
   const trace = ['intake', 'clarify', 'plan', 'approve_plan', 'fetch', 'stop'].map((node) => ({
@@ -31,10 +40,6 @@ test('never open an untrusted protocol', () => {
   assert.equal(safeLink('https://example.org/jobs?jk=id'), 'https://example.org/jobs?jk=id')
 })
 test('remembered suggestions and answered questions survive reload', () => {
-  assert.equal(
-    suggestions('Role? Previously: Mechanical Engineer.', 'role')[0],
-    'Mechanical Engineer',
-  )
   assert.deepEqual(
     thread([
       { type: 'request', text: 'Analyst' },
@@ -43,4 +48,27 @@ test('remembered suggestions and answered questions survive reload', () => {
     ]),
     [{ user: 'Analyst' }, { agent: 'Where?' }, { user: 'India' }],
   )
+})
+
+test('preference labels and incomplete titles use plain language', () => {
+  assert.equal(
+    preferenceLabel('clarifications', 'role:analyst', 'Data Analyst'),
+    'When you say ‘analyst’, I’ll suggest Data Analyst.',
+  )
+  assert.equal(reportTitle(undefined, 'CEO · location needed'), 'CEO · location needed')
+  assert.equal(reportTitle(), 'Market brief')
+})
+test('the recording check and approval read current fields including remote', () => {
+  const f = new FormData()
+  f.set('location', 'Bangalore')
+  f.set('days', '30')
+  f.set('remote', 'on')
+  assert.equal(planFields(f, ['Analyst']).remote, true)
+  f.delete('remote')
+  f.set('location', 'London')
+  const edited = planFields(f, ['Data Analyst'])
+  assert.equal(edited.location, 'London')
+  assert.equal(edited.remote, false)
+  assert.equal(edited.max_days_old, 30)
+  assert.deepEqual(edited.title_variants, ['Data Analyst'])
 })

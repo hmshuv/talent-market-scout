@@ -228,6 +228,7 @@ def test_a_grounded_draft_has_no_problems() -> None:
         ({"summary": "211 ads are listed. Pay is ₹18 LPA."}, "summary uses figures that are not"),
         ({"summary": "211 ads are listed."}, "summary has 1 sentences"),
         ({"summary": "211 ads are listed. The outlook score is high."}, "summary mentions the"),
+        ({"outlook_reason": "A small set of 50 postings makes hiring harder."}, "Sample size"),
         ({"outlook_reason": "Pay rose 12%."}, "outlook_reason uses figures"),
         ({"lead_skills": ["SQL", "Kubernetes"]}, "lead_skills ['Kubernetes'] are not top skills"),
         ({"suggested_title": "Data Scientist"}, "suggested_title must be one of: data analyst"),

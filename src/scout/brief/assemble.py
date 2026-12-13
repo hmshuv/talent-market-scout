@@ -9,6 +9,7 @@ facts when both models fail, so a run always ends with a brief.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -160,6 +161,11 @@ def _brief(
     for key, trend in context.rules.facts.items():
         if key.startswith("trend."):
             insights.append(insight_from([trend], trend.text))
+    if context.metrics.demand.market_size is None:
+        outlook_reason += (
+            " Market size is unknown without an API total. Only available signals count."
+        )
+    summary = scope_summary(summary, context.role, context.location, context.metrics)
     return MarketBrief(
         role=context.role,
         location=context.location,
@@ -226,13 +232,26 @@ def _template_insights(rules: DraftRules) -> list[Insight]:
     return insights
 
 
-def _size_and_pace(context: BriefContext) -> str:
-    demand = context.metrics.demand
+def scope_summary(summary: str, role: str, location: str, metrics: MarketMetrics) -> str:
+    """Never let a wider attempted query become the population in the lead sentence."""
+    if location not in summary or (
+        re.search(r"(?i)\b(all of|across|throughout) (india|uk|us)\b|country-wide", summary)
+        and "country-wide" not in location
+    ):
+        parts = re.split(r"(?<=[.!?])\s+", summary, maxsplit=1)
+        if len(parts) == 2:
+            return f"{size_and_pace(role, location, metrics)} {parts[1]}"
+        return f"{location} — {summary}"
+    return summary
+
+
+def size_and_pace(role: str, location: str, metrics: MarketMetrics) -> str:
+    demand = metrics.demand
     fresh = next((c for c in demand.posted_within if c.label == "last 14 days"), None)
     size = (
-        f"{demand.market_size} {context.role} ads are listed on Adzuna in {context.location}"
+        f"{demand.market_size} {role} ads are listed on Adzuna in {location}"
         if demand.market_size is not None
-        else f"{demand.relevant_count} {context.role} postings in {context.location} were found"
+        else f"{demand.relevant_count} {role} postings in {location} were found"
     )
     if fresh is None or not demand.dated_count:
         return f"{size}."
@@ -258,7 +277,7 @@ def _key_finding(context: BriefContext) -> str:
 
 def _template_summary(context: BriefContext) -> str:
     """Market size and pace; the main pay or skills finding with its caveat; the next step."""
-    sentences = [_size_and_pace(context)]
+    sentences = [size_and_pace(context.role, context.location, context.metrics)]
     if context.metrics.demand.relevant_count:
         sentences.append(_key_finding(context))
     tips = list(context.rules.tips.values())

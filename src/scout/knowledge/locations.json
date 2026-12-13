@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "source": "Hand-curated project vocabulary and common aliases. No external dataset.",
   "entries": {
     "India": {
@@ -215,6 +215,101 @@
       "currency": "USD",
       "scope": "city",
       "region": "Washington",
+      "aliases": []
+    },
+    "Houston": {
+      "country": "us",
+      "currency": "USD",
+      "scope": "city",
+      "region": "Texas",
+      "aliases": []
+    },
+    "Dallas": {
+      "country": "us",
+      "currency": "USD",
+      "scope": "city",
+      "region": "Texas",
+      "aliases": []
+    },
+    "Mysore": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Karnataka",
+      "aliases": [
+        "Mysuru"
+      ]
+    },
+    "Mangalore": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Karnataka",
+      "aliases": [
+        "Mangaluru"
+      ]
+    },
+    "San Diego": {
+      "country": "us",
+      "currency": "USD",
+      "scope": "city",
+      "region": "California",
+      "aliases": []
+    },
+    "Nagpur": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Maharashtra",
+      "aliases": []
+    },
+    "Coimbatore": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Tamil Nadu",
+      "aliases": []
+    },
+    "Madurai": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Tamil Nadu",
+      "aliases": []
+    },
+    "Warangal": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Telangana",
+      "aliases": []
+    },
+    "Nizamabad": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Telangana",
+      "aliases": []
+    },
+    "Faridabad": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Haryana",
+      "aliases": []
+    },
+    "Panipat": {
+      "country": "in",
+      "currency": "INR",
+      "scope": "city",
+      "region": "Haryana",
+      "aliases": []
+    },
+    "Birmingham": {
+      "country": "gb",
+      "currency": "GBP",
+      "scope": "city",
+      "region": "England",
       "aliases": []
     }
   }

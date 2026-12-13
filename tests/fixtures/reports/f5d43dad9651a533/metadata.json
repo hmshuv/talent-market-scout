@@ -1,0 +1,1128 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "jsearch-d06f8faa66",
+        "8000000012",
+        "8000000013",
+        "8000000014",
+        "8000000017",
+        "8000000018",
+        "8000000019",
+        "8000000022",
+        "8000000028",
+        "8000000034",
+        "8000000036",
+        "8000000037",
+        "8000000043",
+        "8000000044",
+        "8000000050",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "8000000002",
+        "8000000003",
+        "8000000004",
+        "8000000006",
+        "8000000007",
+        "8000000015",
+        "8000000016",
+        "8000000020",
+        "8000000024",
+        "8000000025",
+        "8000000027",
+        "8000000033",
+        "8000000040",
+        "8000000041",
+        "8000000042",
+        "8000000045",
+        "8000000046",
+        "8000000047"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "8000000011",
+        "8000000029",
+        "jsearch-f23a8b46a5",
+        "jsearch-3c8870a142"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "8000000001",
+        "8000000005",
+        "8000000010",
+        "8000000021",
+        "8000000023",
+        "8000000035",
+        "8000000038",
+        "8000000039",
+        "jsearch-c77ba87f64",
+        "jsearch-39becf6e64"
+      ]
+    },
+    {
+      "label": "28–34 days",
+      "ids": [
+        "8000000008",
+        "8000000026",
+        "8000000030",
+        "8000000031",
+        "8000000032",
+        "8000000048",
+        "jsearch-8f2111b114"
+      ]
+    }
+  ],
+  "salary": [
+    "₹8.2 LPA",
+    "₹11 LPA",
+    "₹15.5 LPA"
+  ],
+  "fresh": "63%",
+  "disclosure": "19%",
+  "facts": [
+    {
+      "text": "211 ads listed on Adzuna; 57 analysed",
+      "evidence_ids": [
+        "8000000001",
+        "8000000002",
+        "8000000003",
+        "8000000004",
+        "8000000005",
+        "8000000006",
+        "8000000007",
+        "8000000008",
+        "jsearch-d06f8faa66",
+        "8000000010",
+        "8000000011",
+        "8000000012",
+        "8000000013",
+        "8000000014",
+        "8000000015",
+        "8000000016",
+        "8000000017",
+        "8000000018",
+        "8000000019",
+        "8000000020",
+        "8000000021",
+        "8000000022",
+        "8000000023",
+        "8000000024",
+        "8000000025",
+        "8000000026",
+        "8000000027",
+        "8000000028",
+        "8000000029",
+        "8000000030",
+        "8000000031",
+        "8000000032",
+        "8000000033",
+        "8000000034",
+        "8000000035",
+        "8000000036",
+        "8000000037",
+        "8000000038",
+        "8000000039",
+        "8000000040",
+        "8000000041",
+        "8000000042",
+        "8000000043",
+        "8000000044",
+        "8000000045",
+        "8000000046",
+        "8000000047",
+        "8000000048",
+        "8000000050",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684",
+        "jsearch-f23a8b46a5",
+        "jsearch-3c8870a142",
+        "jsearch-c77ba87f64",
+        "jsearch-39becf6e64",
+        "jsearch-8f2111b114"
+      ],
+      "query": "Adzuna search: \"data analyst\" in Bangalore, India, last 30 days"
+    },
+    {
+      "text": "57 relevant postings analysed",
+      "evidence_ids": [
+        "8000000001",
+        "8000000002",
+        "8000000003",
+        "8000000004",
+        "8000000005",
+        "8000000006",
+        "8000000007",
+        "8000000008",
+        "jsearch-d06f8faa66",
+        "8000000010",
+        "8000000011",
+        "8000000012",
+        "8000000013",
+        "8000000014",
+        "8000000015",
+        "8000000016",
+        "8000000017",
+        "8000000018",
+        "8000000019",
+        "8000000020",
+        "8000000021",
+        "8000000022",
+        "8000000023",
+        "8000000024",
+        "8000000025",
+        "8000000026",
+        "8000000027",
+        "8000000028",
+        "8000000029",
+        "8000000030",
+        "8000000031",
+        "8000000032",
+        "8000000033",
+        "8000000034",
+        "8000000035",
+        "8000000036",
+        "8000000037",
+        "8000000038",
+        "8000000039",
+        "8000000040",
+        "8000000041",
+        "8000000042",
+        "8000000043",
+        "8000000044",
+        "8000000045",
+        "8000000046",
+        "8000000047",
+        "8000000048",
+        "8000000050",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684",
+        "jsearch-f23a8b46a5",
+        "jsearch-3c8870a142",
+        "jsearch-c77ba87f64",
+        "jsearch-39becf6e64",
+        "jsearch-8f2111b114"
+      ],
+      "query": null
+    },
+    {
+      "text": "posted in the last 7 days: 18 of 57 dated postings (32%)",
+      "evidence_ids": [
+        "jsearch-d06f8faa66",
+        "8000000012",
+        "8000000013",
+        "8000000014",
+        "8000000017",
+        "8000000018",
+        "8000000019",
+        "8000000022",
+        "8000000028",
+        "8000000034",
+        "8000000036",
+        "8000000037",
+        "8000000043",
+        "8000000044",
+        "8000000050",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684"
+      ],
+      "query": null
+    },
+    {
+      "text": "posted in the last 14 days: 36 of 57 dated postings (63%)",
+      "evidence_ids": [
+        "8000000002",
+        "8000000003",
+        "8000000004",
+        "8000000006",
+        "8000000007",
+        "jsearch-d06f8faa66",
+        "8000000012",
+        "8000000013",
+        "8000000014",
+        "8000000015",
+        "8000000016",
+        "8000000017",
+        "8000000018",
+        "8000000019",
+        "8000000020",
+        "8000000022",
+        "8000000024",
+        "8000000025",
+        "8000000027",
+        "8000000028",
+        "8000000033",
+        "8000000034",
+        "8000000036",
+        "8000000037",
+        "8000000040",
+        "8000000041",
+        "8000000042",
+        "8000000043",
+        "8000000044",
+        "8000000045",
+        "8000000046",
+        "8000000047",
+        "8000000050",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684"
+      ],
+      "query": null
+    },
+    {
+      "text": "posted in the last 30 days: 57 of 57 dated postings (100%)",
+      "evidence_ids": [
+        "8000000001",
+        "8000000002",
+        "8000000003",
+        "8000000004",
+        "8000000005",
+        "8000000006",
+        "8000000007",
+        "8000000008",
+        "jsearch-d06f8faa66",
+        "8000000010",
+        "8000000011",
+        "8000000012",
+        "8000000013",
+        "8000000014",
+        "8000000015",
+        "8000000016",
+        "8000000017",
+        "8000000018",
+        "8000000019",
+        "8000000020",
+        "8000000021",
+        "8000000022",
+        "8000000023",
+        "8000000024",
+        "8000000025",
+        "8000000026",
+        "8000000027",
+        "8000000028",
+        "8000000029",
+        "8000000030",
+        "8000000031",
+        "8000000032",
+        "8000000033",
+        "8000000034",
+        "8000000035",
+        "8000000036",
+        "8000000037",
+        "8000000038",
+        "8000000039",
+        "8000000040",
+        "8000000041",
+        "8000000042",
+        "8000000043",
+        "8000000044",
+        "8000000045",
+        "8000000046",
+        "8000000047",
+        "8000000048",
+        "8000000050",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684",
+        "jsearch-f23a8b46a5",
+        "jsearch-3c8870a142",
+        "jsearch-c77ba87f64",
+        "jsearch-39becf6e64",
+        "jsearch-8f2111b114"
+      ],
+      "query": null
+    },
+    {
+      "text": "51 distinct employers across 57 postings",
+      "evidence_ids": [
+        "8000000001",
+        "8000000002",
+        "8000000003",
+        "8000000004",
+        "8000000005",
+        "8000000006",
+        "8000000007",
+        "8000000008",
+        "jsearch-d06f8faa66",
+        "8000000010",
+        "8000000011",
+        "8000000012",
+        "8000000013",
+        "8000000014",
+        "8000000015",
+        "8000000016",
+        "8000000017",
+        "8000000018",
+        "8000000019",
+        "8000000020",
+        "8000000021",
+        "8000000022",
+        "8000000023",
+        "8000000024",
+        "8000000025",
+        "8000000026",
+        "8000000027",
+        "8000000028",
+        "8000000029",
+        "8000000030",
+        "8000000031",
+        "8000000032",
+        "8000000033",
+        "8000000034",
+        "8000000035",
+        "8000000036",
+        "8000000037",
+        "8000000038",
+        "8000000039",
+        "8000000040",
+        "8000000041",
+        "8000000042",
+        "8000000043",
+        "8000000044",
+        "8000000045",
+        "8000000046",
+        "8000000047",
+        "8000000048",
+        "8000000050",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684",
+        "jsearch-f23a8b46a5",
+        "jsearch-3c8870a142",
+        "jsearch-c77ba87f64",
+        "jsearch-39becf6e64",
+        "jsearch-8f2111b114"
+      ],
+      "query": null
+    },
+    {
+      "text": "the top 5 employers hold 11 of 57 postings (19%)",
+      "evidence_ids": [
+        "8000000001",
+        "8000000016",
+        "8000000033",
+        "8000000020",
+        "8000000043",
+        "8000000002",
+        "8000000014",
+        "8000000006",
+        "8000000007",
+        "8000000026",
+        "8000000030"
+      ],
+      "query": null
+    },
+    {
+      "text": "Lumen Analytics Labs: 3 of 57 postings (5%)",
+      "evidence_ids": [
+        "8000000001",
+        "8000000016",
+        "8000000033"
+      ],
+      "query": null
+    },
+    {
+      "text": "Marketlens Research: 2 of 57 postings (4%)",
+      "evidence_ids": [
+        "8000000020",
+        "8000000043"
+      ],
+      "query": null
+    },
+    {
+      "text": "Northgate Systems: 2 of 57 postings (4%)",
+      "evidence_ids": [
+        "8000000002",
+        "8000000014"
+      ],
+      "query": null
+    },
+    {
+      "text": "Orbit Digital: 2 of 57 postings (4%)",
+      "evidence_ids": [
+        "8000000006",
+        "8000000007"
+      ],
+      "query": null
+    },
+    {
+      "text": "TalentHive: 2 of 57 postings (4%)",
+      "evidence_ids": [
+        "8000000026",
+        "8000000030"
+      ],
+      "query": null
+    },
+    {
+      "text": "senior level: 13 of 16 postings that state a level (81%)",
+      "evidence_ids": [
+        "8000000014",
+        "8000000015",
+        "8000000016",
+        "8000000018",
+        "8000000020",
+        "8000000021",
+        "8000000022",
+        "8000000024",
+        "8000000025",
+        "8000000030",
+        "8000000043",
+        "8000000045",
+        "jsearch-21530c0c8a"
+      ],
+      "query": null
+    },
+    {
+      "text": "hybrid: 4 of 7 postings that state a mode (57%)",
+      "evidence_ids": [
+        "jsearch-d06f8faa66",
+        "jsearch-21530c0c8a",
+        "jsearch-3c8870a142",
+        "jsearch-8f2111b114"
+      ],
+      "query": null
+    },
+    {
+      "text": "onsite: 2 of 7 postings that state a mode (29%)",
+      "evidence_ids": [
+        "jsearch-38df7c68a3",
+        "jsearch-39becf6e64"
+      ],
+      "query": null
+    },
+    {
+      "text": "remote: 1 of 7 postings that state a mode (14%)",
+      "evidence_ids": [
+        "jsearch-d6473e3684"
+      ],
+      "query": null
+    },
+    {
+      "text": "11 of 57 postings (19%) state a salary",
+      "evidence_ids": [
+        "8000000015",
+        "8000000018",
+        "8000000026",
+        "8000000030",
+        "8000000035",
+        "8000000037",
+        "8000000042",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684",
+        "jsearch-c77ba87f64"
+      ],
+      "query": null
+    },
+    {
+      "text": "median annual pay ₹11 LPA (₹11,00,000), from 11 stated salaries",
+      "evidence_ids": [
+        "8000000015",
+        "8000000018",
+        "8000000026",
+        "8000000030",
+        "8000000035",
+        "8000000037",
+        "8000000042",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684",
+        "jsearch-c77ba87f64"
+      ],
+      "query": null
+    },
+    {
+      "text": "lower quartile ₹8.2 LPA (₹8,15,000), from 11 stated salaries",
+      "evidence_ids": [
+        "8000000015",
+        "8000000018",
+        "8000000026",
+        "8000000030",
+        "8000000035",
+        "8000000037",
+        "8000000042",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684",
+        "jsearch-c77ba87f64"
+      ],
+      "query": null
+    },
+    {
+      "text": "upper quartile ₹15.5 LPA (₹15,50,000), from 11 stated salaries",
+      "evidence_ids": [
+        "8000000015",
+        "8000000018",
+        "8000000026",
+        "8000000030",
+        "8000000035",
+        "8000000037",
+        "8000000042",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684",
+        "jsearch-c77ba87f64"
+      ],
+      "query": null
+    },
+    {
+      "text": "middle 50% of salaries ₹8.2 LPA (₹8,15,000) to ₹15.5 LPA (₹15,50,000), from 11 stated salaries",
+      "evidence_ids": [
+        "8000000015",
+        "8000000018",
+        "8000000026",
+        "8000000030",
+        "8000000035",
+        "8000000037",
+        "8000000042",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684",
+        "jsearch-c77ba87f64"
+      ],
+      "query": null
+    },
+    {
+      "text": "17 of 57 postings list skills",
+      "evidence_ids": [
+        "8000000001",
+        "8000000002",
+        "8000000005",
+        "8000000008",
+        "jsearch-d06f8faa66",
+        "8000000010",
+        "8000000033",
+        "8000000035",
+        "8000000044",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684",
+        "jsearch-f23a8b46a5",
+        "jsearch-3c8870a142",
+        "jsearch-c77ba87f64",
+        "jsearch-39becf6e64",
+        "jsearch-8f2111b114"
+      ],
+      "query": null
+    },
+    {
+      "text": "SQL: in 9 of 17 postings that list skills (53%)",
+      "evidence_ids": [
+        "8000000002",
+        "jsearch-d06f8faa66",
+        "jsearch-38df7c68a3",
+        "jsearch-21530c0c8a",
+        "jsearch-d6473e3684",
+        "jsearch-f23a8b46a5",
+        "jsearch-3c8870a142",
+        "jsearch-39becf6e64",
+        "jsearch-8f2111b114"
+      ],
+      "query": null
+    },
+    {
+      "text": "Python: in 5 of 17 postings that list skills (29%)",
+      "evidence_ids": [
+        "jsearch-d06f8faa66",
+        "jsearch-21530c0c8a",
+        "jsearch-f23a8b46a5",
+        "jsearch-39becf6e64",
+        "jsearch-8f2111b114"
+      ],
+      "query": null
+    },
+    {
+      "text": "Microsoft Excel: in 4 of 17 postings that list skills (24%)",
+      "evidence_ids": [
+        "jsearch-38df7c68a3",
+        "jsearch-d6473e3684",
+        "jsearch-f23a8b46a5",
+        "jsearch-c77ba87f64"
+      ],
+      "query": null
+    },
+    {
+      "text": "Power BI: in 4 of 17 postings that list skills (24%)",
+      "evidence_ids": [
+        "8000000002",
+        "jsearch-d06f8faa66",
+        "jsearch-38df7c68a3",
+        "jsearch-c77ba87f64"
+      ],
+      "query": null
+    },
+    {
+      "text": "A/B testing: in 2 of 17 postings that list skills (12%)",
+      "evidence_ids": [
+        "jsearch-d06f8faa66",
+        "jsearch-39becf6e64"
+      ],
+      "query": null
+    },
+    {
+      "text": "DAX: in 2 of 17 postings that list skills (12%)",
+      "evidence_ids": [
+        "8000000002",
+        "jsearch-c77ba87f64"
+      ],
+      "query": null
+    },
+    {
+      "text": "Tableau: in 2 of 17 postings that list skills (12%)",
+      "evidence_ids": [
+        "jsearch-d06f8faa66",
+        "jsearch-3c8870a142"
+      ],
+      "query": null
+    }
+  ],
+  "synthetic": true,
+  "categories": {
+    "SQL": "Databases",
+    "Python": "Programming",
+    "Microsoft Excel": "Analytics",
+    "Power BI": "Analytics",
+    "A/B testing": "Other",
+    "DAX": "Other",
+    "Tableau": "Analytics",
+    "Amplitude": "Other",
+    "BigQuery": "Other",
+    "Databricks": "Other",
+    "ERP": "Other",
+    "Google Analytics 4": "Other",
+    "hypothesis testing": "Other",
+    "LIMS": "Other",
+    "Looker Studio": "Analytics"
+  },
+  "evidence": {
+    "8000000001": {
+      "title": "Data Analyst",
+      "company": "Lumen Analytics Labs",
+      "url": "https://example.com/synthetic/adzuna/8000000001",
+      "source": "adzuna",
+      "age": 24.24824074074074
+    },
+    "8000000002": {
+      "title": "Data Analyst",
+      "company": "Northgate Systems",
+      "url": "https://example.com/synthetic/adzuna/8000000002",
+      "source": "adzuna",
+      "age": 11.236446759259259
+    },
+    "8000000003": {
+      "title": "Data Analyst",
+      "company": "Asha’s Online Academy",
+      "url": "https://example.com/synthetic/adzuna/8000000003",
+      "source": "adzuna",
+      "age": 7.6100462962962965
+    },
+    "8000000004": {
+      "title": "Data Analyst",
+      "company": "brightpath",
+      "url": "https://example.com/synthetic/adzuna/8000000004",
+      "source": "adzuna",
+      "age": 9.126782407407408
+    },
+    "8000000005": {
+      "title": "Data Analyst",
+      "company": "Kavya Learning",
+      "url": "https://example.com/synthetic/adzuna/8000000005",
+      "source": "adzuna",
+      "age": 22.133645833333333
+    },
+    "8000000006": {
+      "title": "Data Analyst",
+      "company": "Orbit Digital",
+      "url": "https://example.com/synthetic/adzuna/8000000006",
+      "source": "adzuna",
+      "age": 13.128090277777778
+    },
+    "8000000007": {
+      "title": "Data Analyst",
+      "company": "Orbit Digital",
+      "url": "https://example.com/synthetic/adzuna/8000000007",
+      "source": "adzuna",
+      "age": 13.00170138888889
+    },
+    "8000000008": {
+      "title": "Data Analyst",
+      "company": "Fintrail",
+      "url": "https://example.com/synthetic/adzuna/8000000008",
+      "source": "adzuna",
+      "age": 28.601412037037036
+    },
+    "jsearch-d06f8faa66": {
+      "title": "Data Analyst",
+      "company": "Cloudnest Pvt Ltd",
+      "url": "https://example.com/synthetic/jsearch/1",
+      "source": "jsearch",
+      "age": 0.15715277777777778
+    },
+    "8000000010": {
+      "title": "Data Analyst",
+      "company": "Vistara Tech Consulting Private Limited",
+      "url": "https://example.com/synthetic/adzuna/8000000010",
+      "source": "adzuna",
+      "age": 22.128634259259258
+    },
+    "8000000011": {
+      "title": "Data Analyst",
+      "company": "Medwell Devices",
+      "url": "https://example.com/synthetic/adzuna/8000000011",
+      "source": "adzuna",
+      "age": 16.00255787037037
+    },
+    "8000000012": {
+      "title": "Data Analyst",
+      "company": "Helix Instruments Corporation",
+      "url": "https://example.com/synthetic/adzuna/8000000012",
+      "source": "adzuna",
+      "age": 3.0014814814814814
+    },
+    "8000000013": {
+      "title": "Data Analyst",
+      "company": "Talentbridge Global",
+      "url": "https://example.com/synthetic/adzuna/8000000013",
+      "source": "adzuna",
+      "age": 6.944444444444444e-05
+    },
+    "8000000014": {
+      "title": "Senior Data Analyst",
+      "company": "Northgate Systems",
+      "url": "https://example.com/synthetic/adzuna/8000000014",
+      "source": "adzuna",
+      "age": 2.2263310185185183
+    },
+    "8000000015": {
+      "title": "Sr. Data Analyst",
+      "company": "Quickstep Consulting",
+      "url": "https://example.com/synthetic/adzuna/8000000015",
+      "source": "adzuna",
+      "age": 9.129131944444444
+    },
+    "8000000016": {
+      "title": "Senior Data Analyst",
+      "company": "Lumen Analytics Labs",
+      "url": "https://example.com/synthetic/adzuna/8000000016",
+      "source": "adzuna",
+      "age": 8.223344907407407
+    },
+    "8000000017": {
+      "title": "Data Analyst II",
+      "company": "AdPulse",
+      "url": "https://example.com/synthetic/adzuna/8000000017",
+      "source": "adzuna",
+      "age": 2.605787037037037
+    },
+    "8000000018": {
+      "title": "Senior Data Analyst",
+      "company": "Savewise",
+      "url": "https://example.com/synthetic/adzuna/8000000018",
+      "source": "adzuna",
+      "age": 1.664050925925926
+    },
+    "8000000019": {
+      "title": "Data Analyst- Finance",
+      "company": "Rupeeflow",
+      "url": "https://example.com/synthetic/adzuna/8000000019",
+      "source": "adzuna",
+      "age": 6.6076041666666665
+    },
+    "8000000020": {
+      "title": "(Senior) Data Analyst",
+      "company": "Marketlens Research",
+      "url": "https://example.com/synthetic/adzuna/8000000020",
+      "source": "adzuna",
+      "age": 9.769537037037036
+    },
+    "8000000021": {
+      "title": "Senior Data Analyst",
+      "company": "Sehat Health",
+      "url": "https://example.com/synthetic/adzuna/8000000021",
+      "source": "adzuna",
+      "age": 23.607337962962962
+    },
+    "8000000022": {
+      "title": "Senior Data Analyst",
+      "company": "QuickMart Global Solutions",
+      "url": "https://example.com/synthetic/adzuna/8000000022",
+      "source": "adzuna",
+      "age": 3.766701388888889
+    },
+    "8000000023": {
+      "title": "AI Data Analyst",
+      "company": "Ironworks Automation",
+      "url": "https://example.com/synthetic/adzuna/8000000023",
+      "source": "adzuna",
+      "age": 21.591203703703705
+    },
+    "8000000024": {
+      "title": "Senior Data Analyst",
+      "company": "Signal Marketing",
+      "url": "https://example.com/synthetic/adzuna/8000000024",
+      "source": "adzuna",
+      "age": 7.003541666666667
+    },
+    "8000000025": {
+      "title": "Senior Data Analyst",
+      "company": "Brightcart Retail",
+      "url": "https://example.com/synthetic/adzuna/8000000025",
+      "source": "adzuna",
+      "age": 9.00173611111111
+    },
+    "8000000026": {
+      "title": "Clinical Data Analyst",
+      "company": "TalentHive",
+      "url": "https://example.com/synthetic/adzuna/8000000026",
+      "source": "adzuna",
+      "age": 28.75903935185185
+    },
+    "8000000027": {
+      "title": "DATA ANALYST L3",
+      "company": "Infowave Services",
+      "url": "https://example.com/synthetic/adzuna/8000000027",
+      "source": "adzuna",
+      "age": 11.77011574074074
+    },
+    "8000000028": {
+      "title": "Clinical Data Analyst II",
+      "company": "ClinicaLab",
+      "url": "https://example.com/synthetic/adzuna/8000000028",
+      "source": "adzuna",
+      "age": 0.0
+    },
+    "8000000029": {
+      "title": "Blockchain Reference Data Analyst",
+      "company": "Ledgerline",
+      "url": "https://example.com/synthetic/adzuna/8000000029",
+      "source": "adzuna",
+      "age": 19.597951388888887
+    },
+    "8000000030": {
+      "title": "Senior Clinical Data Analyst",
+      "company": "TalentHive",
+      "url": "https://example.com/synthetic/adzuna/8000000030",
+      "source": "adzuna",
+      "age": 29.759363425925926
+    },
+    "8000000031": {
+      "title": "Finance and Strategy Data Analyst",
+      "company": "Paygrid",
+      "url": "https://example.com/synthetic/adzuna/8000000031",
+      "source": "adzuna",
+      "age": 28.595960648148147
+    },
+    "8000000032": {
+      "title": "Data Analyst -Technical Lead",
+      "company": "RGX Systems",
+      "url": "https://example.com/synthetic/adzuna/8000000032",
+      "source": "adzuna",
+      "age": 29.601238425925924
+    },
+    "8000000033": {
+      "title": "BI/Data Analyst - Power Platform",
+      "company": "Lumen Analytics Labs",
+      "url": "https://example.com/synthetic/adzuna/8000000033",
+      "source": "adzuna",
+      "age": 8.223344907407407
+    },
+    "8000000034": {
+      "title": "Data Analyst-IDI-CSR COE",
+      "company": "Samarth Consulting",
+      "url": "https://example.com/synthetic/adzuna/8000000034",
+      "source": "adzuna",
+      "age": 4.609282407407408
+    },
+    "8000000035": {
+      "title": "Business Analyst Data Analyst JobID SY0000035",
+      "company": "WorldJobs Placement LLP",
+      "url": "https://example.com/synthetic/adzuna/8000000035",
+      "source": "adzuna",
+      "age": 25.60414351851852
+    },
+    "8000000036": {
+      "title": "Lead, Digital Governance and IT Data Analyst",
+      "company": "Voltaire Electric",
+      "url": "https://example.com/synthetic/adzuna/8000000036",
+      "source": "adzuna",
+      "age": 2.1185416666666668
+    },
+    "8000000037": {
+      "title": "Data Operation Analyst",
+      "company": "Brightwater Services Private Limited",
+      "url": "https://example.com/synthetic/adzuna/8000000037",
+      "source": "adzuna",
+      "age": 4.512094907407407
+    },
+    "8000000038": {
+      "title": "Data Analyst and Auditor Support - Environment Health and Safety",
+      "company": "Northstar Materials",
+      "url": "https://example.com/synthetic/adzuna/8000000038",
+      "source": "adzuna",
+      "age": 22.007395833333334
+    },
+    "8000000039": {
+      "title": "Data Science Analyst",
+      "company": "Bazaar Online",
+      "url": "https://example.com/synthetic/adzuna/8000000039",
+      "source": "adzuna",
+      "age": 23.592488425925925
+    },
+    "8000000040": {
+      "title": "Data Management Analyst",
+      "company": "Weekline AI",
+      "url": "https://example.com/synthetic/adzuna/8000000040",
+      "source": "adzuna",
+      "age": 8.768819444444444
+    },
+    "8000000041": {
+      "title": "Data Visualization - Analyst",
+      "company": "Meridian Bank",
+      "url": "https://example.com/synthetic/adzuna/8000000041",
+      "source": "adzuna",
+      "age": 9.597465277777777
+    },
+    "8000000042": {
+      "title": "Data Management Analyst",
+      "company": "Weekline",
+      "url": "https://example.com/synthetic/adzuna/8000000042",
+      "source": "adzuna",
+      "age": 7.6084606481481485
+    },
+    "8000000043": {
+      "title": "Senior Data Analyst, Ingredients (6 Months Fixed Contract)",
+      "company": "Marketlens Research",
+      "url": "https://example.com/synthetic/adzuna/8000000043",
+      "source": "adzuna",
+      "age": 4.767604166666667
+    },
+    "8000000044": {
+      "title": "Salesforce Data & Reporting Analyst",
+      "company": "Harbor & Field Realty",
+      "url": "https://example.com/synthetic/adzuna/8000000044",
+      "source": "adzuna",
+      "age": 2.604363425925926
+    },
+    "8000000045": {
+      "title": "Senior Data Governance Analyst",
+      "company": "Fintek Technology",
+      "url": "https://example.com/synthetic/adzuna/8000000045",
+      "source": "adzuna",
+      "age": 8.606550925925927
+    },
+    "8000000046": {
+      "title": "Product Development Data Analyst and Client Reporting Specialist, Assistant Vice President",
+      "company": "Harbour Street Bank",
+      "url": "https://example.com/synthetic/adzuna/8000000046",
+      "source": "adzuna",
+      "age": 10.586793981481481
+    },
+    "8000000047": {
+      "title": "Data Science Analyst - Carewell Healthcare",
+      "company": "The Carewell Group",
+      "url": "https://example.com/synthetic/adzuna/8000000047",
+      "source": "adzuna",
+      "age": 10.000798611111112
+    },
+    "8000000048": {
+      "title": "Sr. Data Research Analyst II",
+      "company": "Lexora INC",
+      "url": "https://example.com/synthetic/adzuna/8000000048",
+      "source": "adzuna",
+      "age": 28.00976851851852
+    },
+    "8000000049": {
+      "title": "Analyst - Data Engineer",
+      "company": "Novagen Pharma",
+      "url": "https://example.com/synthetic/adzuna/8000000049",
+      "source": "adzuna",
+      "age": null
+    },
+    "8000000050": {
+      "title": "ANALYST DATA & INSIGHTS",
+      "company": "Linkwire Connectivity",
+      "url": "https://example.com/synthetic/adzuna/8000000050",
+      "source": "adzuna",
+      "age": 4.000219907407407
+    },
+    "jsearch-38df7c68a3": {
+      "title": "Data Analyst",
+      "company": "Riverbend Logistics",
+      "url": "https://example.com/synthetic/jsearch/3",
+      "source": "jsearch",
+      "age": 2.1571527777777777
+    },
+    "jsearch-21530c0c8a": {
+      "title": "Senior Data Analyst",
+      "company": "Copperleaf Payments",
+      "url": "https://example.com/synthetic/jsearch/4",
+      "source": "jsearch",
+      "age": 4.157152777777778
+    },
+    "jsearch-d6473e3684": {
+      "title": "Data Analyst - Marketing",
+      "company": "Bloom & Basket",
+      "url": "https://example.com/synthetic/jsearch/5",
+      "source": "jsearch",
+      "age": 6.157152777777778
+    },
+    "jsearch-f23a8b46a5": {
+      "title": "Junior Data Analyst",
+      "company": "Tessellate Labs",
+      "url": "https://example.com/synthetic/jsearch/6",
+      "source": "jsearch",
+      "age": 14.157152777777778
+    },
+    "jsearch-3c8870a142": {
+      "title": "Business Data Analyst",
+      "company": "Halcyon Insurance Services",
+      "url": "https://example.com/synthetic/jsearch/7",
+      "source": "jsearch",
+      "age": 17.157152777777778
+    },
+    "jsearch-c77ba87f64": {
+      "title": "Data Analyst (Power BI)",
+      "company": "Sundial Retail Tech",
+      "url": "https://example.com/synthetic/jsearch/8",
+      "source": "jsearch",
+      "age": 21.157152777777778
+    },
+    "jsearch-39becf6e64": {
+      "title": "Product Data Analyst",
+      "company": "Fernway Mobility",
+      "url": "https://example.com/synthetic/jsearch/9",
+      "source": "jsearch",
+      "age": 25.157152777777778
+    },
+    "jsearch-8f2111b114": {
+      "title": "Data Analyst",
+      "company": "Northwind Health Analytics",
+      "url": "https://example.com/synthetic/jsearch/10",
+      "source": "jsearch",
+      "age": 28.157152777777778
+    }
+  },
+  "recording": {
+    "source": "adzuna",
+    "variant": "data analyst",
+    "location": "bangalore",
+    "country": "in",
+    "remote": false,
+    "max_days_old": 30,
+    "pages": 1
+  }
+}

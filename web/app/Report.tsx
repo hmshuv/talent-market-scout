@@ -80,7 +80,7 @@ export function ReportPanel({
     <article className="report">
       <div className="flex justify-between gap-3 flex-wrap items-center reportbar">
         <span>
-          {data.synthetic ? 'Synthetic example' : sample ? 'Recorded preview' : 'Market brief'}
+          {data.synthetic ? 'Synthetic example' : sample ? 'Saved analysis' : 'Market brief'}
           {date && ' · data through ' + dateFormat.format(new Date(date))}
         </span>
         {b && (
@@ -112,7 +112,7 @@ export function ReportPanel({
       </div>
       {sample && (
         <p className="preview-note">
-          Title matches, dictionary skills and structured salaries only. No model calls.
+          Saved pipeline run. Expand the timeline to inspect model calls and evidence.
         </p>
       )}
       {outlook ? (

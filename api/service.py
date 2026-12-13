@@ -11,6 +11,7 @@ from langchain_core.runnables import RunnableConfig
 from scout.config import SourceMode, get_source_settings, get_ui_settings
 from scout.durable import restore
 from scout.nodes.approve_plan import apply_plan_edits, recordings
+from scout.schemas import HiringRequest
 from scout.sources.guarded import web_mode
 from scout.sources.jsearch import get_jsearch_source
 from scout.sources.public import admit_live_run
@@ -42,25 +43,49 @@ def config(key: str, user: str) -> RunnableConfig:
     return runner.new_run_config(thread_id=key, user_id=user, runs_dir=str(Path("runs") / user))
 
 
-def resume(graph: Any, key: str, user: str, pause_id: str, value: Any, mode: SourceMode) -> Any:
+def check_edits(
+    graph: Any, key: str, user: str, pause_id: str, value: Any, mode: SourceMode
+) -> dict[str, Any] | None:
+    """A preview and an approval must validate exactly the same plan."""
+    current = restore(graph, config(key, user))
+    pause = current.pause
+    if not pause or pause.id != pause_id or pause.kind != "approve_plan":
+        raise HTTPException(409, "A plan is not pending.")
+    if not isinstance(value, dict):
+        raise HTTPException(422, "Supply the edited fields.")
+    plan, _, warnings = apply_plan_edits(current.values["plan"], value)
+    if warnings:
+        raise HTTPException(422, "Check the title, location, days and target.")
+    if mode != "replay":
+        return None
+    token = web_mode.set(mode)
+    try:
+        return recordings(plan, plan.title_variants[0])
+    finally:
+        web_mode.reset(token)
+
+
+def resume(
+    graph: Any,
+    key: str,
+    user: str,
+    pause_id: str,
+    value: Any,
+    mode: SourceMode,
+    remember: bool = False,
+) -> Any:
     current = restore(graph, config(key, user))
     pause = current.pause
     if not pause or pause.id != pause_id:
         raise HTTPException(409, "This pause is no longer active.")
     if pause.kind == "approve_plan":
-        plan = current.values["plan"]
-        if isinstance(value, dict):
-            plan, _, warnings = apply_plan_edits(current.values["plan"], value)
-            if warnings:
-                raise HTTPException(422, "Check the title, location, days and target.")
+        if isinstance(value, dict) and set(value) == {"remove_default"}:
+            if not isinstance(value["remove_default"], str) or value[
+                "remove_default"
+            ] not in current.values.get("saved_fields", {}):
+                raise HTTPException(422, "Unknown saved preference.")
         elif value != "approve":
-            raise HTTPException(422, "Approve the plan or supply edits.")
-        if mode == "replay" and isinstance(value, dict):
-            token = web_mode.set(mode)
-            try:
-                check = recordings(plan, plan.title_variants[0])
-            finally:
-                web_mode.reset(token)
+            check = check_edits(graph, key, user, pause_id, value, mode)
             if check and check["nothing_recorded"]:
                 raise HTTPException(422, detail=check)
     elif (
@@ -69,7 +94,14 @@ def resume(graph: Any, key: str, user: str, pause_id: str, value: Any, mode: Sou
         or not all(isinstance(a, str) and a.strip() for a in value)
     ):
         raise HTTPException(422, "Please answer each question.")
+    if pause.kind == "clarify" and remember and not current.values.get("parent_run"):
+        value = {"answers": value, "remember": True}
     return runner.answer(pause, value)
+
+
+def heading(request: HiringRequest) -> str:
+    """Incomplete requests should never leak verbatim into the report panel."""
+    return f"{request.role or 'Role needed'} · {request.location or 'location needed'}"
 
 
 def execute(graph: Any, db: Journal, key: str, user: str, mode: SourceMode, payload: Any) -> None:
@@ -84,6 +116,8 @@ def execute(graph: Any, db: Journal, key: str, user: str, mode: SourceMode, payl
         for delta in chunk.values():
             if not isinstance(delta, dict):
                 continue
+            if "request" in delta:
+                db.publish(key, {"type": "parsed", "title": heading(delta["request"])})
             if "postings" in delta:
                 partial["postings"] = merge_postings(partial.get("postings", {}), delta["postings"])
                 db.publish(key, {"type": "fetched", "count": len(partial["postings"])})
@@ -96,6 +130,7 @@ def execute(graph: Any, db: Journal, key: str, user: str, mode: SourceMode, payl
         state = cast(ScoutState, result.values)
         if result.pause:
             pause = asdict(result.pause)
+            pause["title"] = heading(state["request"])
             pause["topics"] = [q.about for q in state.get("pending_questions", [])]
             db.publish(key, {"type": "pause", **pause}, {"pause": pause})
         else:

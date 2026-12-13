@@ -49,10 +49,7 @@ def _whole_country(plan: SearchPlan) -> Broadening | None:
     if plan.location_scope == "country":
         return None
     country = COUNTRY_SEARCH_NAMES[plan.country_code]
-    note = (
-        f"widened the search from {plan.location} to all of {country}, so demand and pay "
-        f"figures describe {country}, not {plan.location} alone"
-    )
+    note = f"widened the search from {plan.location} to all of {country}"
     wider = plan.model_copy(update={"location": country, "location_scope": "country"})
     return Broadening(wider, note)
 

@@ -21,9 +21,9 @@ from scout.durable import durable_graph
 from scout.sources.library import library
 from scout.ui import runner
 
+from .gallery import identifier, load
 from .journal import Journal
-from .reports import preview
-from .service import admit, execute, resume
+from .service import admit, check_edits, execute, resume
 
 
 class Start(BaseModel):
@@ -31,11 +31,13 @@ class Start(BaseModel):
     request: str = Field(min_length=1, max_length=800)
     mode: SourceMode = "replay"
     previous: str | None = None
+    remember: bool = False
 
 
 class Reply(BaseModel):
     model_config = ConfigDict(extra="forbid")
     pause_id: str
+    remember: bool = False
     value: list[str] | dict[str, Any] | Literal["approve", "cancel"]
 
 
@@ -46,7 +48,7 @@ def visitor(request: Request) -> str:
 
 
 def catalog() -> dict[str, Any]:
-    return {hashlib.sha256(i.request_text.encode()).hexdigest()[:16]: i for i in library()}
+    return {identifier(i): i for i in library()}
 
 
 def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> FastAPI:
@@ -120,7 +122,7 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
         if not item:
             raise HTTPException(404, "Recording not found.")
         try:
-            return preview(item)
+            return load(item)
         except (ValueError, OSError) as exc:
             raise HTTPException(
                 422, "This recording cannot be read. Choose another sample."
@@ -135,11 +137,20 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
         db.limit(visitor(request))
         return memory.profile(store, request.state.user, True)
 
+    @app.delete("/prefs/{space}")
+    def remove(
+        space: Literal["prefs", "clarifications"], key: str, request: Request
+    ) -> dict[str, Any]:
+        db.limit(visitor(request))
+        memory.forget(store, request.state.user, space, key)
+        return memory.profile(store, request.state.user)
+
     @app.post("/runs", status_code=202)
     def start(body: Start, request: Request, tasks: BackgroundTasks) -> dict[str, str]:
         user, ip, key = request.state.user, visitor(request), uuid4().hex
         db.limit(ip)
         payload = runner.start(body.request)
+        payload["remember"] = body.remember and not body.previous
         if body.previous:
             last = db.get(body.previous, user)
             if last["state"] != "complete" or not store.get(("followups", user), body.previous):
@@ -153,6 +164,18 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
         tasks.add_task(execute, compiled, db, key, user, body.mode, payload)
         return {"id": key}
 
+    @app.post("/runs/{key}/recordings")
+    def check(key: str, body: Reply, request: Request) -> dict[str, Any]:
+        """Validate a draft plan without consuming its interrupt or reserving credits."""
+        row = db.get(key, request.state.user)
+        if row["pause"] != body.pause_id:
+            raise HTTPException(409, "The plan is no longer active.")
+        return {
+            "recordings": check_edits(
+                graph(), key, request.state.user, body.pause_id, body.value, row["mode"]
+            )
+        }
+
     @app.post("/runs/{key}/resume", status_code=202)
     def respond(key: str, body: Reply, request: Request, tasks: BackgroundTasks) -> dict[str, Any]:
         user, ip = request.state.user, visitor(request)
@@ -165,7 +188,7 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
             db.publish(key, {"type": "cancelled"})
             return {"id": key, "cancelled": True}
         admit(row["mode"], key, ip, start=False)
-        payload = resume(graph(), key, user, body.pause_id, body.value, row["mode"])
+        payload = resume(graph(), key, user, body.pause_id, body.value, row["mode"], body.remember)
         db.claim(key, body.pause_id)
         db.publish(key, {"type": "answer", "value": body.value})
         tasks.add_task(execute, graph(), db, key, user, row["mode"], payload)
@@ -181,6 +204,9 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
             "mode": row["mode"],
             "history": [r for _, r in history if r["type"] in ("request", "pause", "answer")],
             "status": row["state"],
+            "title": next(
+                (e["title"] for _, e in reversed(history) if e["type"] == "parsed"), None
+            ),
             "cursor": row["cursor"],
             "partial": next((e for _, e in reversed(history) if e["type"] == "metrics"), None)
             if row["state"] == "running"

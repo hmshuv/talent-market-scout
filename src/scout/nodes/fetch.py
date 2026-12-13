@@ -349,8 +349,7 @@ def market_context(
 
     A total below the postings already in hand describes Adzuna's keyword match, not the
     market (the first live intern run: 0 for "ai engineer intern remote" with 30 postings
-    found), so the outlook falls back to the relevant postings instead of calling the role
-    rare.
+    found), so the outlook omits market size and rescales the other signals.
     """
     market = totals.get(_norm(plan.title_variants[0]))
     if market is None:
@@ -383,6 +382,10 @@ def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     market, market_notes = market_context(plan, collected.totals, relevant)
     return {
         **market,
+        "wider_ids": [*state.get("wider_ids", []), *new]
+        if plan.location_scope == "country"
+        and state.get("approved_scope", plan).location_scope != "country"
+        else state.get("wider_ids", []),
         "tool_steps": collected.steps,
         "postings": new,
         "raw_fetched_count": state.get("raw_fetched_count", 0) + collected.raw_count,

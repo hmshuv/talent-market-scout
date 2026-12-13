@@ -63,7 +63,7 @@ private recovery key and the paused thread ID before restarting. Restore the key
 then enter the thread ID. Anyone with the key can use that profile. Keep the database files
 private and use persistent storage if the app restarts in a container.
 
-- A stated country, level or work mode can fill a gap in a later request. Try “Senior Data
+- Save a default with **Remember this** or an explicit statement. Try “I usually hire senior Data
   Analyst, India, WFH, display INR, use JSearch”. Explicit values override previous choices.
   A preferred source can only narrow `SOURCES`. A currency preference adds the matching ISO
   label. Scout has no FX feed and never converts or relabels pay. Clarification answers can
@@ -95,7 +95,18 @@ FastAPI serves the static App Router export and [API documentation](http://127.0
 Keep the browser cookie across requests. Start with `POST /runs`, stream
 `GET /runs/{id}/events` and send the pause ID and answer to `POST /runs/{id}/resume`.
 Read the result at `GET /runs/{id}`. Browse recordings at `GET /samples`. Inspect
-or clear remembered preferences with `GET /prefs` or `DELETE /prefs`.
+or clear remembered preferences with `GET /prefs` or `DELETE /prefs`. Remove individual
+items from **What I remember** or the plan card. One-off replies and refinements
+never change defaults. For a region you can select a city or search the whole state.
+
+### Saved sample runs
+
+The gallery reads completed pipeline outputs, including the original model trace.
+The bundled example uses synthetic postings. To prepare private recordings, run
+`uv run python -m api.gallery` from the repo root with model keys configured.
+It forces replay, approves each recorded query and skips completed reports.
+Keep `fixtures/live/reports/` beside the job recordings and out of Git.
+A missing report is an error. The gallery never estimates missing figures.
 
 ## Streamlit
 

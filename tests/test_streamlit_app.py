@@ -136,7 +136,7 @@ def test_clarify_card_asks_then_resumes_with_the_answer(
     at.text_input[0].input("data analyst")
     submit(at, "Research")
     assert at.subheader[0].value == "A few questions first"
-    assert at.text_input[0].label == "Which city?"
+    assert at.text_input[0].label == "Where should we search? India · US · UK"
     at.text_input[0].input("Bangalore")
     submit(at, "Answer")
     assert at.subheader[0].value == "Proposed search"
@@ -157,7 +157,7 @@ def test_two_vague_answers_end_in_the_stop_notice(
     assert "What is still missing" in text
     assert "No searches have been recorded yet." in text
     assert "Questions and your answers" in text
-    assert "- Which city? → *no idea*" in text
+    assert "- Where should we search? India · US · UK → *no idea*" in text
     assert "Plan (skipped)" in text, "steps never reached are skipped, not pending"
     assert "Data Analyst, Bangalore" not in [b.label for b in at.button]
     assert searcher.searches == []

@@ -48,14 +48,18 @@ def clarify(state: ScoutState) -> dict[str, Any]:
         {
             "kind": "clarify",
             "questions": [question.text for question in questions],
+            "options": [q.options for q in questions],
             "round": rounds,
             "max_rounds": MAX_CLARIFY_ROUNDS,
         }
     )
     # Reported after interrupt() returns: code before it re-runs on resume and would repeat.
     report("clarify", f"Answers received (round {rounds} of {MAX_CLARIFY_ROUNDS})")
+    pairs = pair_answers(questions, raw.get("answers", []) if isinstance(raw, dict) else raw)
     return {
-        "clarifications": pair_answers(questions, raw),
+        "latest_answer_count": len(pairs),
+        "remember": isinstance(raw, dict) and raw.get("remember") is True,
+        "clarifications": pairs,
         "clarify_rounds": rounds,
         "pending_questions": [],
     }

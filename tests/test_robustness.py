@@ -62,7 +62,9 @@ def test_the_reported_bug_case_reads_as_a_remote_country_wide_intern_search(
     (case,) = [c for c in CASES if c.request == "AI Engineer remote intern + PPO"]
     install_models(replies(case))
     outcome = run_case(case)
-    assert outcome.questions == ["Which location?"], "one question, never a second for a city"
+    assert outcome.questions == ["Where should we search? India · US · UK"], (
+        "one question, never a second for a city"
+    )
     assert describe(outcome.request) == (
         "AI Engineer · India (country-wide) · intern · remote · pre-placement offer (PPO)"
     )

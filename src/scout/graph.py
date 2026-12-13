@@ -69,7 +69,11 @@ def fan_out(state: ScoutState, batch_size: int) -> list[Send]:
                 batch_number=number,
                 batch_count=len(batches),
                 role=role,
-                location=state["plan"].place,
+                location=(
+                    state["plan"]
+                    if state.get("wider_ids")
+                    else state.get("approved_scope", state["plan"])
+                ).place,
             ),
         )
         for number, batch in enumerate(batches, start=1)
@@ -116,6 +120,11 @@ def memory_checkpointer() -> InMemorySaver:
     return InMemorySaver(serde=checkpoint_serializer())
 
 
+def route_after_approval(state: ScoutState) -> Literal["intake", "fetch"]:
+    """Deleting a default can leave the country unknown. Re-evaluate before searching."""
+    return "intake" if state.get("reconsider") else "fetch"
+
+
 def build_graph(
     checkpointer: Checkpointer = None,
     store: BaseStore | None = None,
@@ -146,7 +155,7 @@ def build_graph(
     graph.add_edge("clarify", "intake")
     graph.add_edge("stop", END)
     graph.add_edge("plan", "approve_plan")
-    graph.add_edge("approve_plan", "fetch")
+    graph.add_conditional_edges("approve_plan", route_after_approval)
     graph.add_conditional_edges(
         "fetch",
         partial(route_after_fetch, batch_size=size),

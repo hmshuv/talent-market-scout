@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { stages, suggestions, type Pause, type Line } from './model'
+import { useEffect, useRef, useState } from 'react'
+import { api, planFields, stages, type Recordings, type Pause, type Line } from './model'
 
 export function Steps({ lines, pause, ended }: { lines: Line[]; pause?: Pause; ended: boolean }) {
   return (
@@ -76,7 +76,7 @@ type Approval = Extract<Pause, { kind: 'approve_plan' }>
 type CardProps = {
   busy: boolean
   cancel: () => void
-  reply: (value: unknown, label: string) => void
+  reply: (value: unknown, label: string, remember?: boolean) => void
 }
 export function Question({
   pause,
@@ -84,6 +84,7 @@ export function Question({
   cancel,
   reply,
 }: CardProps & { pause: Extract<Pause, { kind: 'clarify' }> }) {
+  const [remember, save] = useState(false)
   const questions = pause.payload.questions
   const [answers, set] = useState(questions.map(() => ''))
   function change(i: number, value: string) {
@@ -94,7 +95,7 @@ export function Question({
       className="pause"
       onSubmit={(e) => {
         e.preventDefault()
-        reply(answers, answers.join(' · '))
+        reply(answers, answers.join(' · '), remember)
       }}
     >
       <h3 tabIndex={-1}>The agent needs your input</h3>
@@ -102,7 +103,7 @@ export function Question({
         <fieldset key={i}>
           <legend>{q}</legend>
           <div className="flex flex-wrap gap-2 my-3">
-            {suggestions(q, pause.topics[i]).map((a) => (
+            {(pause.payload.options?.[i] ?? []).map((a) => (
               <button
                 className="chip"
                 type="button"
@@ -127,6 +128,10 @@ export function Question({
           />
         </fieldset>
       ))}
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={remember} onChange={(e) => save(e.target.checked)} />{' '}
+        Remember this
+      </label>
       <div className="actions">
         <button className="primary" disabled={busy}>
           Continue
@@ -144,12 +149,45 @@ export function PlanCard({
   busy,
   cancel,
   reply,
+  runId,
   alternative,
-}: CardProps & { pause: Approval; alternative: (title: string) => void }) {
-  const { plan, recordings } = pause.payload
+}: CardProps & { pause: Approval; runId: string; alternative: (title: string) => void }) {
+  const { plan } = pause.payload
+  const [recordings, show] = useState(pause.payload.recordings)
+  const [checking, check] = useState(false)
+  const [revision, revise] = useState(0)
+  const formRef = useRef<HTMLFormElement>(null)
   const [titles, set] = useState(plan.title_variants)
   const [draft, edit] = useState('')
   const [error, warn] = useState('')
+  useEffect(() => {
+    if (!pause.payload.recordings || !formRef.current) return
+    if (!revision && titles === plan.title_variants) return
+    let active = true
+    const value = planFields(new FormData(formRef.current), titles)
+    check(true)
+    show(null)
+    warn('')
+    const timer = setTimeout(() => {
+      api<{ recordings: Recordings }>('/runs/' + runId + '/recordings', {
+        pause_id: pause.id,
+        value,
+      })
+        .then((response) => {
+          if (active) show(response.recordings)
+        })
+        .catch(() => {
+          if (active) warn('Check your edits. The recordings could not be verified.')
+        })
+        .finally(() => {
+          if (active) check(false)
+        })
+    }, 250)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [revision, titles, plan, pause, runId])
   function add() {
     const title = draft.trim()
     if (
@@ -164,23 +202,20 @@ export function PlanCard({
   }
   return (
     <form
+      ref={formRef}
+      onChange={(e) => {
+        if (!(e.target instanceof HTMLInputElement && e.target.name === 'new-title'))
+          revise((n) => n + 1)
+      }}
       className="pause"
       onSubmit={(e) => {
         e.preventDefault()
+        if (checking || recordings?.nothing_recorded) return
         if (draft.trim() || !titles.length)
           e.currentTarget.querySelector<HTMLInputElement>('[name=new-title]')?.focus()
         if (draft.trim()) return warn('Add the pending title or clear the field.')
         if (!titles.length) return warn('Add at least one job title.')
-        const form = new FormData(e.currentTarget)
-        const changes = {
-          title_variants: titles,
-          location: String(form.get('location')),
-          location_scope: form.get('scope'),
-          country_code: form.get('country'),
-          remote: form.has('remote'),
-          max_days_old: Number(form.get('days')),
-          target_postings: Number(form.get('target')),
-        }
+        const changes = planFields(new FormData(e.currentTarget), titles)
         reply(
           changes,
           'Approved · ' +
@@ -196,6 +231,20 @@ export function PlanCard({
       <h3 tabIndex={-1}>The agent needs your input</h3>
       <h2>Review the search plan</h2>
       <p className="muted">{plan.rationale}</p>
+      {Object.entries(pause.payload.saved ?? {}).map(([key, value]) => (
+        <p key={key}>
+          {value} · From your saved preference ·{' '}
+          <button
+            type="button"
+            disabled={busy}
+            aria-label={'Remove saved preference ' + value}
+            onClick={() => reply({ remove_default: key }, 'Removed ' + value)}
+          >
+            remove
+          </button>
+        </p>
+      ))}
+      {checking && <p role="status">Checking recordings…</p>}
       <fieldset>
         <legend>Job titles, most specific first</legend>
         <div className="flex flex-wrap gap-2 mt-2">
@@ -312,7 +361,7 @@ export function PlanCard({
         ) : (
           <details className="mt-4" open={recordings.missing.length > 0}>
             <summary>
-              Original plan · {recordings.recorded.length} recorded, {recordings.missing.length}{' '}
+              Current plan · {recordings.recorded.length} recorded, {recordings.missing.length}{' '}
               unavailable
             </summary>
             {[
@@ -325,7 +374,10 @@ export function PlanCard({
         ))}
       {error && <p role="alert">{error}</p>}
       <div className="actions">
-        <button disabled={busy} className="primary">
+        <button
+          disabled={busy || checking || recordings?.nothing_recorded || !!error}
+          className="primary"
+        >
           Approve and search
         </button>
         <button type="button" disabled={busy} onClick={cancel}>

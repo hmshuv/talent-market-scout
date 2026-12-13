@@ -9,6 +9,7 @@ names no skill says nothing about which skills the job needs.
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 
@@ -100,10 +101,42 @@ def _label(keys: list[str], spellings: Mapping[str, Counter[str]]) -> str:
     return merged.most_common(1)[0][0]
 
 
+def role_terms(role: str) -> set[str]:
+    """Exclude the occupation and its activity, retaining tools such as Java or Python."""
+
+    clean = re.sub(r"\b(?:senior|junior|intern|lead|mid|sr)\b", "", role.casefold()).strip()
+    terms = {
+        clean,
+        re.sub(r"analyst$", "analysis", clean),
+        re.sub(r"engineer$", "engineering", clean),
+        re.sub(r"scientist$", "science", clean),
+        re.sub(r"manager$", "management", clean),
+        re.sub(r"developer$", "development", clean),
+    }
+    for short, long in (("ai", "artificial intelligence"), ("ml", "machine learning")):
+        if re.search(rf"\b{short}\b", clean) or long in clean:
+            terms.update((short, long, long + " engineering", long + " engineer"))
+    return {skill_key(t) for t in terms}
+
+
 def skill_metrics(
-    extractions: Mapping[str, PostingExtraction], basis: SkillBasis = "all"
+    extractions: Mapping[str, PostingExtraction], basis: SkillBasis = "all", *, role: str = ""
 ) -> SkillMetrics:
     """Top skills over the postings in extractions (see skill_basis for which those are)."""
+    excluded = role_terms(role)
+    extractions = {
+        k: e.model_copy(
+            update={
+                "skills": [
+                    s
+                    for s in e.skills
+                    if skill_key(canonical_skill(s)) not in excluded
+                    and skill_key(s) not in excluded
+                ]
+            }
+        )
+        for k, e in extractions.items()
+    }
     ids, spellings = _postings_by_key(extractions)
     members: dict[str, list[str]] = defaultdict(list)
     for key, rep in cluster_keys({key: len(pids) for key, pids in ids.items()}).items():

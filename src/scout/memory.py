@@ -102,8 +102,29 @@ def _explicit(text: str, request: HiringRequest) -> dict[str, Any]:
     return found
 
 
+def forget(store: BaseStore, user: str, space: str, key: str) -> None:
+    """Remove only the named preference, never run history or a different profile."""
+    if space not in ("prefs", "clarifications"):
+        raise ValueError("Unknown preference group")
+    ns = (space, user)
+    current = read(store, ns, "current")
+    if key in current:
+        del current[key]
+        write(store, ns, "current", current)
+
+
+SAVE = re.compile(r"\b(?:always|by default|i usually hire|remember (?:this|that))\b", re.I)
+
+
 def defaults(
-    request: HiringRequest, answers: list[QA], blocked: bool = False
+    request: HiringRequest,
+    answers: list[QA],
+    blocked: bool = False,
+    *,
+    remember: bool = False,
+    refine: bool = False,
+    latest_count: int = 1,
+    inherited: dict[str, str] | None = None,
 ) -> tuple[HiringRequest, list[str], list[str], str | None]:
     """Learn separately from the cached parse, so reset takes effect immediately."""
     store, user, _ = context()
@@ -113,34 +134,48 @@ def defaults(
     saved = read(store, ns, "current")
     text = " ".join([request.raw_text, *(a.answer for a in answers)])
     explicit = _explicit(text, request)
+    # Apply one-off constraints to this run only. Never promote a refinement.
     prefs = {**saved, **explicit}
-    if prefs != saved:
-        write(store, ns, "current", prefs)
+    statements = [a.answer for a in answers[-latest_count:]] if answers else [request.raw_text]
+    opted = [s for s in statements for s in re.split(r"[.;!?]", s) if SAVE.search(s)]
+    if remember:
+        opted = statements
+    learned = _explicit(" ".join(opted), request) if opted and not refine else {}
+    if learned and {**saved, **learned} != saved:
+        write(store, ns, "current", {**saved, **learned})
+    inherited = {} if inherited is None else inherited
     updates: dict[str, Any] = {}
     notes = []
     if not request.country_code and not blocked and (code := saved.get("country_code")):
         name = COUNTRY_SEARCH_NAMES[code]
         updates.update(country_code=code, location_scope="country", location=name)
+        inherited["country_code"] = name
         notes.append(f"used saved preference: {name}")
     for field in ("work_mode", "seniority"):
         if (
             getattr(request, field) == "any"
             and field in saved
+            and field not in explicit
             and not contains(text, f"any {field.replace('_', ' ')}")
         ):
             updates[field] = saved[field]
+            inherited[field] = str(saved[field])
             notes.append(f"used saved preference: {saved[field]}")
     if currency := prefs.get("currency"):
         if "currency" not in explicit:
+            inherited["currency"] = currency
             notes.append(f"used saved preference: {currency}")
         notes.append(f"Display preference {currency}. Pay stays in its original currency.")
     sources = prefs.get("sources", [])
     if sources and "sources" not in explicit:
+        inherited["sources"] = ", ".join(sources)
         notes.append(f"used saved preference: {', '.join(sources)}")
     return request.model_copy(update=updates), notes, sources, currency
 
 
-def suggest(raw: str, answers: list[QA], questions: list[ClarifyQuestion]) -> list[ClarifyQuestion]:
+def suggest(
+    raw: str, answers: list[QA], questions: list[ClarifyQuestion], *, remember: bool = False
+) -> list[ClarifyQuestion]:
     """A remembered job family is a suggestion, never consent to a new search."""
     store, user, _ = context()
     if not store:
@@ -162,13 +197,18 @@ def suggest(raw: str, answers: list[QA], questions: list[ClarifyQuestion]) -> li
         )
         k = f"{topic}:{term}"
         answer = next((a.answer for a in reversed(answers) if a.about == topic), None)
-        if answer and answer != "(no answer)" and not any(q.about == topic for q in questions):
+        if (
+            (remember or SAVE.search(answer or ""))
+            and answer
+            and answer not in ("(no answer)", "Whole state")
+            and not any(q.about == topic for q in questions)
+        ):
             known[k] = answer[:120]
             write(store, ns, "current", known)
         elif k in known:
             questions = [
-                q.model_copy(update={"text": f"{q.text} Previously: {known[k]}."})
-                if q.about == topic
+                q.model_copy(update={"options": list(dict.fromkeys([known[k], *q.options]))})
+                if q.about == topic and "Whole state" not in q.options
                 else q
                 for q in questions
             ]

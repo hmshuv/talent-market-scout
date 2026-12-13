@@ -22,9 +22,16 @@ from scout.analysis.scoring import (
     skills_confidence,
 )
 from scout.analysis.skill_stats import skill_basis, skill_metrics, skills_assumption
+from scout.knowledge import contains, lookup_place
 from scout.nodes.intake import CURRENCY_BY_COUNTRY
 from scout.progress import report
-from scout.schemas import Comparison, DemandMetrics, MarketMetrics, MetricConfidence
+from scout.schemas import (
+    COUNTRY_SEARCH_NAMES,
+    Comparison,
+    DemandMetrics,
+    MarketMetrics,
+    MetricConfidence,
+)
 from scout.state import ScoutState
 
 
@@ -49,6 +56,43 @@ def _pay_context(confidence: MetricConfidence, demand: DemandMetrics) -> MetricC
     return confidence.model_copy(update={"reason": f"{confidence.reason}; {skew}"})
 
 
+def analysed_location(state: ScoutState) -> tuple[str, list[str], list[str]]:
+    """Count retained additions outside the approved scope, never the attempted queries."""
+    initial = state.get("approved_scope") or state.get("plan")
+    if not initial:
+        return state["request"].location or "", [], []
+    place = lookup_place(initial.location)
+    elsewhere = []
+    unknown = []
+    for pid in state.get("wider_ids", []):
+        if pid not in state.get("extractions", {}):
+            continue
+        location = state["postings"][pid].location or ""
+        if (
+            not location.strip()
+            or location.casefold() == COUNTRY_SEARCH_NAMES[initial.country_code].casefold()
+        ):
+            unknown.append(pid)
+            continue
+        actual = lookup_place(location)
+        if contains(location, initial.location) or (
+            actual
+            and place
+            and (
+                actual["name"] == place["name"]
+                or (initial.location_scope == "region" and actual["region"] == place["name"])
+            )
+        ):
+            continue
+        elsewhere.append(pid)
+    label = initial.place
+    if elsewhere:
+        label += f" + {len(elsewhere)} elsewhere in {COUNTRY_SEARCH_NAMES[initial.country_code]}"
+    if unknown:
+        label += f" + {len(unknown)} without a specific location"
+    return label, elsewhere, unknown
+
+
 def build_metrics(state: ScoutState) -> tuple[MarketMetrics, list[str]]:
     postings = state.get("postings", {})
     extractions = state.get("extractions", {})
@@ -57,11 +101,15 @@ def build_metrics(state: ScoutState) -> tuple[MarketMetrics, list[str]]:
     )
     intern = state["request"].seniority == "intern"
     pay, warnings = pay_metrics(postings, extractions, run_currency(state), intern)
-    skills = skill_metrics(*skill_basis(extractions, postings))
+    skills = skill_metrics(*skill_basis(extractions, postings), role=state["request"].role or "")
     snippets = sum(1 for pid in extractions if pid in postings and not postings[pid].full_text)
     coverage = metric_coverage(demand, pay, skills)
     conversion = conversion_metrics(extractions, postings) if intern else None
+    label, outside, unknown = analysed_location(state)
     metrics = MarketMetrics(
+        location_label=label,
+        elsewhere_ids=outside,
+        unspecified_location_ids=unknown,
         demand=demand,
         pay=pay,
         skills=skills,
@@ -91,7 +139,11 @@ def compute_metrics(state: ScoutState) -> dict[str, Any]:
     if memory.context()[0] is not None and "plan" in state:
         try:
             prior = memory.parent(state.get("parent_run", ""))
-            old = prior["sample"] if prior else memory.previous(state["plan"])
+            old = (
+                prior["sample"]
+                if prior
+                else memory.previous(state.get("approved_scope", state["plan"]))
+            )
             if prior:
                 fields = prior["fields"]
                 metrics.assumptions.append(

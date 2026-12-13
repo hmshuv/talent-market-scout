@@ -12,12 +12,14 @@ again. Clients should resume with {interrupt.id: value}, as the CLI does.
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Mapping
 from typing import Any
 
 from langgraph.types import interrupt
 from pydantic import ValidationError
 
+from scout import memory
 from scout.nodes.plan import describe_plan
 from scout.progress import report
 from scout.schemas import SearchPlan
@@ -105,12 +107,30 @@ def approve_plan(state: ScoutState) -> dict[str, Any]:
         {
             "kind": "approve_plan",
             "plan": proposed.model_dump(),
+            "saved": state.get("saved_fields", {}),
             "editable": list(EDITABLE_FIELDS),
             "recordings": recordings(proposed, state["request"].role),
         }
     )
+    field = reply.get("remove_default") if isinstance(reply, dict) else None
+    if isinstance(field, str) and field in state.get("saved_fields", {}):
+        store, user, _ = memory.context()
+        if store:
+            try:
+                memory.forget(store, user, "prefs", field)
+            except (sqlite3.Error, OSError) as exc:
+                return {
+                    "reconsider": True,
+                    "tech_notes": [f"Could not remove saved default: {exc}"],
+                }
+        return {"reconsider": True}
     edits, warnings = _as_edits(reply)
     approved, log, edit_warnings = apply_plan_edits(proposed, edits)
     status = f"with {len(log)} edit(s)" if log else "as proposed"
     report("approve_plan", f"Plan approved {status}: {describe_plan(approved)}")
-    return {"plan": approved, "plan_edits": log, "warnings": [*warnings, *edit_warnings]}
+    return {
+        "plan": approved,
+        "approved_scope": approved,
+        "plan_edits": log,
+        "warnings": [*warnings, *edit_warnings],
+    }

@@ -32,7 +32,7 @@ def reply(
 
 
 CLEAR = reply(True, role="Data Analyst", location="Bangalore", country_code="in")
-VAGUE = reply(False, ["Which country: India, the US or the UK?"], role="Data Analyst")
+VAGUE = reply(False, ["Where should we search? India · US · UK"], role="Data Analyst")
 
 
 def state(raw: str = "research jobs", **extra: Any) -> ScoutState:
@@ -68,19 +68,19 @@ def test_clear_request_is_parsed_with_code_owned_fields(install_models: InstallM
 def test_unclear_request_produces_questions(install_models: InstallModels) -> None:
     install_models([VAGUE])
     pending = intake(state())["pending_questions"]
-    assert texts(pending) == ["Which country: India, the US or the UK?"]
+    assert texts(pending) == ["Where should we search? India · US · UK"]
     assert pending[0].about == "location"
 
 
 def test_clear_verdict_with_missing_fields_is_not_trusted(install_models: InstallModels) -> None:
     """Tricky case: the LLM says clear but gave no location; code asks instead of searching."""
     install_models([reply(True, role="Data Analyst")])
-    assert intake(state())["pending_questions"] == [LOCATION_QUESTION]
+    assert intake(state())["pending_questions"][0].about == "location"
 
 
 def test_clear_verdict_with_nothing_parsed_asks_for_both(install_models: InstallModels) -> None:
     install_models([reply(True)])
-    assert intake(state())["pending_questions"] == [ROLE_QUESTION, LOCATION_QUESTION]
+    assert [q.about for q in intake(state())["pending_questions"]] == ["role", "location"]
 
 
 def test_out_of_rounds_but_searchable_proceeds_with_a_warning(
@@ -122,9 +122,15 @@ def test_llm_failure_is_a_warning_and_ends_the_run(install_models: InstallModels
 
 def test_intake_sends_previous_answers_to_the_llm(install_models: InstallModels) -> None:
     primary, _ = install_models([CLEAR])
-    intake(state(clarifications=[QA(question="Which city?", answer="Bangalore")]))
+    intake(
+        state(
+            clarifications=[
+                QA(question="Where should we search? India · US · UK", answer="Bangalore")
+            ]
+        )
+    )
     sent = str(primary.prompts[0][-1].content)
-    assert "Q: Which city?" in sent
+    assert "Q: Where should we search? India · US · UK" in sent
     assert "A: Bangalore" in sent
 
 
@@ -138,7 +144,9 @@ def test_country_answer_is_a_country_wide_search(install_models: InstallModels) 
                country_code="in", work_mode="remote")]
     )  # fmt: skip
     raw = "AI Engineer remote intern + PPO"
-    update = intake(state(raw, clarifications=answered("Which country?", "India")))
+    update = intake(
+        state(raw, clarifications=answered("Where should we search? India · US · UK", "India"))
+    )
     request = update["request"]
     assert update["pending_questions"] == [], "no location question once a country is known"
     assert (request.location, request.location_scope, request.country_code) == (
@@ -154,8 +162,23 @@ def test_country_answer_is_a_country_wide_search(install_models: InstallModels) 
 
 
 def test_vague_answer_with_a_known_country_is_country_wide(install_models: InstallModels) -> None:
-    install_models([reply(False, ["Which city?"], role="AI Engineer", country_code="in")])
-    update = intake(state(clarifications=answered("Which city?", "anywhere from India")))
+    install_models(
+        [
+            reply(
+                False,
+                ["Where should we search? India · US · UK"],
+                role="AI Engineer",
+                country_code="in",
+            )
+        ]
+    )
+    update = intake(
+        state(
+            clarifications=answered(
+                "Where should we search? India · US · UK", "anywhere from India"
+            )
+        )
+    )
     assert update["pending_questions"] == []
     assert update["request"].location_scope == "country"
     assert update["assumptions"] == [
@@ -166,8 +189,10 @@ def test_vague_answer_with_a_known_country_is_country_wide(install_models: Insta
 def test_vague_answer_with_no_country_defaults_and_never_asks_again(
     install_models: InstallModels,
 ) -> None:
-    install_models([reply(False, ["Which country?"], role="Data Analyst")])
-    update = intake(state(clarifications=answered("Which country?", "doesn't matter")))
+    install_models([reply(False, ["Where should we search? India · US · UK"], role="Data Analyst")])
+    update = intake(
+        state(clarifications=answered("Where should we search? India · US · UK", "doesn't matter"))
+    )
     request = update["request"]
     assert update["pending_questions"] == []
     assert (request.location, request.country_code, request.currency) == ("India", "in", "INR")
@@ -177,9 +202,9 @@ def test_vague_answer_with_no_country_defaults_and_never_asks_again(
 
 
 def test_a_vague_answer_to_a_role_question_is_not_a_place(install_models: InstallModels) -> None:
-    install_models([reply(False, ["Which country?"], role="Data Analyst")])
+    install_models([reply(False, ["Where should we search? India · US · UK"], role="Data Analyst")])
     update = intake(state(clarifications=answered("Which role?", "any", about="role")))
-    assert texts(update["pending_questions"]) == ["Which country?"]
+    assert texts(update["pending_questions"]) == ["Where should we search? India · US · UK"]
 
 
 @pytest.mark.parametrize(

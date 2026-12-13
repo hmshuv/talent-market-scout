@@ -167,6 +167,20 @@ def draft_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
     problems = _insight_problems(draft, rules) + _summary_problems(draft.summary, rules)
     problems += _score_problems("outlook_reason", draft.outlook_reason, rules)
     problems += _figure_problems("outlook_reason", draft.outlook_reason, rules.allowed_numbers)
+    for text in (draft.outlook_reason, draft.summary, *(i.statement for i in draft.insights)):
+        if re.search(
+            r"(?i)\b(?:small set|small pool|limited pool|few|only|just|small sample|"
+            r"thin sample|low volume)\b.{0,55}\b(?:postings?|ads?|jobs?|listings?)\b",
+            text,
+        ) and (
+            text == draft.outlook_reason
+            or re.search(
+                r"(?i)hard|difficult|scarce|rare|competition|competitive|tight market", text
+            )
+        ):
+            problems.append(
+                "Sample size cannot explain hiring difficulty. Use scored signals only."
+            )
     problems += _tip_problems(draft, rules)
     problems += required_problems(draft.insights, rules.required)
     unknown = [s for s in draft.lead_skills if _match(s, rules.skills) is None]

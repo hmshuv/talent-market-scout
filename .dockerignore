@@ -10,6 +10,7 @@
 !tests/
 !tests/fixtures/
 !tests/fixtures/**/*.json
+!tests/fixtures/reports/*/brief.md
 !web/
 !web/package*.json
 !web/tsconfig.json

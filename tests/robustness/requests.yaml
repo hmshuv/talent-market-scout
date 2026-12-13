@@ -103,8 +103,8 @@
   why: "A country and remote, no city."
 
 - request: "nurse, Texas"
-  asks: []
-  route: plan
+  asks: [location]
+  route: clarify
   expect:
     role: Nurse
     location: Texas
@@ -113,13 +113,13 @@
   why: "A state is a valid region scope."
 
 - request: "Engineer, Texas"
-  asks: [role]
+  asks: [role, location]
   route: clarify
   expect:
     location: Texas
     location_scope: region
     country_code: us
-  why: "Texas is clear; only the bare job family is asked about."
+  why: "Ask about speciality and state coverage together."
 
 - request: "product manager in NYC 150k"
   asks: []
@@ -206,8 +206,8 @@
   why: "A pay budget in LPA is not part of the role."
 
 - request: "Python developer, Karnataka"
-  asks: []
-  route: plan
+  asks: [location]
+  route: clarify
   expect:
     role: Python Developer
     location: Karnataka
@@ -254,12 +254,12 @@
   why: "'graduate trainee' is intern-level."
 
 - request: "Engineer, Texas"
-  answers: ["Software engineer"]
-  asks: [role]
+  answers: ["Software engineer, Whole state"]
+  asks: [role, location]
   route: plan
   expect:
     role: Software Engineer
     location: Texas
     location_scope: region
     country_code: us
-  why: "Once the role is answered, the state stands: no location question."
+  why: "One combined answer resolves both questions."

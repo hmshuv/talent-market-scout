@@ -27,8 +27,13 @@ def test_portable_sample_without_credentials(client):
     assert sample["brief"]["role"] == "Data Analyst"
     assert sample["brief"]["location"] == "Bangalore"
     assert sample["metrics"]["demand"]["market_size"] == 211
-    tips = sample["brief"]["recommendations"]["ad_tips"]
-    assert all(tip["key"] != "tip.state_work_mode" for tip in tips)
+    assert any(e["event"] == "model" for e in sample["trace"])
+    assert sample["trace"][-1]["node"] == "render"
+    assert (
+        sample["metrics"]["demand"]["relevant_count"]
+        == sample["brief"]["run_notes"]["postings_analysed"]
+    )
+    assert sample["brief"]["run_notes"]["technical"]["models_used"]
     assert sample["evidence"]
     assert "Jobs by Adzuna" in sample["markdown"]
     assert client.post("/runs", json={"request": "Data Analyst"}).status_code == 503
@@ -153,3 +158,112 @@ def test_resume_clears_the_pause_before_the_first_worker_event(tmp_path):
     assert running["state"] == "running"
     journal.publish("a", {"type": "complete"})
     assert [e["type"] for _, e in journal.since("a", paused["cursor"])] == ["complete"]
+
+
+def test_recheck_after_every_edit_is_read_only(client, install_models, fake_search):
+    shutil.copytree(Path(__file__).parent / "fixtures", "tests/fixtures")
+    install_models([CLEAR, PLAN])
+    jobs = fake_search()
+    url = "/runs/" + client.post("/runs", json={"request": "Data Analyst, Bangalore"}).json()["id"]
+    pause = client.get(url).json()["pause"]
+    for place, missing in [("Pune", True), ("Bangalore", False)]:
+        data = {"pause_id": pause["id"], "value": {"location": place}}
+        response = client.post(url + "/recordings", json=data)
+        assert response.json()["recordings"]["nothing_recorded"] is missing
+    assert client.get(url).json()["pause"] == pause
+    assert not jobs.searches
+
+
+def test_clarify_chips_cover_each_named_choice_and_region(client, install_models):
+    from tests.test_graph import assessment
+
+    parsed = assessment(False, location="Texas", location_scope="region", country_code="us")
+    choices = ["Mechanical Engineer", "Civil Engineer", "Software Engineer"]
+    parsed["questions"] = [{"about": "role", "text": "Which engineer?", "options": choices}]
+    install_models([parsed, PLAN])
+    url = "/runs/" + client.post("/runs", json={"request": "Engineer, Texas"}).json()["id"]
+    pause = client.get(url).json()["pause"]
+    questions = pause["payload"]["questions"]
+    options = pause["payload"]["options"]
+    assert questions[0].split("? ")[1].split(" · ") == options[0] == choices
+    assert questions[1] == "Whole state, or a specific city?"
+    assert options[1] == ["Austin", "Houston", "Dallas", "Whole state"]
+    assert pause["topics"] == ["role", "location"]
+
+
+def test_pause_heading_never_uses_the_raw_request(client, install_models):
+    from tests.test_graph import assessment
+
+    install_models([assessment(False, ["Country?"], role="CEO")])
+    raw = "please find me a CEO urgently"
+    url = "/runs/" + client.post("/runs", json={"request": raw}).json()["id"]
+    saved = client.get(url).json()
+    assert saved["title"] == saved["pause"]["title"] == "CEO · location needed"
+    assert saved["history"][0]["text"] == raw
+
+
+def test_remove_default_rechecks_intake_and_delete_one_preserves_others(client, install_models):
+    install_models([CLEAR, PLAN, VAGUE, PLAN])
+    client.post("/runs", json={"request": "Always hire senior Data Analyst in India"})
+    assert client.get("/prefs").json()["prefs"] == {"country_code": "in", "seniority": "senior"}
+    after = client.delete("/prefs/prefs?key=seniority").json()
+    assert after["prefs"] == {"country_code": "in"}
+    url = "/runs/" + client.post("/runs", json={"request": "Data Analyst"}).json()["id"]
+    pause = client.get(url).json()["pause"]
+    assert pause["payload"]["saved"] == {"country_code": "India"}
+    response = client.post(
+        url + "/resume", json={"pause_id": pause["id"], "value": {"remove_default": "country_code"}}
+    )
+    assert response.status_code == 202
+    assert client.get(url).json()["pause"]["kind"] == "clarify"
+    assert client.get("/prefs").json()["prefs"] == {}
+
+
+def test_one_off_answers_and_refinements_never_create_defaults(client, install_models):
+    install_models([VAGUE, CLEAR, PLAN])
+    url = "/runs/" + client.post("/runs", json={"request": "Data Analyst"}).json()["id"]
+    pause = client.get(url).json()["pause"]
+    assert (
+        client.post(url + "/resume", json={"pause_id": pause["id"], "value": ["India"]}).status_code
+        == 202
+    )
+    assert client.get("/prefs").json() == {"prefs": {}, "clarifications": {}}
+
+
+@pytest.mark.parametrize(
+    ("state", "cities"),
+    [
+        ("Karnataka", ["Bangalore", "Mysore", "Mangalore"]),
+        ("California", ["San Francisco", "Los Angeles", "San Diego"]),
+    ],
+)
+def test_region_chips_narrow_to_a_city_in_one_answer(client, install_models, state, cities):
+    install_models([CLEAR, CLEAR, PLAN])
+    url = "/runs/" + client.post("/runs", json={"request": f"Data Analyst, {state}"}).json()["id"]
+    pause = client.get(url).json()["pause"]
+    assert pause["payload"]["options"] == [[*cities, "Whole state"]]
+    assert (
+        client.post(
+            url + "/resume", json={"pause_id": pause["id"], "value": [cities[1]]}
+        ).status_code
+        == 202
+    )
+    plan = client.get(url).json()["pause"]["payload"]["plan"]
+    assert (plan["location"], plan["location_scope"]) == (cities[1], "city")
+
+
+def test_remember_toggle_is_scoped_to_the_answer(client, install_models):
+    install_models([VAGUE, CLEAR, PLAN])
+    url = "/runs/" + client.post("/runs", json={"request": "Senior Data Analyst"}).json()["id"]
+    pause = client.get(url).json()["pause"]
+    body = {"pause_id": pause["id"], "value": ["India"], "remember": True}
+    assert client.post(url + "/resume", json=body).status_code == 202
+    assert client.get("/prefs").json()["prefs"] == {"country_code": "in"}
+    assert client.delete("/prefs").json() == {"prefs": {}, "clarifications": {}}
+
+
+def test_gallery_never_falls_back_to_literal_matching(client):
+    fixture = Path(__file__).parent / "fixtures" / "adzuna"
+    shutil.copytree(fixture, "tests/fixtures/adzuna")
+    key = client.get("/samples").json()["samples"][0]["id"]
+    assert client.get("/samples/" + key).status_code == 422

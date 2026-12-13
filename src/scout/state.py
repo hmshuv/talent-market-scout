@@ -36,6 +36,18 @@ class ScoutState(TypedDict, total=False):
     # --- Intake & clarification -------------------------------------------
     trace_path: str
     """Persisted event log, including runs that stop before a brief is available."""
+    approved_scope: SearchPlan
+    """Retain the approved geography when broadening a retrieval query."""
+    wider_ids: list[str]
+    """New posting IDs first observed on the country pass, before relevance checks."""
+    latest_answer_count: int
+    """Only answers submitted alongside an opt-in can become new suggestions."""
+    remember: bool
+    """One explicit opt-in for the current request or clarification."""
+    saved_fields: dict[str, str]
+    """Inherited defaults shown with individual remove controls before search."""
+    reconsider: bool
+    """A removed default requires intake again before approving any query."""
     parent_run: str
     """Explicitly selected earlier thread, scoped to this profile by the server."""
     owner: str
