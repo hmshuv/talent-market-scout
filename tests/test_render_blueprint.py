@@ -58,6 +58,7 @@ def test_the_blueprint_settings_load_once_model_keys_are_added(monkeypatch: Any)
 def test_every_key_the_deployment_guide_names_is_in_the_blueprint() -> None:
     keys = {item["key"] for item in _service()["envVars"]}
     assert {
-        "GOOGLE_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "JSEARCH_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY",
+        "GOOGLE_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "JSEARCH_API_KEY",
+        "ADZUNA_APP_ID", "ADZUNA_APP_KEY",
         "ALLOW_LIVE_MODE", "LLM_REQUESTS_PER_MINUTE", "LLM_MAX_CONCURRENT_CALLS",
     } <= keys  # fmt: skip
