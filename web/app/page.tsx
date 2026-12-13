@@ -154,7 +154,7 @@ function Workspace() {
     reset()
     const gen = revision.current
     setSample(item)
-    progress('Opening the recorded sample…')
+    progress('Opening the saved brief…')
     history.replaceState(null, '', '?sample=' + item.id)
     try {
       const next = await api<Report>('/samples/' + item.id)
@@ -403,8 +403,7 @@ function Workspace() {
       >
         {item.title}
         <span>
-          {sampleLine(item) || plural(item.pages, 'recorded page')}{' '}
-          <span aria-hidden="true">↗</span>
+          {sampleLine(item) || 'saved search'} <span aria-hidden="true">↗</span>
         </span>
       </a>
     ))
@@ -413,7 +412,6 @@ function Workspace() {
     cancel: () => answer('cancel', ''),
     reply: (value: unknown, label: string, keep?: boolean) => answer(value, label, undefined, keep),
   }
-  const credits = lines.reduce((sum, x) => sum + (x.credits ?? 0), 0)
   return (
     <>
       <a href="#brief" className="skip">
@@ -443,11 +441,11 @@ function Workspace() {
             value={mode}
             onChange={(e) => setMode(e.target.value)}
           >
-            <option value="replay">Replay</option>
-            <option value="live">Live · JSearch</option>
+            <option value="replay">Saved data</option>
+            <option value="live">Live data · JSearch</option>
           </select>
         ) : (
-          <span className="mode">Replay · {plural(credits, 'job API call')}</span>
+          <span className="mode">Saved data</span>
         )}
         <nav>
           <button disabled={busy || !!pause} onClick={() => panelState('samples')}>
@@ -518,10 +516,10 @@ function Workspace() {
                 <p className="bubble">{sample.title}</p>
                 <h3>Saved analysis</h3>
                 <p>
-                  Explore the postings behind each underlined number. This report uses saved results
-                  and spends no API credits.
+                  Click any underlined number to see the job ads behind it. This brief uses saved
+                  data, so opening it costs nothing.
                 </p>
-                {gallery.length > 1 && <h3>Other recorded searches</h3>}
+                {gallery.length > 1 && <h3>Other saved searches</h3>}
                 {samples(gallery.filter((s) => s.id !== sample.id).slice(0, 4))}
               </>
             )}
@@ -654,13 +652,14 @@ function Workspace() {
                 data={(report ?? previous)!}
                 sample={!!sample}
                 title={title}
+                live={mode === 'live'}
                 updating={!report}
               />
             </ErrorBoundary>
           ) : (
             <article className="report">
               <div className="reportbar">
-                {key ? 'Market brief · ' + (stop ? 'Stopped' : 'Drafting…') : 'Recorded markets'}
+                {key ? 'Market brief · ' + (stop ? 'Stopped' : 'Drafting…') : 'Saved markets'}
               </div>
               {key || sample ? (
                 <>
@@ -685,15 +684,13 @@ function Workspace() {
               ) : (
                 <>
                   <h2 className="headline">Explore a market brief</h2>
-                  <p>
-                    Open a recorded search to inspect pay, skills and employers. No keys required.
-                  </p>
+                  <p>Open a saved search to see pay, skills and employers. No keys required.</p>
                   <section className="library">
                     {gallery.length ? (
                       samples(gallery)
                     ) : (
                       <p className="muted">
-                        No recorded searches yet. Run a search to create the first one.
+                        No saved searches yet. Run a search to create the first one.
                       </p>
                     )}
                   </section>
@@ -712,7 +709,7 @@ function Workspace() {
             gallery.length ? (
               samples(gallery)
             ) : (
-              <p className="muted">No recorded searches yet.</p>
+              <p className="muted">No saved searches yet.</p>
             )
           ) : (
             <Preferences />

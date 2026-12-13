@@ -115,15 +115,30 @@ export type Brief = {
     reason: string
     caveat: string
     confidence: string
+    /** What the label means in practice: fixed text per label and lean, chosen by code. */
+    implication: string
   }
   recommendations: {
     suggested_title: string
     title_note: string
     lead_skills: string[]
     ad_tips: { text: string; evidence_ids: string[] }[]
+    skill_tiers: Tiers | null
+    channels: Finding | null
   }
+  /** What to offer, how hard, what to lead the ad with: three lines built by code. */
+  bottom_line: Finding[]
 }
 export type Fact = { text: string; evidence_ids: string[]; query: string | null }
+/** A sentence built by code from the metrics, with the postings behind it. */
+export type Finding = { key: string; text: string; evidence_ids: string[] }
+export type Tiers = {
+  must_have: Count[]
+  common: Count[]
+  differentiators: Count[]
+  base: number
+  caveat: string | null
+}
 export type Confidence = 'High' | 'Medium' | 'Low'
 export type Tile = {
   label: string
@@ -145,9 +160,11 @@ export type SkillBar = {
   share: number
   category: string
   evidence_ids: string[]
+  tier: 'Must-have' | 'Common' | 'Differentiator'
 }
 export type SkillChart = { bars: SkillBar[]; more: SkillBar[]; base: string }
 export type EmployerChart = { bars: Count[]; note: string | null }
+export type ChannelChart = { headline: string; bars: Count[]; evidence_ids: string[] }
 export type Change = { text: string; evidence_ids: string[] }
 export type Report = {
   trace?: Line[]
@@ -162,11 +179,21 @@ export type Report = {
   pay_strip: PayStrip | null
   skill_chart: SkillChart | null
   employer_chart: EmployerChart
+  channel_chart: ChannelChart | null
+  /** Each metric family's confidence reason in plain words (the JSON keeps the technical). */
+  reasons: Record<string, string>
   changes: Change[]
   categories: Record<string, string>
   evidence: Record<string, Evidence>
   brief?: Brief
   markdown?: string
+  /** 'We read 96 job ads; Adzuna lists 201 live ads for this search.' */
+  scale?: string
+  /** Plain text for an email; {link} marks where the brief's address goes. */
+  email?: string
+  /** A job-ad template filled by code from the facts. */
+  ad_starter?: string
+  plain?: { insights: string[]; outlook: string; notes: string[] }
 }
 export type HistoryItem =
   | { type: 'request'; text: string }
@@ -310,12 +337,11 @@ const recordedFormat = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   timeZone: 'UTC',
 })
-/** A gallery row's subtitle: '30 postings · recorded 12 Dec'. */
+/** A gallery row's subtitle: '30 job ads · saved 12 Dec'. */
 export function sampleLine(sample: Sample) {
   const parts = []
-  if (sample.postings != null) parts.push(plural(sample.postings, 'posting'))
-  if (sample.recorded_at)
-    parts.push('recorded ' + recordedFormat.format(new Date(sample.recorded_at)))
+  if (sample.postings != null) parts.push(plural(sample.postings, 'job ad'))
+  if (sample.recorded_at) parts.push('saved ' + recordedFormat.format(new Date(sample.recorded_at)))
   return parts.join(' · ')
 }
 const STEP_NAMES: Record<string, string> = {
@@ -337,6 +363,54 @@ export function stepName(node: string) {
   return STEP_NAMES[node] ?? node.replaceAll('_', ' ')
 }
 
+/** The email text with this page's address where the brief's link goes. */
+export function emailBody(text: string, url: string) {
+  return text.replaceAll('{link}', url)
+}
+const shortDate = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+/** 'Saved data · 12 Dec', 'Live data · 12 Dec', 'Synthetic example · 12 Dec'. */
+export function dataLabel(synthetic: boolean, live: boolean, date?: string | null) {
+  const kind = synthetic ? 'Synthetic example' : live ? 'Live data' : 'Saved data'
+  return date ? kind + ' · ' + shortDate.format(new Date(date)) : kind
+}
+const SCOPES: Record<string, string> = { city: 'in', region: 'across', country: 'across' }
+/** The plan in one line: 'Data analyst and BI analyst ads in Bangalore, posted in the last 30
+ * days'. The fields behind it appear only when the user chooses to edit. */
+export function planSummary(plan: Plan) {
+  const titles = plan.title_variants
+  const named =
+    titles.length > 1 ? titles.slice(0, -1).join(', ') + ' and ' + titles.at(-1) : titles[0]
+  const what = (plan.remote ? 'remote ' : '') + (named || 'job')
+  const days = plan.max_days_old === 1 ? 'day' : plural(plan.max_days_old, 'day')
+  return (
+    what.charAt(0).toUpperCase() +
+    what.slice(1) +
+    ' ads ' +
+    (SCOPES[plan.location_scope] ?? 'in') +
+    ' ' +
+    plan.location +
+    ', posted in the last ' +
+    days
+  )
+}
+/** The clipboard API, or a hidden text area where it is unavailable (plain http). */
+export async function copy(text: string) {
+  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text)
+  const area = document.createElement('textarea')
+  area.value = text
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'
+  area.style.opacity = '0'
+  document.body.append(area)
+  area.select()
+  const ok = document.execCommand('copy')
+  area.remove()
+  if (!ok) throw new Error('Copy failed')
+}
 export function safeLink(link: string | null) {
   return link && /^https?:\/\//i.test(link) ? link : null
 }

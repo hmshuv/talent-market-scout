@@ -13,6 +13,9 @@ import {
   plural,
   sampleLine,
   stepName,
+  emailBody,
+  dataLabel,
+  planSummary,
 } from '../app/model.ts'
 
 test('stopped runs distinguish reached steps from skipped work', () => {
@@ -96,18 +99,18 @@ test('counts read naturally in the singular and the plural', () => {
   assert.equal(plural(7, 'stated salary'), '7 stated salaries')
   assert.equal(plural(2, 'day'), '2 days')
 })
-test('gallery rows give the sample size and the recording date', () => {
+test('gallery rows give the sample size and the date it was saved', () => {
   const row = { id: 'a', title: 'Data Analyst, Bangalore', pages: 3 }
   assert.equal(
     sampleLine({ ...row, postings: 30, recorded_at: '2026-12-12T21:50:33+00:00' }),
-    '30 postings · recorded ' +
+    '30 job ads · saved ' +
       new Intl.DateTimeFormat(undefined, {
         day: 'numeric',
         month: 'short',
         timeZone: 'UTC',
       }).format(new Date('2026-12-12T21:50:33Z')),
   )
-  assert.equal(sampleLine({ ...row, postings: 1, recorded_at: null }), '1 posting')
+  assert.equal(sampleLine({ ...row, postings: 1, recorded_at: null }), '1 job ad')
   assert.equal(sampleLine({ ...row, postings: null, recorded_at: null }), '')
 })
 test('trace steps are named for what they did, not their function', () => {
@@ -130,4 +133,44 @@ test('api() reports unreachable servers and non-JSON replies in plain words', as
   } finally {
     globalThis.fetch = real
   }
+})
+
+test('the email text gets this page as its link, wherever the brief marks it', () => {
+  const text = 'Bottom line\n- Offer around ₹14.8 LPA\n\nFull brief: {link}\n'
+  assert.equal(
+    emailBody(text, 'https://scout.example/?sample=abc'),
+    'Bottom line\n- Offer around ₹14.8 LPA\n\nFull brief: https://scout.example/?sample=abc\n',
+  )
+})
+test('the report bar says where the data came from, in plain words', () => {
+  assert.equal(dataLabel(false, false, '2026-12-12T21:50:33Z'), 'Saved data · 12 Dec')
+  assert.equal(dataLabel(false, true, '2026-12-12T21:50:33Z'), 'Live data · 12 Dec')
+  assert.equal(dataLabel(true, false, null), 'Synthetic example')
+})
+test('the plan reads as one sentence before any field is shown', () => {
+  const plan = {
+    title_variants: ['data analyst', 'business intelligence analyst'],
+    location: 'Bangalore',
+    country_code: 'in',
+    location_scope: 'city',
+    remote: false,
+    max_days_old: 30,
+    target_postings: 100,
+    rationale: 'r',
+  }
+  assert.equal(
+    planSummary(plan),
+    'Data analyst and business intelligence analyst ads in Bangalore, posted in the last 30 days',
+  )
+  assert.equal(
+    planSummary({
+      ...plan,
+      title_variants: ['software engineer'],
+      location: 'Texas',
+      location_scope: 'region',
+      remote: true,
+      max_days_old: 1,
+    }),
+    'Remote software engineer ads across Texas, posted in the last day',
+  )
 })

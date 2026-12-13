@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   api,
   planFields,
+  planSummary,
   plural,
   stages,
   stepName,
@@ -178,6 +179,8 @@ export function PlanCard({
   const [titles, set] = useState(plan.title_variants)
   const [draft, edit] = useState('')
   const [error, warn] = useState('')
+  // Simple by default: the plan in one line; the fields only once the user chooses to edit.
+  const [editing, setEditing] = useState(false)
   useEffect(() => {
     if (!pause.payload.recordings || !formRef.current) return
     if (!revision && titles === plan.title_variants) return
@@ -195,7 +198,7 @@ export function PlanCard({
           if (active) show(response.recordings)
         })
         .catch(() => {
-          if (active) warn('Check your edits. The recordings could not be verified.')
+          if (active) warn('Check your edits. We could not check the saved data for them.')
         })
         .finally(() => {
           if (active) check(false)
@@ -247,8 +250,11 @@ export function PlanCard({
       }}
     >
       <h3 tabIndex={-1}>The agent needs your input</h3>
-      <h4 className="pause-title">Review the search plan</h4>
-      <p className="muted">{plan.rationale}</p>
+      <h4 className="pause-title">Search plan</h4>
+      <p className="plan-line">
+        {planSummary(editing ? { ...plan, title_variants: titles } : plan)}
+      </p>
+      {editing && <p className="muted">{plan.rationale}</p>}
       {Object.entries(pause.payload.saved ?? {}).map(([key, value]) => (
         <p key={key}>
           {value} · From your saved preference ·{' '}
@@ -264,113 +270,120 @@ export function PlanCard({
       ))}
       {/* Always mounted: a live region added together with its text is often not announced. */}
       <p role="status" className={checking ? undefined : 'sr-only'}>
-        {checking ? 'Checking recordings…' : ''}
+        {checking ? 'Checking saved data…' : ''}
       </p>
-      <fieldset>
-        <legend>Job titles, most specific first</legend>
-        <div className="flex flex-wrap gap-2 mt-2">
-          {titles.map((t) => (
-            <button
-              type="button"
-              className="chip"
-              aria-label={'Remove ' + t}
-              key={t}
-              onClick={() => set(titles.filter((x) => x !== t))}
-            >
-              {t} ×
-            </button>
-          ))}
-        </div>
-        {titles.length < 3 && (
-          <div className="flex items-center gap-2 mt-2">
-            <input
-              name="new-title"
-              aria-label="Additional job title"
-              placeholder="Add a title, e.g. BI analyst…"
-              autoComplete="off"
-              maxLength={100}
-              value={draft}
-              onChange={(e) => {
-                edit(e.target.value)
-                if (!e.target.value.trim()) warn('') // the pending-title error no longer applies
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  add()
-                }
-              }}
-            />
-            <button className="shrink-0 px-2" type="button" onClick={add}>
-              Add
-            </button>
-          </div>
-        )}
-      </fieldset>
-      <div className="grid grid-cols-2 gap-3 mt-4">
-        <label>
-          Area
-          <input
-            name="location"
-            autoComplete="off"
-            defaultValue={plan.location}
-            maxLength={100}
-            required
-          />
-        </label>
-        <label>
-          Scope
-          <select name="scope" defaultValue={plan.location_scope}>
-            {['city', 'region', 'country'].map((x) => (
-              <option value={x} key={x}>
-                {x}
-              </option>
+      {/* Hidden, not unmounted: an unedited plan still submits its fields as they are. */}
+      <div hidden={!editing}>
+        <fieldset>
+          <legend>Job titles, most specific first</legend>
+          <div className="flex flex-wrap gap-2 mt-2">
+            {titles.map((t) => (
+              <button
+                type="button"
+                className="chip"
+                aria-label={'Remove ' + t}
+                key={t}
+                onClick={() => set(titles.filter((x) => x !== t))}
+              >
+                {t} ×
+              </button>
             ))}
-          </select>
-        </label>
-        <label>
-          Country
-          <select name="country" defaultValue={plan.country_code}>
-            <option value="in">India</option>
-            <option value="us">US</option>
-            <option value="gb">UK</option>
-          </select>
-        </label>
-        <label>
-          Days back
-          <input
-            name="days"
-            autoComplete="off"
-            inputMode="numeric"
-            type="number"
-            min={1}
-            max={180}
-            defaultValue={plan.max_days_old}
-            required
-          />
-        </label>
-        <label>
-          Posting target
-          <input
-            name="target"
-            autoComplete="off"
-            inputMode="numeric"
-            type="number"
-            min={10}
-            max={500}
-            defaultValue={plan.target_postings}
-            required
-          />
-        </label>
-        <label className="flex gap-2 items-center">
-          <input name="remote" type="checkbox" defaultChecked={plan.remote} /> Remote only
-        </label>
+          </div>
+          {titles.length < 3 && (
+            <div className="flex items-center gap-2 mt-2">
+              <input
+                name="new-title"
+                aria-label="Additional job title"
+                placeholder="Add a title, e.g. BI analyst…"
+                autoComplete="off"
+                maxLength={100}
+                value={draft}
+                onChange={(e) => {
+                  edit(e.target.value)
+                  if (!e.target.value.trim()) warn('') // the pending-title error no longer applies
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    add()
+                  }
+                }}
+              />
+              <button className="shrink-0 px-2" type="button" onClick={add}>
+                Add
+              </button>
+            </div>
+          )}
+        </fieldset>
+        <div className="grid grid-cols-2 gap-3 mt-4">
+          <label>
+            Place
+            <input
+              name="location"
+              autoComplete="off"
+              defaultValue={plan.location}
+              maxLength={100}
+              required
+            />
+          </label>
+          <label>
+            Search area
+            <select name="scope" defaultValue={plan.location_scope}>
+              {[
+                ['city', 'This city'],
+                ['region', 'This state or region'],
+                ['country', 'The whole country'],
+              ].map(([x, label]) => (
+                <option value={x} key={x}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Country
+            <select name="country" defaultValue={plan.country_code}>
+              <option value="in">India</option>
+              <option value="us">US</option>
+              <option value="gb">UK</option>
+            </select>
+          </label>
+          <label>
+            Posted in the last (days)
+            <input
+              name="days"
+              autoComplete="off"
+              inputMode="numeric"
+              type="number"
+              min={1}
+              max={180}
+              defaultValue={plan.max_days_old}
+              required
+            />
+          </label>
+          <label>
+            Ads to read (about)
+            <input
+              name="target"
+              autoComplete="off"
+              inputMode="numeric"
+              type="number"
+              min={10}
+              max={500}
+              defaultValue={plan.target_postings}
+              required
+            />
+          </label>
+          <label className="flex gap-2 items-center">
+            <input name="remote" type="checkbox" defaultChecked={plan.remote} /> Remote only
+          </label>
+        </div>
       </div>
       {recordings &&
         (recordings.nothing_recorded ? (
           <div role="alert" className="caution">
-            <strong>This search hasn’t been recorded.</strong>
-            <p>Live mode is off. Edit the plan or use a recorded search instead.</p>
+            <strong>We don’t have saved data for this search.</strong>
+            <p>Live search is off here. Edit the plan or open a saved search instead.</p>
             {recordings.alternatives.map((a) => (
               <button
                 disabled={busy}
@@ -385,12 +398,15 @@ export function PlanCard({
         ) : (
           <details className="mt-4" open={recordings.missing.length > 0}>
             <summary>
-              Current plan · {recordings.recorded.length} recorded, {recordings.missing.length}{' '}
-              unavailable
+              {recordings.missing.length
+                ? `Saved data covers ${recordings.recorded.length} of ${
+                    recordings.recorded.length + recordings.missing.length
+                  } searches in this plan`
+                : 'Saved data covers every search in this plan'}
             </summary>
             {[
-              ...recordings.recorded.map((r) => 'Recorded · ' + r),
-              ...recordings.missing.map((r) => 'Missing · ' + r),
+              ...recordings.recorded.map((r) => 'Saved · ' + r),
+              ...recordings.missing.map((r) => 'Not saved · ' + r),
             ].map((r) => (
               <p key={r}>{r}</p>
             ))}
@@ -402,8 +418,13 @@ export function PlanCard({
           disabled={busy || checking || recordings?.nothing_recorded || !!error}
           className="primary"
         >
-          Approve and search
+          {editing ? 'Search with these changes' : 'Looks good'}
         </button>
+        {!editing && (
+          <button type="button" disabled={busy} onClick={() => setEditing(true)}>
+            Edit
+          </button>
+        )}
         <button type="button" disabled={busy} onClick={cancel}>
           Cancel
         </button>

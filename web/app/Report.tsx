@@ -3,11 +3,16 @@ import {
   type Report,
   type PayStrip,
   type SkillChart,
+  type Tiers,
+  type Count,
   download,
   safeLink,
   fragments,
   candidates,
   plural,
+  copy,
+  dataLabel,
+  emailBody,
   type Fact,
 } from './model'
 import { Modal } from './shared'
@@ -18,21 +23,24 @@ type Proof = {
   query?: string | null
   options?: Fact[]
 }
-const dateFormat = new Intl.DateTimeFormat(undefined, {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
+/** The bottom line's three lines, named for a recruiter scanning the box. */
+const BOTTOM: Record<string, string> = {
+  'bottom.offer': 'Pay',
+  'bottom.difficulty': 'Difficulty',
+  'bottom.lead': 'Ad',
+}
 export function ReportPanel({
   data,
   sample,
   title,
+  live = false,
   updating = false,
 }: {
   data: Report
   sample: boolean
   title: string
+  /** Fetched live in this session; otherwise the figures come from saved data. */
+  live?: boolean
   /** A refinement is running: keep this brief on screen, dimmed, until the new one lands. */
   updating?: boolean
 }) {
@@ -47,6 +55,7 @@ export function ReportPanel({
   const changed = new Set(data.changes.map((c) => c.text))
   const largest = Math.max(1, ...data.weeks.map((w) => w.ids.length))
   const sources = notes?.source_split
+  const reasons = data.reasons ?? {}
   const number = (
     value: React.ReactNode,
     label: string,
@@ -86,6 +95,7 @@ export function ReportPanel({
       </span>
     ))
   }
+  const showIds = (label: string, ids: string[]) => show({ label, ids })
   return (
     <article className="report" data-updating={updating || undefined}>
       {/* The status sits outside the busy, inert body so screen readers still announce it. */}
@@ -96,56 +106,58 @@ export function ReportPanel({
       )}
       <div aria-busy={updating} inert={updating}>
         <div className="flex justify-between gap-3 flex-wrap items-center reportbar">
-          <span>
-            {data.synthetic ? 'Synthetic example' : sample ? 'Saved analysis' : 'Market brief'}
-            {date && ' · data through ' + dateFormat.format(new Date(date))}
-          </span>
-          {b && (
-            <div className="flex gap-4">
-              <button onClick={() => download('brief.md', data.markdown ?? '')}>
-                Download <span translate="no">brief.md</span> <span aria-hidden="true">↓</span>
-              </button>
-              <button onClick={() => download('brief.json', JSON.stringify(b, null, 2))}>
-                Download <span translate="no">brief.json</span> <span aria-hidden="true">↓</span>
-              </button>
-            </div>
-          )}
+          <span>{dataLabel(data.synthetic, live && !sample, date)}</span>
+          {b && <Sharing data={data} />}
         </div>
         <h2 className="headline">{b ? b.role + ', ' + b.location : title}</h2>
-        <div className="muted">
-          {sources &&
-            Object.entries(sources).map(([label, n]) => (
-              <span key={label}>
-                {number(
-                  n,
-                  label,
-                  Object.keys(evidence).filter((k) => evidence[k].source === label.toLowerCase()),
-                )}{' '}
-                <span translate="no">{label}</span> ·{' '}
-              </span>
-            ))}
-          {number(d.relevant_count, 'Analysed postings')} analysed{' '}
-          {d.market_size != null && (
-            <>· {number(d.market_size, 'Adzuna query', [], d.market_query)} listed on Adzuna</>
+        <p className="muted scale">
+          {data.scale ? (
+            prose(data.scale, all, d.market_query)
+          ) : (
+            <>
+              {number(d.relevant_count, 'Job ads read')} job ads read
+              {d.market_size != null && d.market_size >= d.relevant_count && (
+                <>
+                  {' '}
+                  · Adzuna lists {number(d.market_size, 'Adzuna total', [], d.market_query)} live
+                  ads for this search
+                </>
+              )}
+            </>
           )}
-        </div>
-        {sample && (
-          <p className="preview-note">
-            Saved pipeline run. Expand the timeline to inspect model calls and evidence.
-          </p>
+        </p>
+        <p className="hint">Click any underlined number to see the job ads behind it.</p>
+        {b && b.bottom_line.length > 0 && (
+          <section className="bottomline" aria-labelledby="bottom-head">
+            <h3 className="head" id="bottom-head">
+              Bottom line
+            </h3>
+            <ul>
+              {b.bottom_line.map((line) => (
+                <li key={line.key}>
+                  <strong>{BOTTOM[line.key] ?? ''}</strong>
+                  <span>
+                    {prose(line.text, line.evidence_ids.length ? line.evidence_ids : all)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         {outlook ? (
           <section className="outlook">
             <div className="flex gap-3 items-center">
               <h3 className="head">Hiring outlook</h3>
               <span className="badge" data-outlook={outlook.label}>
-                {outlook.label ?? 'Insufficient data'}
+                {outlook.label ?? 'Not enough data'}
               </span>
               {outlook.lean && <span className="muted">leaning {outlook.lean}</span>}
             </div>
+            {outlook.implication && <p className="implication">{outlook.implication}</p>}
             <p>{paragraph(outlook.reason)}</p>
             <small>
-              {outlook.confidence} confidence. {outlook.caveat}
+              {outlook.confidence} confidence
+              {data.plain?.outlook ? ' (' + data.plain.outlook + ')' : ''}. {outlook.caveat}
             </small>
           </section>
         ) : (
@@ -176,7 +188,7 @@ export function ReportPanel({
                 {prose(c.text, c.evidence_ids)}
               </p>
             ))}
-            <small>Two search samples compared; coverage can differ between runs.</small>
+            <small>Two searches compared; the job sites can return different ads each time.</small>
           </section>
         )}
         <section className="charts">
@@ -184,13 +196,20 @@ export function ReportPanel({
             <h3 className="head">{pay.period === 'monthly' ? 'Monthly stipend' : 'Annual pay'}</h3>
             {data.pay_strip ? (
               <>
-                <Strip strip={data.pay_strip} show={(label, ids) => show({ label, ids })} />
-                <small>{prose(m.confidence.compensation.reason, pay.evidence_ids)}</small>
+                <Strip strip={data.pay_strip} show={showIds} />
+                <small>
+                  {prose(
+                    reasons.compensation ?? m.confidence.compensation.reason,
+                    pay.evidence_ids,
+                  )}
+                </small>
               </>
             ) : (
-              <p className="muted">Too few disclosed salaries for a reliable pay band.</p>
+              <p className="muted">Too few ads state pay to give a pay range.</p>
             )}
-            <p>{number(data.disclosure, 'Salary disclosed', pay.disclosed_ids)} disclose pay</p>
+            <p>
+              {number(data.disclosure, 'Ads that state pay', pay.disclosed_ids)} of ads state pay
+            </p>
           </div>
           <div>
             <h3 className="head">Posting age</h3>
@@ -199,9 +218,9 @@ export function ReportPanel({
               {data.weeks.map((w) => (
                 <button
                   key={w.label}
-                  onClick={() => show({ label: w.label, ids: w.ids })}
+                  onClick={() => showIds(w.label, w.ids)}
                   aria-haspopup="dialog"
-                  aria-label={w.label + ' · ' + plural(w.ids.length, 'posting')}
+                  aria-label={w.label + ' · ' + plural(w.ids.length, 'ad')}
                 >
                   <span>{w.ids.length}</span>
                   <i
@@ -213,14 +232,16 @@ export function ReportPanel({
                 </button>
               ))}
             </div>
-            <small>Days before the newest posting in this sample.</small>
+            <small>Days before the newest ad we read.</small>
           </div>
           <div>
             <h3 className="head">Skills in demand</h3>
             {data.skill_chart ? (
               <>
-                <small>{prose(m.confidence.skills.reason, m.skills.with_skills_ids)}</small>
-                <Skills chart={data.skill_chart} show={(label, ids) => show({ label, ids })} />
+                <small>
+                  {prose(reasons.skills ?? m.confidence.skills.reason, m.skills.with_skills_ids)}
+                </small>
+                <Skills chart={data.skill_chart} show={showIds} />
               </>
             ) : (
               <p>{paragraph(coverage.skills.gap_note ?? 'Too few mentions.')}</p>
@@ -234,7 +255,7 @@ export function ReportPanel({
                 className="bar employer"
                 key={item.label}
                 aria-haspopup="dialog"
-                onClick={() => show({ label: item.label, ids: item.evidence_ids })}
+                onClick={() => showIds(item.label, item.evidence_ids)}
               >
                 <span>{item.label}</span>
                 <span className="dots" aria-hidden="true">
@@ -243,7 +264,26 @@ export function ReportPanel({
                 <u>{item.count}</u>
               </button>
             ))}
-            <small>Counts reflect distinct postings in this sample.</small>
+            <small>Each ad is counted once.</small>
+          </div>
+          <div className="wide">
+            <h3 className="head">Where competitors advertise</h3>
+            {data.channel_chart ? (
+              <>
+                <p>{prose(data.channel_chart.headline, data.channel_chart.evidence_ids)}</p>
+                {data.channel_chart.bars.map((item) => (
+                  <Bar key={item.label} item={item} show={showIds} />
+                ))}
+              </>
+            ) : (
+              <p className="muted">
+                {coverage.channels?.gap_note
+                  ? 'Not enough data: ' +
+                    coverage.channels.gap_note.replace(/^where competitors advertise: /, '') +
+                    '.'
+                  : 'Not available for this saved brief.'}
+              </p>
+            )}
           </div>
         </section>
         {tips && (
@@ -253,7 +293,7 @@ export function ReportPanel({
               Use <strong>{tips.suggested_title}</strong>
               {tips.title_note && ' · ' + tips.title_note}
             </p>
-            {tips.lead_skills.length > 0 && <p>Lead with {tips.lead_skills.join(', ')}.</p>}
+            {tips.skill_tiers && <TierList tiers={tips.skill_tiers} />}
             {tips.ad_tips.length > 0 && (
               <ul>
                 {tips.ad_tips.map((t) => (
@@ -263,31 +303,62 @@ export function ReportPanel({
             )}
           </section>
         )}
+        {data.plain && data.plain.notes.length > 0 && (
+          <section className="caveats" aria-labelledby="caveats-head">
+            <h3 className="head" id="caveats-head">
+              Things to know
+            </h3>
+            <ul>
+              {data.plain.notes.map((s, i) => (
+                <li key={i}>{prose(s)}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         {b && (
           <details>
             <summary>Findings and confidence</summary>
-            {b.insights
-              .filter((i) => !changed.has(i.statement))
-              .map((i) => (
+            {b.insights.map((i, index) =>
+              changed.has(i.statement) ? null : (
                 <div className="finding" key={i.statement}>
                   <strong>
                     {i.dimension} · {i.confidence}
                   </strong>
                   <p>{prose(i.statement, i.evidence_ids, i.query)}</p>
-                  <small>{prose(i.confidence_reason, i.evidence_ids)}</small>
+                  <small>
+                    {prose(data.plain?.insights[index] ?? i.confidence_reason, i.evidence_ids)}
+                  </small>
                 </div>
-              ))}
+              ),
+            )}
           </details>
         )}
         {notes && (
-          <details>
-            <summary>Run notes and assumptions</summary>
+          <details className="made">
+            <summary>How this brief was made</summary>
             <ul>
-              {[...notes.warnings, ...notes.data_gaps, ...notes.searches, ...notes.assumptions].map(
-                (s, i) => (
-                  <li key={i}>{prose(s)}</li>
-                ),
+              {sources && (
+                <li>
+                  Ads by source:{' '}
+                  {Object.entries(sources).map(([label, n], i) => (
+                    <span key={label}>
+                      {i > 0 && ', '}
+                      {number(
+                        n,
+                        label,
+                        Object.keys(evidence).filter(
+                          (k) => evidence[k].source === label.toLowerCase(),
+                        ),
+                      )}{' '}
+                      <span translate="no">{label}</span>
+                    </span>
+                  ))}
+                  .
+                </li>
               )}
+              {[...notes.searches, ...notes.assumptions].map((s, i) => (
+                <li key={i}>{prose(s)}</li>
+              ))}
             </ul>
           </details>
         )}
@@ -296,11 +367,15 @@ export function ReportPanel({
             <a href="https://www.adzuna.com" target="_blank" rel="noreferrer">
               Jobs by <span translate="no">Adzuna</span> <span aria-hidden="true">↗</span>
             </a>
+            <span className="print-only">
+              {' '}
+              · Talent Market Scout · {dataLabel(data.synthetic, live && !sample, date)}
+            </span>
           </footer>
         )}
       </div>
       {proof && (
-        <Modal title="Posting evidence" close={() => show(undefined)}>
+        <Modal title="The job ads behind this figure" close={() => show(undefined)}>
           <p>{proof.label}</p>
           {proof.options && proof.options.length > 1 && (
             <section>
@@ -316,8 +391,8 @@ export function ReportPanel({
               ))}
             </section>
           )}
-          {proof.query && <p>API count · {proof.query}</p>}
-          <small>{plural(proof.ids.length, 'posting')} in this evidence set</small>
+          {proof.query && <p>Total reported by {proof.query}</p>}
+          <small>{plural(proof.ids.length, 'job ad')} behind this figure</small>
           {proof.ids.map((id) => {
             const p = evidence[id]
             if (!p) return <p key={id}>{id}</p>
@@ -343,10 +418,92 @@ export function ReportPanel({
   )
 }
 
+/** Copy for email, the job-ad starter, print to PDF; the raw formats under "More formats". */
+function Sharing({ data }: { data: Report }) {
+  const [status, say] = useState('')
+  async function put(text: string, what: string) {
+    try {
+      await copy(text)
+      say(what + ' copied. Paste it where you need it.')
+    } catch {
+      say('Copying was blocked by the browser. Use More formats to download the brief.')
+    }
+  }
+  const b = data.brief!
+  return (
+    <div className="sharing">
+      {data.email && (
+        <button onClick={() => put(emailBody(data.email!, location.href), 'Email summary')}>
+          Copy for email
+        </button>
+      )}
+      {data.ad_starter && (
+        <button onClick={() => put(data.ad_starter!, 'Job ad starter')}>Copy job ad starter</button>
+      )}
+      <button onClick={() => window.print()}>Download PDF</button>
+      <details className="formats">
+        <summary>More formats</summary>
+        <div>
+          <button onClick={() => download('brief.md', data.markdown ?? '')}>
+            Markdown (<span translate="no">brief.md</span>) <span aria-hidden="true">↓</span>
+          </button>
+          <button onClick={() => download('brief.json', JSON.stringify(b, null, 2))}>
+            JSON (<span translate="no">brief.json</span>) <span aria-hidden="true">↓</span>
+          </button>
+        </div>
+      </details>
+      {/* Always mounted: a live region added together with its text is often not announced. */}
+      <p role="status" className={status ? 'copied' : 'sr-only'}>
+        {status}
+      </p>
+    </div>
+  )
+}
+
+function TierList({ tiers }: { tiers: Tiers }) {
+  const rows: [string, Count[]][] = [
+    ['Must-have', tiers.must_have],
+    ['Common', tiers.common],
+    ['Differentiators', tiers.differentiators],
+  ]
+  return (
+    <dl className="tierlist">
+      {rows
+        .filter(([, items]) => items.length)
+        .map(([name, items]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>
+              {items.map((i) => i.label + ' (' + Math.round(i.share * 100) + '%)').join(', ')}
+            </dd>
+          </div>
+        ))}
+      <small>Share of the {plural(tiers.base, 'ad')} that list skills.</small>
+    </dl>
+  )
+}
+
 type Show = (label: string, ids: string[]) => void
 
-/** Min and max at the ends, the middle 50% shaded, the median marked. Positions come from
- * Python; the description repeats every figure for screen readers. */
+function Bar({ item, show }: { item: Count; show: Show }) {
+  return (
+    <button
+      className="bar"
+      aria-haspopup="dialog"
+      aria-label={item.label + ': ' + plural(item.count, 'ad') + ' · show evidence'}
+      onClick={() => show(item.label, item.evidence_ids)}
+    >
+      <span>{item.label}</span>
+      <span className="track" aria-hidden="true">
+        <i style={{ width: item.share * 100 + '%' }} />
+      </span>
+      <u>{item.count}</u>
+    </button>
+  )
+}
+
+/** Min and max at the ends, the typical range (middle half of salaries) shaded, the median
+ * marked. Positions come from Python; the description repeats every figure for screen readers. */
 function Strip({ strip, show }: { strip: PayStrip; show: Show }) {
   const [low, , median, , high] = strip.marks
   const [left, right] = strip.band
@@ -384,11 +541,11 @@ function Strip({ strip, show }: { strip: PayStrip; show: Show }) {
         ))}
       </div>
       <p className="band-note">
-        Middle 50%:{' '}
+        Typical pay range (middle half of salaries):{' '}
         <button
           className="figure"
           aria-haspopup="dialog"
-          onClick={() => show('Middle 50% of ' + noun, strip.marks[1].evidence_ids)}
+          onClick={() => show('Typical ' + noun + ' range', strip.marks[1].evidence_ids)}
         >
           {strip.marks[1].value} to {strip.marks[3].value}
         </button>
@@ -397,26 +554,30 @@ function Strip({ strip, show }: { strip: PayStrip; show: Show }) {
   )
 }
 
+const TIER_NOTES = {
+  'Must-have': 'in half or more of the ads',
+  Common: 'in a fifth to half of the ads',
+  Differentiator: 'in under a fifth of the ads',
+} as const
+
 function Skills({ chart, show }: { chart: SkillChart; show: Show }) {
-  const bar = (item: SkillChart['bars'][number]) => (
-    <button
-      className="bar"
-      key={item.label}
-      aria-haspopup="dialog"
-      aria-label={item.label + ': ' + plural(item.count, 'posting') + ' · show evidence'}
-      onClick={() => show(item.label, item.evidence_ids)}
-    >
-      <span>{item.label}</span>
-      <span className="track" aria-hidden="true">
-        <i style={{ width: item.share * 100 + '%' }} />
-      </span>
-      <u>{item.count}</u>
-    </button>
-  )
+  const bar = (item: SkillChart['bars'][number]) => <Bar key={item.label} item={item} show={show} />
   return (
     <>
-      <p className="muted">Postings asking for each skill, {chart.base}.</p>
-      {chart.bars.map(bar)}
+      <p className="muted">Ads asking for each skill, {chart.base}.</p>
+      {(Object.keys(TIER_NOTES) as (keyof typeof TIER_NOTES)[]).map((tier) => {
+        const bars = chart.bars.filter((b) => (b.tier ?? 'Differentiator') === tier)
+        if (!bars.length) return null
+        return (
+          <div className="tier" key={tier}>
+            <h4>
+              {tier === 'Differentiator' ? 'Differentiators' : tier}{' '}
+              <small>{TIER_NOTES[tier]}</small>
+            </h4>
+            {bars.map(bar)}
+          </div>
+        )
+      })}
       {chart.more.length > 0 && (
         <details className="more">
           <summary>+{chart.more.length} more</summary>
