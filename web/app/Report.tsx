@@ -1,3 +1,5 @@
+import { Activity, Masthead, OverviewCharts } from './Overview'
+import { Icon } from './WorkspaceNav'
 import { useState } from 'react'
 import {
   type Report,
@@ -29,21 +31,40 @@ const BOTTOM: Record<string, string> = {
   'bottom.difficulty': 'Difficulty',
   'bottom.lead': 'Ad',
 }
+const tabs = ['Overview', 'Pay & skills', 'Employers', 'Evidence', 'Run details']
+
 export function ReportPanel({
   data,
   sample,
+  onRefine,
+  onThread,
   title,
   live = false,
   updating = false,
 }: {
   data: Report
   sample: boolean
+  onRefine: () => void
+  onThread: () => void
   title: string
   /** Fetched live in this session; otherwise the figures come from saved data. */
   live?: boolean
   /** A refinement is running: keep this brief on screen, dimmed, until the new one lands. */
   updating?: boolean
 }) {
+  const [section, setSection] = useState(() => {
+    if (typeof window === 'undefined') return tabs[0]
+    const section = new URL(location.href).searchParams.get('section')
+    return tabs.find((t) => t === section) ?? tabs[0]
+  })
+  function select(next: string) {
+    const url = new URL(location.href)
+    if (next === tabs[0]) url.searchParams.delete('section')
+    else url.searchParams.set('section', next)
+    history.replaceState(null, '', url)
+    setSection(next)
+  }
+  const [sharing, share] = useState(false)
   const [proof, show] = useState<Proof>()
   const { brief: b, metrics: m, evidence } = data
   const { demand: d, pay, coverage } = m
@@ -51,7 +72,7 @@ export function ReportPanel({
   const outlook = b?.hiring_outlook
   const tips = b?.recommendations
   const notes = b?.run_notes
-  const date = d.as_of ?? b?.generated_at
+  const date = b?.generated_at ?? d.as_of
   const changed = new Set(data.changes.map((c) => c.text))
   const largest = Math.max(1, ...data.weeks.map((w) => w.ids.length))
   const sources = notes?.source_split
@@ -105,94 +126,165 @@ export function ReportPanel({
         </p>
       )}
       <div aria-busy={updating} inert={updating}>
-        <div className="flex justify-between gap-3 flex-wrap items-center reportbar">
-          <span>{dataLabel(data.synthetic, live && !sample, date)}</span>
-          {b && <Sharing data={data} />}
-        </div>
-        <h2 className="headline">{b ? b.role + ', ' + b.location : title}</h2>
-        <p className="muted scale">
-          {data.scale ? (
-            prose(data.scale, all, d.market_query)
-          ) : (
-            <>
-              {number(d.relevant_count, 'Job ads read')} job ads read
-              {d.market_size != null && d.market_size >= d.relevant_count && (
-                <>
-                  {' '}
-                  · Adzuna lists {number(d.market_size, 'Adzuna total', [], d.market_query)} live
-                  ads for this search
-                </>
-              )}
-            </>
+        <div className="tools">
+          <div className="breadcrumb">
+            <a href="/">Dashboard</a>
+            <span aria-hidden="true">›</span> Market overview
+          </div>
+          {b && !updating && (
+            <div className="tools-actions">
+              <button onClick={onRefine}>
+                <Icon name="filter" />
+                Refine search
+              </button>
+              <button className="primary" aria-haspopup="dialog" onClick={() => share(true)}>
+                <Icon name="export" />
+                Export brief
+              </button>
+            </div>
           )}
-        </p>
-        <p className="hint">Click any underlined number to see the job ads behind it.</p>
-        {b && b.bottom_line.length > 0 && (
-          <section className="bottomline" aria-labelledby="bottom-head">
-            <h3 className="head" id="bottom-head">
-              Bottom line
-            </h3>
-            <ul>
-              {b.bottom_line.map((line) => (
-                <li key={line.key}>
-                  <strong>{BOTTOM[line.key] ?? ''}</strong>
-                  <span>
-                    {prose(line.text, line.evidence_ids.length ? line.evidence_ids : all)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {outlook ? (
-          <section className="outlook">
-            <div className="flex gap-3 items-center">
-              <h3 className="head">Hiring outlook</h3>
-              <span className="badge" data-outlook={outlook.label}>
-                {outlook.label ?? 'Not enough data'}
-              </span>
-              {outlook.lean && <span className="muted">leaning {outlook.lean}</span>}
-            </div>
-            {outlook.implication && <p className="implication">{outlook.implication}</p>}
-            <p>{paragraph(outlook.reason)}</p>
-            <small>
-              {outlook.confidence} confidence
-              {data.plain?.outlook ? ' (' + data.plain.outlook + ')' : ''}. {outlook.caveat}
-            </small>
-          </section>
-        ) : (
-          <p className="pending">Writing the hiring outlook…</p>
-        )}
-        <dl className="tiles">
-          {data.tiles.map((t) => (
-            <div key={t.label}>
-              <dt>{t.label}</dt>
-              <dd>{t.evidence_ids.length ? number(t.value, t.label, t.evidence_ids) : t.value}</dd>
-              {t.confidence && (
-                <span className="confidence" data-level={t.confidence}>
-                  {t.confidence} confidence
-                </span>
-              )}
-              <small>{t.caption}</small>
-            </div>
+        </div>
+        <Masthead data={data} title={title} />
+        <select
+          aria-label="Brief section"
+          className="section-select"
+          value={section}
+          onChange={(e) => select(e.target.value)}
+        >
+          {tabs.map((tab) => (
+            <option key={tab} value={tab}>
+              {tab}
+              {tab === 'Evidence' ? ' (' + d.relevant_count + ')' : ''}
+            </option>
           ))}
-        </dl>
-        {b && <p className="lede">{paragraph(b.summary)}</p>}
-        {data.changes.length > 0 && (
-          <section className="changes" aria-labelledby="changes-head">
-            <h3 className="head" id="changes-head">
-              What changed since the previous brief
-            </h3>
-            {data.changes.map((c) => (
-              <p className="trend" key={c.text}>
-                {prose(c.text, c.evidence_ids)}
+        </select>
+        <nav className="sections" aria-label="Brief sections">
+          {tabs.map((tab) => (
+            <button key={tab} aria-pressed={tab === section} onClick={() => select(tab)}>
+              {tab}
+              {tab === 'Evidence' ? ' (' + d.relevant_count + ')' : ''}
+            </button>
+          ))}
+        </nav>
+        <div className="overview" hidden={section !== 'Overview'}>
+          <div className="pulse">
+            <Activity data={data} show={showIds} />
+            <section className="takeaway">
+              <h3>Hiring outlook</h3>
+              <strong>{outlook?.label ?? (b ? 'Not enough data' : 'Assessing…')}</strong>
+              {outlook?.lean && <small>Leaning {outlook.lean}</small>}
+              <p>
+                {outlook?.implication ||
+                  (b
+                    ? 'See the research notes for limitations.'
+                    : 'Preparing the recommendations…')}
               </p>
+              {tips && (
+                <a
+                  href="#recommendations"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    document.getElementById('recommendations')?.focus()
+                  }}
+                >
+                  Review ad recommendations <span aria-hidden="true">→</span>
+                </a>
+              )}
+            </section>
+          </div>
+          <OverviewCharts data={data} show={showIds} />
+        </div>
+        <div className="context" hidden={section !== 'Overview'}>
+          <p className="muted scale">
+            {data.scale ? (
+              prose(data.scale, all, d.market_query)
+            ) : (
+              <>
+                {number(d.relevant_count, 'Job ads read')} job ads read
+                {d.market_size != null && d.market_size >= d.relevant_count && (
+                  <>
+                    {' '}
+                    · Adzuna lists {number(d.market_size, 'Adzuna total', [], d.market_query)} live
+                    ads for this search
+                  </>
+                )}
+              </>
+            )}
+          </p>
+          <p className="hint">Click any underlined number to see the job ads behind it.</p>
+          {b && b.bottom_line.length > 0 && (
+            <section className="bottomline print-only" aria-labelledby="bottom-head">
+              <h3 className="head" id="bottom-head">
+                Bottom line
+              </h3>
+              <ul>
+                {b.bottom_line.map((line) => (
+                  <li key={line.key}>
+                    <strong>{BOTTOM[line.key] ?? ''}</strong>
+                    <span>
+                      {prose(line.text, line.evidence_ids.length ? line.evidence_ids : all)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {outlook ? (
+            <section className="outlook">
+              <div className="flex gap-3 items-center">
+                <h3 className="head">What drives this outlook</h3>
+                <span className="badge" data-outlook={outlook.label}>
+                  {outlook.label ?? 'Not enough data'}
+                </span>
+                {outlook.lean && <span className="muted">leaning {outlook.lean}</span>}
+              </div>
+              {outlook.implication && (
+                <p className="implication print-only">{outlook.implication}</p>
+              )}
+              <p>{paragraph(outlook.reason)}</p>
+              <small>
+                {outlook.confidence} confidence
+                {data.plain?.outlook ? ' (' + data.plain.outlook + ')' : ''}. {outlook.caveat}
+              </small>
+            </section>
+          ) : (
+            <p className="pending">Writing the hiring outlook…</p>
+          )}
+          <dl className={m.conversion ? 'tiles' : 'tiles print-only'}>
+            {data.tiles.map((t) => (
+              <div key={t.label}>
+                <dt>{t.label}</dt>
+                <dd>
+                  {t.evidence_ids.length ? number(t.value, t.label, t.evidence_ids) : t.value}
+                </dd>
+                {t.confidence && (
+                  <span className="confidence" data-level={t.confidence}>
+                    {t.confidence} confidence
+                  </span>
+                )}
+                <small>{t.caption}</small>
+              </div>
             ))}
-            <small>Two searches compared; the job sites can return different ads each time.</small>
-          </section>
-        )}
-        <section className="charts">
-          <div>
+          </dl>
+          {b && <p className="lede">{paragraph(b.summary)}</p>}
+          {data.changes.length > 0 && (
+            <section className="changes" aria-labelledby="changes-head">
+              <h3 className="head" id="changes-head">
+                What changed since the previous brief
+              </h3>
+              {data.changes.map((c) => (
+                <p className="trend" key={c.text}>
+                  {prose(c.text, c.evidence_ids)}
+                </p>
+              ))}
+              <small>
+                Two searches compared; the job sites can return different ads each time.
+              </small>
+            </section>
+          )}
+        </div>
+        <section className="charts" hidden={section !== 'Pay & skills' && section !== 'Employers'}>
+          <div hidden={section !== 'Pay & skills'}>
             <h3 className="head">{pay.period === 'monthly' ? 'Monthly stipend' : 'Annual pay'}</h3>
             {data.pay_strip ? (
               <>
@@ -211,7 +303,7 @@ export function ReportPanel({
               {number(data.disclosure, 'Ads that state pay', pay.disclosed_ids)} of ads state pay
             </p>
           </div>
-          <div>
+          <div hidden={section !== 'Employers'}>
             <h3 className="head">Posting age</h3>
             {!data.weeks.length && <p>No dates available.</p>}
             <div className="bins">
@@ -234,7 +326,7 @@ export function ReportPanel({
             </div>
             <small>Days before the newest ad we read.</small>
           </div>
-          <div>
+          <div hidden={section !== 'Pay & skills'}>
             <h3 className="head">Skills in demand</h3>
             {data.skill_chart ? (
               <>
@@ -247,7 +339,7 @@ export function ReportPanel({
               <p>{paragraph(coverage.skills.gap_note ?? 'Too few mentions.')}</p>
             )}
           </div>
-          <div>
+          <div hidden={section !== 'Employers'}>
             <h3 className="head">Top employers</h3>
             {data.employer_chart.note && <p>{data.employer_chart.note}</p>}
             {data.employer_chart.bars.map((item) => (
@@ -266,7 +358,7 @@ export function ReportPanel({
             ))}
             <small>Each ad is counted once.</small>
           </div>
-          <div className="wide">
+          <div hidden={section !== 'Employers'} className="wide">
             <h3 className="head">Where competitors advertise</h3>
             {data.channel_chart ? (
               <>
@@ -287,7 +379,12 @@ export function ReportPanel({
           </div>
         </section>
         {tips && (
-          <section className="tips">
+          <section
+            id="recommendations"
+            tabIndex={-1}
+            hidden={section !== 'Overview'}
+            className="tips"
+          >
             <h3 className="head">For your job ad</h3>
             <p>
               Use <strong>{tips.suggested_title}</strong>
@@ -303,77 +400,101 @@ export function ReportPanel({
             )}
           </section>
         )}
-        {data.plain && data.plain.notes.length > 0 && (
-          <section className="caveats" aria-labelledby="caveats-head">
-            <h3 className="head" id="caveats-head">
-              Things to know
-            </h3>
-            <ul>
-              {data.plain.notes.map((s, i) => (
-                <li key={i}>{prose(s)}</li>
-              ))}
-            </ul>
+
+        {section === 'Evidence' && (
+          <section className="ad-directory">
+            <h3 className="head">Analysed job ads</h3>
+            {all.map((id) => (
+              <CitationRow key={id} id={id} data={data} />
+            ))}
           </section>
         )}
-        {b && (
-          <details>
-            <summary>Findings and confidence</summary>
-            {b.insights.map((i, index) =>
-              changed.has(i.statement) ? null : (
-                <div className="finding" key={i.statement}>
-                  <strong>
-                    {i.dimension} · {i.confidence}
-                  </strong>
-                  <p>{prose(i.statement, i.evidence_ids, i.query)}</p>
-                  <small>
-                    {prose(data.plain?.insights[index] ?? i.confidence_reason, i.evidence_ids)}
-                  </small>
-                </div>
-              ),
-            )}
-          </details>
-        )}
-        {notes && (
-          <details className="made">
-            <summary>How this brief was made</summary>
-            <ul>
-              {sources && (
-                <li>
-                  Ads by source:{' '}
-                  {Object.entries(sources).map(([label, n], i) => (
-                    <span key={label}>
-                      {i > 0 && ', '}
-                      {number(
-                        n,
-                        label,
-                        Object.keys(evidence).filter(
-                          (k) => evidence[k].source === label.toLowerCase(),
-                        ),
-                      )}{' '}
-                      <span translate="no">{label}</span>
-                    </span>
-                  ))}
-                  .
-                </li>
+        <section className="run-panel" hidden={section !== 'Run details'}>
+          <h3 className="head">Research thread</h3>
+          <p>{dataLabel(data.synthetic, live && !sample, date)}</p>
+          <button className="open-trace" disabled={!b} onClick={onThread}>
+            View conversation and trace
+          </button>
+          {data.plain && data.plain.notes.length > 0 && (
+            <section className="caveats" aria-labelledby="caveats-head">
+              <h3 className="head" id="caveats-head">
+                Things to know
+              </h3>
+              <ul>
+                {data.plain.notes.map((s, i) => (
+                  <li key={i}>{prose(s)}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {b && (
+            <details>
+              <summary>Findings and confidence</summary>
+              {b.insights.map((i, index) =>
+                changed.has(i.statement) ? null : (
+                  <div className="finding" key={i.statement}>
+                    <strong>
+                      {i.dimension} · {i.confidence}
+                    </strong>
+                    <p>{prose(i.statement, i.evidence_ids, i.query)}</p>
+                    <small>
+                      {prose(data.plain?.insights[index] ?? i.confidence_reason, i.evidence_ids)}
+                    </small>
+                  </div>
+                ),
               )}
-              {[...notes.searches, ...notes.assumptions].map((s, i) => (
-                <li key={i}>{prose(s)}</li>
-              ))}
-            </ul>
-          </details>
-        )}
-        {Object.values(evidence).some((p) => p.source === 'adzuna') && (
-          <footer>
-            <a href="https://www.adzuna.com" target="_blank" rel="noreferrer">
-              Jobs by <span translate="no">Adzuna</span> <span aria-hidden="true">↗</span>
-            </a>
-            <span className="print-only">
-              {' '}
-              · Talent Market Scout · {dataLabel(data.synthetic, live && !sample, date)}
-            </span>
-          </footer>
-        )}
+            </details>
+          )}
+          {notes && (
+            <details className="made">
+              <summary>How this brief was made</summary>
+              <ul>
+                {sources && (
+                  <li>
+                    Ads by source:{' '}
+                    {Object.entries(sources).map(([label, n], i) => (
+                      <span key={label}>
+                        {i > 0 && ', '}
+                        {number(
+                          n,
+                          label,
+                          Object.keys(evidence).filter(
+                            (k) => evidence[k].source === label.toLowerCase(),
+                          ),
+                        )}{' '}
+                        <span translate="no">{label}</span>
+                      </span>
+                    ))}
+                    .
+                  </li>
+                )}
+                {[...notes.searches, ...notes.assumptions].map((s, i) => (
+                  <li key={i}>{prose(s)}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+        <footer>
+          {Object.values(evidence).some((p) => p.source === 'adzuna') && (
+            <>
+              <a href="https://www.adzuna.com" target="_blank" rel="noreferrer">
+                Jobs by <span translate="no">Adzuna</span> <span aria-hidden="true">↗</span>
+              </a>
+              <span className="print-only">
+                {' '}
+                · Talent Market Scout · {dataLabel(data.synthetic, live && !sample, date)}
+              </span>
+            </>
+          )}
+          <span>{dataLabel(data.synthetic, live && !sample, date)}</span>
+        </footer>
       </div>
+      {sharing && b && (
+        <Modal title="Export brief" close={() => share(false)}>
+          <Sharing data={data} />
+        </Modal>
+      )}
       {proof && (
         <Modal title="The job ads behind this figure" close={() => show(undefined)}>
           <p>{proof.label}</p>
@@ -393,32 +514,37 @@ export function ReportPanel({
           )}
           {proof.query && <p>Total reported by {proof.query}</p>}
           <small>{plural(proof.ids.length, 'job ad')} behind this figure</small>
-          {proof.ids.map((id) => {
-            const p = evidence[id]
-            if (!p) return <p key={id}>{id}</p>
-            const href = safeLink(p.url)
-            return (
-              <div className="citation" key={id}>
-                {href ? (
-                  <a href={href} target="_blank" rel="noreferrer">
-                    {p.title} <span aria-hidden="true">↗</span>
-                  </a>
-                ) : (
-                  p.title
-                )}
-                <small>
-                  {p.company ?? 'Employer withheld'} · {p.source} · {id}
-                </small>
-              </div>
-            )
-          })}
+          {proof.ids.map((id) => (
+            <CitationRow id={id} key={id} data={data} />
+          ))}
         </Modal>
       )}
     </article>
   )
 }
 
-/** Copy for email, the job-ad starter, print to PDF; the raw formats under "More formats". */
+function CitationRow({ id, data }: { id: string; data: Report }) {
+  const { evidence } = data
+  const p = evidence[id]
+  if (!p) return <p>{id}</p>
+  const href = safeLink(p.url)
+  return (
+    <div className="citation">
+      {href ? (
+        <a href={href} target="_blank" rel="noreferrer">
+          {p.title} <span aria-hidden="true">↗</span>
+        </a>
+      ) : (
+        p.title
+      )}
+      <small>
+        {p.company ?? 'Employer withheld'} · {p.source} · {id}
+      </small>
+    </div>
+  )
+}
+
+/** Copy for email, the job-ad starter, print to PDF; and download the original files. */
 function Sharing({ data }: { data: Report }) {
   const [status, say] = useState('')
   async function put(text: string, what: string) {
@@ -426,7 +552,7 @@ function Sharing({ data }: { data: Report }) {
       await copy(text)
       say(what + ' copied. Paste it where you need it.')
     } catch {
-      say('Copying was blocked by the browser. Use More formats to download the brief.')
+      say('Copying was blocked by the browser. Download the brief instead.')
     }
   }
   const b = data.brief!
@@ -441,17 +567,13 @@ function Sharing({ data }: { data: Report }) {
         <button onClick={() => put(data.ad_starter!, 'Job ad starter')}>Copy job ad starter</button>
       )}
       <button onClick={() => window.print()}>Download PDF</button>
-      <details className="formats">
-        <summary>More formats</summary>
-        <div>
-          <button onClick={() => download('brief.md', data.markdown ?? '')}>
-            Markdown (<span translate="no">brief.md</span>) <span aria-hidden="true">↓</span>
-          </button>
-          <button onClick={() => download('brief.json', JSON.stringify(b, null, 2))}>
-            JSON (<span translate="no">brief.json</span>) <span aria-hidden="true">↓</span>
-          </button>
-        </div>
-      </details>
+
+      <button onClick={() => download('brief.md', data.markdown ?? '')}>
+        Markdown (<span translate="no">brief.md</span>) <span aria-hidden="true">↓</span>
+      </button>
+      <button onClick={() => download('brief.json', JSON.stringify(b, null, 2))}>
+        JSON (<span translate="no">brief.json</span>) <span aria-hidden="true">↓</span>
+      </button>
       {/* Always mounted: a live region added together with its text is often not announced. */}
       <p role="status" className={status ? 'copied' : 'sr-only'}>
         {status}

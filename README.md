@@ -103,6 +103,17 @@ or clear remembered preferences with `GET /prefs` or `DELETE /prefs`. Remove ind
 items from **What I remember** or the plan card. One-off replies and refinements
 never change defaults. For a region you can select a city or search the whole state.
 
+### City dashboard
+
+The dashboard opens the saved Data Analyst brief for Bangalore when available. **New search**
+opens the research thread for clarification and plan approval. **Run details** reopens the
+trace. The activity chart partitions the analysis into non-overlapping age groups relative to
+the newest posting. Select an age group, skill or pay figure to inspect its ads.
+
+**Compare markets** opens a second saved brief without model or job API calls. Recent brief
+identifiers, parsed roles and locations stay in this browser (up to 20). Clear the list under
+**Run history**. Preferences and server-side reports are separate.
+
 ### Saved sample runs
 
 The gallery reads completed pipeline outputs, including the original model trace.

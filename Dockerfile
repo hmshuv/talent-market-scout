@@ -7,6 +7,7 @@ COPY web/package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/*.mjs web/tsconfig.json ./
 COPY web/app/ app/
+COPY web/public/ public/
 RUN npm run build
 
 FROM ghcr.io/astral-sh/uv:0.12.1 AS uv

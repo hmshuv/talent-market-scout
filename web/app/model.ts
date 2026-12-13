@@ -186,6 +186,8 @@ export type EmployerChart = { bars: Count[]; note: string | null }
 export type ChannelChart = { headline: string; bars: Count[]; evidence_ids: string[] }
 export type Change = { text: string; evidence_ids: string[] }
 export type Report = {
+  country?: string | null
+  activity?: { label: string; ids: string[] }[]
   trace?: Line[]
   facts: Fact[]
   synthetic: boolean
@@ -558,4 +560,52 @@ export function candidates(facts: Fact[], printed: string, sentence: string) {
     return subject.length > 2 && sentence.toLowerCase().includes(subject.toLowerCase())
   })
   return mentioned.length ? mentioned : options
+}
+
+/** History holds only parsed labels and local identifiers, never prompts or ad text. */
+export type Visit = { type: 'run' | 'sample'; id: string; role: string; location: string }
+export function visits(raw: string | null): Visit[] {
+  try {
+    const rows: unknown = JSON.parse(raw || '[]')
+    if (!Array.isArray(rows)) return []
+    return rows
+      .filter(
+        (row) =>
+          row &&
+          (row.type === 'run' || row.type === 'sample') &&
+          typeof row.id === 'string' &&
+          /^[a-f0-9]{16,32}$/.test(row.id) &&
+          typeof row.role === 'string' &&
+          typeof row.location === 'string',
+      )
+      .slice(0, 20)
+  } catch {
+    return []
+  }
+}
+export function rememberVisit(rows: Visit[], current: Visit) {
+  return [current, ...rows.filter((row) => row.id !== current.id)].slice(0, 20)
+}
+
+/** Keep the illustration local to the place it depicts, including alternate city names. */
+export function marketArt(location: string) {
+  if (/^(bangalore|bengaluru)\b/i.test(location)) return 'bangalore'
+  if (/^london\b/i.test(location)) return 'london'
+  if (/^(new york|nyc)\b/i.test(location)) return 'new-york'
+  return 'world'
+}
+
+/** Show different skylines first, filling vacancies with other real recordings. */
+export function featuredMarkets(items: Sample[]) {
+  const cards = items.map((item) => {
+    const [role, ...parts] = item.title.split(', ')
+    const location = parts.join(', ')
+    return { item, role, location, art: marketArt(location) }
+  })
+  const selected = new Set<(typeof cards)[number]>()
+  for (const art of ['bangalore', 'london', 'new-york']) {
+    const card = cards.find((c) => c.art === art)
+    if (card) selected.add(card)
+  }
+  return [...new Set([...selected, ...cards])].slice(0, 3)
 }

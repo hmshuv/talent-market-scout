@@ -40,3 +40,6 @@ tests/**/test*.py
 **/.cache
 **/fixtures/live/
 **/runs/
+
+!web/public/
+!web/public/*.svg

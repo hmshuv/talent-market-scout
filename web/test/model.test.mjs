@@ -291,3 +291,71 @@ test('the agent mark animates transform and opacity only, under 2s, and is still
   const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
   assert.match(reduced, /\.agent-mark \.bar \{\s*animation: none !important;/)
 })
+
+import { marketArt, visits, rememberVisit } from '../app/model.ts'
+
+test('landmarks follow the parsed location and never substitute another city', () => {
+  for (const location of ['Bengaluru', 'Bangalore (remote)', 'Bangalore + 2 elsewhere in India'])
+    assert.equal(marketArt(location), 'bangalore')
+  assert.equal(marketArt('New York'), 'new-york')
+  assert.equal(marketArt('London'), 'london')
+  assert.equal(marketArt('India (country-wide, remote)'), 'world')
+  assert.equal(marketArt('Londonderry'), 'world')
+  for (const file of ['world', 'bangalore', 'london', 'new-york']) {
+    const svg = readFileSync(new URL('../public/' + file + '.svg', import.meta.url), 'utf8')
+    assert.match(svg, /id="dark"/)
+    assert.doesNotMatch(svg, /<script|href=/)
+  }
+})
+test('recent briefs are deduplicated, bounded and restricted to internal identifiers', () => {
+  const row = { type: 'sample', role: 'Data Analyst', location: 'Bangalore', id: 'a'.repeat(16) }
+  assert.deepEqual(visits('broken'), [])
+  assert.deepEqual(
+    visits(JSON.stringify([null, { ...row, type: 'external' }, { ...row, id: '../secret' }, row])),
+    [row],
+  )
+  assert.deepEqual(rememberVisit([row], row), [row])
+  assert.equal(rememberVisit(Array(25).fill({ ...row, id: 'b'.repeat(16) }), row).length, 20)
+})
+
+import { featuredMarkets } from '../app/model.ts'
+
+test('the home cards prefer distinct landmarks and preserve actual sample identifiers', () => {
+  const items = [
+    'Intern, remote, India',
+    'Data Analyst, Bangalore',
+    'AI Engineer, Bangalore',
+    'Data Analyst, London',
+    'Software Engineer, New York',
+  ].map((title, id) => ({ title, id }))
+  const cards = featuredMarkets(items)
+  assert.deepEqual(
+    cards.map((c) => c.item.id),
+    [1, 3, 4],
+  )
+  assert.deepEqual(
+    cards.map((c) => c.art),
+    ['bangalore', 'london', 'new-york'],
+  )
+  assert.equal(featuredMarkets(items.slice(0, 2))[1].location, 'remote, India')
+  assert.deepEqual(featuredMarkets([]), [])
+})
+
+test('search motion respects accessibility settings and releases animation work', () => {
+  const waves = readFileSync(new URL('../app/Waves.tsx', import.meta.url), 'utf8')
+  assert.match(waves, /prefers-reduced-motion: reduce/)
+  assert.match(waves, /Pause background motion/)
+  assert.match(waves, /if \(!active\) return/)
+  assert.match(waves, /if \(document.hidden\) return/)
+  assert.match(waves, /cancelAnimationFrame\(frame\)/)
+  const css = readFileSync(new URL('../app/style.css', import.meta.url), 'utf8')
+  assert.doesNotMatch(css, /main:not\(\.full\) \.illustration\s*\{/)
+})
+
+test('client-facing screens never use statistics jargon', () => {
+  // The brief's plain-language rule (validate.JARGON) applies to the dashboard too.
+  for (const file of ['Overview.tsx', 'Report.tsx', 'Thread.tsx', 'Search.tsx', 'page.tsx']) {
+    const source = readFileSync(new URL('../app/' + file, import.meta.url), 'utf8')
+    assert.doesNotMatch(source, /percentile|quartile|\bIQR\b|middle 50%/i, file)
+  }
+})

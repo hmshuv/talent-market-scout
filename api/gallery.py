@@ -66,7 +66,9 @@ def catalog() -> dict[str, Sample]:
     synthetic example, so the best available version of each search is the one served."""
     local = [recorded(item) for item in library()]
     ordered = [
-        *(s for s in local if s.path.is_relative_to(LIVE)),
+        # An extended recording is not a completed brief. Let a self-contained
+        # baked sample win until local analysis has caught up with the new pages.
+        *(s for s in local if s.path.is_relative_to(LIVE) and _servable(s.path, s.search)),
         *(baked(meta.parent) for meta in sorted(BAKED.glob("*/metadata.json"))),
         *(s for s in local if not s.path.is_relative_to(LIVE)),
     ]
@@ -92,7 +94,7 @@ def load(sample: Sample) -> dict[str, Any]:
     metrics, brief = _saved(sample.path)
     return {
         **stored,
-        **present(metrics, brief),
+        **present(metrics, brief, dated={pid for week in stored["weeks"] for pid in week["ids"]}),
         "trace": [narrated(row) for row in json.loads((sample.path / "trace.json").read_text())],
         "markdown": saved_markdown(metrics, brief, stored["evidence"], sample.search.request_text),
     }

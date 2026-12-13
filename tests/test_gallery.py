@@ -125,3 +125,22 @@ def test_the_presented_report_survives_json_dumps(
     metrics = MarketMetrics.model_validate_json((sample / "metrics.json").read_text())
     shown = json.loads(json.dumps(reports.present(metrics)))
     assert shown["channel_chart"]["bars"][0]["label"] == "LinkedIn"
+
+
+def test_recording_with_extra_pages_does_not_shadow_packaged_dashboard(
+    sample: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+
+    from api import gallery
+
+    original = recorded(library()[0])
+    bake(original)
+    live = gallery.LIVE / sample.name
+    shutil.copytree(sample, live)
+    extended = replace(original.search, pages=original.search.pages + 1)
+    monkeypatch.setattr(gallery, "library", lambda: [extended])
+    monkeypatch.setattr(gallery, "recorded", lambda item: gallery.Sample(item, live, None))
+    (item,) = catalog().values()
+    assert item.path == BAKED / sample.name
+    assert load(item)["brief"]["role"] == "Data Analyst"

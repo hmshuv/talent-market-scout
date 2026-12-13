@@ -205,7 +205,10 @@ export function Question({
         reply(answers, answers.join(' · '), remember)
       }}
     >
-      <h3 tabIndex={-1}>The agent needs your input</h3>
+      <h3 tabIndex={-1}>
+        <AgentMark state="idle" size={20} />
+        Scout<span className="sr-only"> needs your input</span>
+      </h3>
       {questions.map((q, i) => (
         <fieldset key={i}>
           <legend>{q}</legend>

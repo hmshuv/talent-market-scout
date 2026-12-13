@@ -4,7 +4,6 @@ import {
   api,
   MissingRecording,
   pauseLine,
-  plural,
   preferenceLabel,
   reportTitle,
   sampleLine,
@@ -38,7 +37,12 @@ const ReportPanel = dynamic(() => import('./Report').then((m) => m.ReportPanel),
     </p>
   ),
 })
-import { ErrorBoundary, Mark, Modal } from './shared'
+import { ErrorBoundary, Modal } from './shared'
+
+import { SearchComposer, Suggestions } from './Search'
+import { Waves } from './Waves'
+import { Icon, WorkspaceNav, Compare, Recent, type Panel } from './WorkspaceNav'
+import { rememberVisit, visits, type Visit } from './model'
 
 type Turn = { user?: string; agent?: string }
 type Prefs = Record<string, Record<string, string | string[]>>
@@ -108,7 +112,10 @@ export default function Page() {
 
 function Workspace() {
   const [catalog, setCatalog] = useState(blank)
-  const [panel, open] = useState<'samples' | 'memory'>()
+  const [panel, open] = useState<Panel>()
+  const [recent, recents] = useState<Visit[]>([])
+  const [conversation, discuss] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [turns, setTurns] = useState<Turn[]>([])
   // The server picks each run's mode: live when allowed and the search is not recorded.
   const [mode, setMode] = useState('replay')
@@ -137,6 +144,7 @@ function Workspace() {
   const [remember, save] = useState(false)
   const title = reportTitle(sample?.title, scope)
   function reset() {
+    discuss(false)
     revision.current++
     stream.current?.close()
     offset.current = '0'
@@ -163,13 +171,15 @@ function Workspace() {
     work(false)
     progress('')
   }
-  async function preview(item: Sample) {
+  async function preview(item: Sample, preserveUrl = false) {
     open(undefined)
+    const original = new URL(location.href)
     reset()
     const gen = revision.current
     setSample(item)
     progress('Opening the saved brief…')
-    history.replaceState(null, '', '?sample=' + item.id)
+    if (!preserveUrl) history.replaceState(null, '', '?sample=' + item.id)
+    else history.replaceState(null, '', original)
     try {
       const next = await api<Report>('/samples/' + item.id)
       if (gen === revision.current) {
@@ -321,14 +331,21 @@ function Workspace() {
     let ignore = false
     const url = new URL(location.href)
     const run = url.searchParams.get('run')
+    const initial = revision.current
+    try {
+      recents(visits(localStorage.getItem('scout-history')))
+    } catch {
+      /* Private browsing can disable storage. */
+    }
     const savedRun =
       run && /^[a-f0-9]{32}$/.test(run) ? api<Result>('/runs/' + run) : Promise.resolve(null)
     const panel = url.searchParams.get('panel')
-    if (panel === 'memory' || panel === 'samples') open(panel)
+
     Promise.all([api<Catalog>('/samples'), savedRun])
       .then(([c, stored]) => {
         if (ignore) return
         setCatalog(c)
+        if (initial !== revision.current) return
         if (run && stored) {
           id(run)
           work(true)
@@ -356,17 +373,44 @@ function Workspace() {
           } else problem(new Error('This search has ended. Start a new search.'))
         } else {
           const selected = c.samples.find((s) => s.id === url.searchParams.get('sample'))
-          if (selected) void preview(selected)
+          const home = c.samples.find((s) => s.title === 'Data Analyst, Bangalore') ?? c.samples[0]
+          if (selected) void preview(selected, true)
+          else if (url.searchParams.has('sample'))
+            fail('That saved brief is unavailable. Start a new search.')
+          else if (home && url.searchParams.has('dashboard')) void preview(home, true)
         }
       })
       .catch((e) => {
-        if (!ignore) problem(e)
+        if (!ignore && initial === revision.current) problem(e)
+      })
+      .finally(() => {
+        if (ignore) return
+        setLoading(false)
+        if (panel === 'memory' || panel === 'samples' || panel === 'history' || panel === 'compare')
+          panelState(panel)
       })
     return () => {
       ignore = true
       stream.current?.close()
     }
   }, [])
+  useEffect(() => {
+    const b = report?.brief
+    if (!b || (!sample && !key)) return
+    const row: Visit = {
+      type: sample ? 'sample' : 'run',
+      id: sample?.id ?? key,
+      role: b.role,
+      location: b.location,
+    }
+    try {
+      const next = rememberVisit(visits(localStorage.getItem('scout-history')), row)
+      recents(next)
+      localStorage.setItem('scout-history', JSON.stringify(next))
+    } catch {
+      recents((old) => rememberVisit(old, row))
+    }
+  }, [report?.brief, sample, key])
   useEffect(() => {
     if (pause || error) {
       const target = document.querySelector<HTMLElement>(error ? '[role=alert]' : '.pause h3')
@@ -383,7 +427,7 @@ function Workspace() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [!!draft, !!pause])
-  function panelState(value?: 'samples' | 'memory') {
+  function panelState(value?: Panel) {
     const target = new URL(location.href)
     if (value) target.searchParams.set('panel', value)
     else target.searchParams.delete('panel')
@@ -394,7 +438,11 @@ function Workspace() {
     const root = document.documentElement
     const dark = getComputedStyle(root).colorScheme === 'dark'
     root.dataset.theme = dark ? 'light' : 'dark'
-    localStorage.setItem('scout-theme', root.dataset.theme)
+    try {
+      localStorage.setItem('scout-theme', root.dataset.theme)
+    } catch {
+      /* Private browsing can disable storage. */
+    }
     document
       .querySelectorAll('meta[name=theme-color]')
       .forEach((m) => m.setAttribute('content', dark ? '#f4f2ed' : '#121715'))
@@ -426,324 +474,326 @@ function Workspace() {
     cancel: () => answer('cancel', ''),
     reply: (value: unknown, label: string, keep?: boolean) => answer(value, label, undefined, keep),
   }
+
+  const full = !!report?.brief && !busy && !pause
+  function create(text = '') {
+    reset()
+    setDraft(text)
+    requestAnimationFrame(() => input.current?.focus())
+  }
+  const searching = !loading && !report && !previous && (!sample || !!error)
+  const welcome = searching && !key && !turns.length
+  const [collapsed, collapse] = useState(false)
+  useEffect(() => {
+    if (!searching || busy || pause || panel) return
+    function shortcut(e: KeyboardEvent) {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === 'k' &&
+        !document.querySelector('dialog[open]')
+      ) {
+        e.preventDefault()
+        input.current?.focus()
+        input.current?.select()
+      }
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [searching, busy, pause, panel])
+  const threadView = (
+    <section className="thread" aria-label="Conversation">
+      {welcome ? (
+        <>
+          <h2 className="search-title">Who are you hiring?</h2>
+          {!catalog.configured && (
+            <p className="caution">
+              Sample mode. Open a saved brief or configure model keys for new searches.
+            </p>
+          )}
+        </>
+      ) : (
+        <>{key && <Steps lines={lines} pause={pause} ended={done || (!!error && !pause)} />}</>
+      )}
+      <div
+        className="scroll"
+        tabIndex={welcome ? undefined : 0}
+        role="region"
+        aria-label="Conversation history"
+      >
+        {sample && (
+          <>
+            <p className="bubble">{sample.title}</p>
+            <h3>Saved analysis</h3>
+            <p>
+              Click any underlined number to see the job ads behind it. This brief uses saved data,
+              so opening it costs nothing.
+            </p>
+            {gallery.length > 1 && <h3>Other saved searches</h3>}
+            {samples(gallery.filter((s) => s.id !== sample.id).slice(0, 4))}
+          </>
+        )}
+        {turns.map((t, i) =>
+          t.user ? (
+            <p key={i} className="bubble">
+              {t.user}
+            </p>
+          ) : (
+            <div key={i} className="agent-turn">
+              <AgentMark state="idle" size={20} />
+              <p className="agent">{t.agent}</p>
+            </div>
+          ),
+        )}
+        {pause?.kind === 'clarify' && <Question key={pause.id} pause={pause} {...props} />}
+        {pause?.kind === 'analysis_failed' && (
+          <AnalysisFailed key={pause.id} pause={pause} {...props} />
+        )}
+        {pause?.kind === 'approve_plan' && (
+          <PlanCard
+            runId={key}
+            key={pause.id}
+            pause={pause}
+            {...props}
+            alternative={(s) => answer('cancel', '', s)}
+          />
+        )}
+        {!!lines.length && (
+          <Trace
+            lines={lines}
+            answers={pauseAnswers(turns)}
+            working={busy}
+            count={count || report?.metrics.demand.relevant_count || 0}
+            sources={Object.keys(report?.brief?.run_notes.source_split ?? {}).length}
+          />
+        )}
+        {busy && <Narration lines={lines} state={presence} />}
+        {/* While the agent narrates, this line is for screen readers only: no echo. */}
+        <p
+          role="status"
+          className={done || (busy && liveNarration(lines).length) ? 'status sr-only' : 'status'}
+        >
+          {activity}
+        </p>
+        {done && !sample && report?.brief && (
+          <>
+            <h3>Brief ready</h3>
+            <p>
+              {report.brief.role}, {report.brief.location}. Select a figure in the brief to inspect
+              the postings.
+            </p>
+          </>
+        )}
+        {stop && (
+          <>
+            <p>{stop.message}</p>
+            {stop.understood.map((t) => (
+              <p key={t}>{t}</p>
+            ))}
+            {!!stop.ads?.length && (
+              <details>
+                <summary>Ads found ({stop.ads.length})</summary>
+                <AdList ads={stop.ads} />
+              </details>
+            )}
+            {stop.missing.map((t) => (
+              <p key={t}>{t}</p>
+            ))}
+            {!stop.example_requests.length && <p>No similar saved searches.</p>}
+            {stop.example_requests.map((s) => (
+              <button
+                className="example"
+                key={s}
+                onClick={() => {
+                  const rec = gallery.find((i) => i.title === s)
+                  if (rec) void preview(rec)
+                  else void start(s)
+                }}
+              >
+                {s}
+              </button>
+            ))}
+          </>
+        )}
+        {error && (
+          <div role="alert" tabIndex={-1} className="caution">
+            {error}
+            <button onClick={() => panelState('samples')}>Open sample runs</button>
+          </div>
+        )}
+        <div ref={end} />
+      </div>
+
+      {!pause && (!sample || !report) && (
+        <SearchComposer
+          input={input}
+          busy={busy}
+          draft={draft}
+          change={setDraft}
+          remember={remember}
+          save={save}
+          submit={() => void start(draft)}
+          refine={refine ? report?.brief?.role + ', ' + report?.brief?.location : undefined}
+        />
+      )}
+      {welcome && (
+        <Suggestions
+          items={gallery}
+          choose={(text) => {
+            setDraft(text)
+            input.current?.focus()
+          }}
+          open={() => panelState('samples')}
+          preview={(item) => void preview(item)}
+        />
+      )}
+    </section>
+  )
   return (
     <>
-      <a href="#brief" className="skip">
-        Skip to brief
+      <a href={searching ? '#research' : '#brief'} className="skip">
+        {searching ? 'Skip to search' : 'Skip to brief'}
       </a>
-      <header>
-        <h1 className="sr-only">Talent Market Scout</h1>
-        <a
-          href="/"
-          translate="no"
-          className="brand"
-          aria-disabled={busy || undefined}
-          onClick={(e) => {
-            if (e.ctrlKey || e.metaKey || e.shiftKey) return
-            e.preventDefault()
-            if (!busy && (!pause || confirm('Leave this paused search?'))) reset()
-          }}
-        >
-          {key ? <AgentMark state={presence} size={32} /> : <Mark />}
-          Talent Market Scout
-        </a>
-        <span
-          className="mode"
-          title={
-            catalog.live
-              ? 'Searches someone already ran open from saved data; new ones search JSearch live.'
-              : 'Every search opens from saved data.'
+      <div
+        className={searching ? 'workspace research' : 'workspace'}
+        data-collapsed={searching && collapsed}
+      >
+        <WorkspaceNav
+          searching={searching}
+          locked={busy || !!pause || loading}
+          rows={recent}
+          theme={theme}
+          open={panelState}
+          create={() => create()}
+          live={catalog.live}
+        />
+        <main
+          id="research"
+          tabIndex={-1}
+          className={
+            searching
+              ? welcome
+                ? 'search-home'
+                : 'search-chat'
+              : full || loading || (sample && !error)
+                ? 'full'
+                : ''
           }
         >
-          {catalog.live ? 'Live data · JSearch' : 'Saved data'}
-        </span>
-        <nav>
-          <button disabled={busy || !!pause} onClick={() => panelState('samples')}>
-            Sample runs
-          </button>
-          <button onClick={() => panelState('memory')}>Saved preferences</button>
-          <button className="square" onClick={theme} aria-label="Toggle light or dark theme">
-            <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
-              <circle cx="10" cy="10" r="8" stroke="currentColor" fill="none" strokeWidth="1.6" />
-              <path d="M10 2a8 8 0 0 0 0 16z" fill="currentColor" />
-            </svg>
-          </button>
-        </nav>
-      </header>
-      <main>
-        <section className="thread" aria-label="Conversation">
-          <div className="rowhead">
-            <h2 className="caption thread-head">Research thread</h2>
-            <button
-              disabled={busy}
-              onClick={() => {
-                if (pause) {
-                  if (confirm('Leave this paused search?')) void answer('cancel', '')
-                } else {
-                  reset()
-                  input.current?.focus()
-                }
-              }}
-            >
-              <span aria-hidden="true">＋</span> New search
-            </button>
-          </div>
-          {key && <Steps lines={lines} pause={pause} ended={done || (!!error && !pause)} />}
-          <div className="scroll" tabIndex={0} role="region" aria-label="Conversation history">
-            {!turns.length && !key && !sample && (
-              <>
-                <h2 className="intro">Who are you hiring?</h2>
-                <p>
-                  Tell Scout the role and market. Review the searches before any jobs are fetched.
-                </p>
-                {!catalog.configured && gallery.length > 0 && (
-                  <p className="caution">
-                    Sample mode. Open a report without keys, or configure the model keys for new
-                    searches.
-                  </p>
-                )}
-                <h2 className="caption">Try a request</h2>
-                {[
-                  'Data Analyst, Bangalore',
-                  'Analyst, Bangalore',
-                  'AI Engineer remote intern + PPO',
-                ].map((s) => (
-                  <button
-                    key={s}
-                    className="example"
-                    onClick={() => {
-                      setDraft(s)
-                      input.current?.focus()
-                    }}
-                  >
-                    {s} <span aria-hidden="true">↗</span>
-                  </button>
-                ))}
-              </>
-            )}
-            {sample && (
-              <>
-                <p className="bubble">{sample.title}</p>
-                <h3>Saved analysis</h3>
-                <p>
-                  Click any underlined number to see the job ads behind it. This brief uses saved
-                  data, so opening it costs nothing.
-                </p>
-                {gallery.length > 1 && <h3>Other saved searches</h3>}
-                {samples(gallery.filter((s) => s.id !== sample.id).slice(0, 4))}
-              </>
-            )}
-            {turns.map((t, i) =>
-              t.user ? (
-                <p key={i} className="bubble">
-                  {t.user}
-                </p>
-              ) : (
-                <div key={i} className="agent-turn">
-                  <AgentMark state="idle" size={20} />
-                  <p className="agent">{t.agent}</p>
-                </div>
-              ),
-            )}
-            {pause?.kind === 'clarify' && <Question key={pause.id} pause={pause} {...props} />}
-            {pause?.kind === 'analysis_failed' && (
-              <AnalysisFailed key={pause.id} pause={pause} {...props} />
-            )}
-            {pause?.kind === 'approve_plan' && (
-              <PlanCard
-                runId={key}
-                key={pause.id}
-                pause={pause}
-                {...props}
-                alternative={(s) => answer('cancel', '', s)}
-              />
-            )}
-            {!!lines.length && (
-              <Trace
-                lines={lines}
-                answers={pauseAnswers(turns)}
-                working={busy}
-                count={count || report?.metrics.demand.relevant_count || 0}
-                sources={Object.keys(report?.brief?.run_notes.source_split ?? {}).length}
-              />
-            )}
-            {busy && <Narration lines={lines} state={presence} />}
-            {/* While the agent narrates, this line is for screen readers only: no echo. */}
-            <p
-              role="status"
-              className={
-                done || (busy && liveNarration(lines).length) ? 'status sr-only' : 'status'
-              }
-            >
-              {activity}
-            </p>
-            {done && !sample && report?.brief && (
-              <>
-                <h3>Brief ready</h3>
-                <p>
-                  {report.brief.role}, {report.brief.location}. Select a figure in the brief to
-                  inspect the postings.
-                </p>
-              </>
-            )}
-            {stop && (
-              <>
-                <p>{stop.message}</p>
-                {stop.understood.map((t) => (
-                  <p key={t}>{t}</p>
-                ))}
-                {!!stop.ads?.length && (
-                  <details>
-                    <summary>Ads found ({stop.ads.length})</summary>
-                    <AdList ads={stop.ads} />
-                  </details>
-                )}
-                {stop.missing.map((t) => (
-                  <p key={t}>{t}</p>
-                ))}
-                {!stop.example_requests.length && <p>No similar saved searches.</p>}
-                {stop.example_requests.map((s) => (
-                  <button
-                    className="example"
-                    key={s}
-                    onClick={() => {
-                      const rec = gallery.find((i) => i.title === s)
-                      if (rec) void preview(rec)
-                      else void start(s)
-                    }}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </>
-            )}
-            {error && (
-              <div role="alert" tabIndex={-1} className="caution">
-                {error}
-                <button onClick={() => panelState('samples')}>Open sample runs</button>
-              </div>
-            )}
-            <div ref={end} />
-          </div>
-          {!pause && (
-            <form
-              className="composer"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void start(draft)
-              }}
-            >
-              <label htmlFor="prompt">
-                {refine
-                  ? 'Refine · ' + report?.brief?.role + ', ' + report?.brief?.location
-                  : 'Hiring request'}
-              </label>
-              <div>
-                <textarea
-                  ref={input}
-                  id="prompt"
-                  name="request"
-                  autoComplete="off"
-                  rows={2}
-                  maxLength={800}
-                  required
-                  placeholder={
-                    refine ? 'Try “Only remote roles”…' : 'Try “Data Analyst, Bangalore”…'
-                  }
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                      e.preventDefault()
-                      e.currentTarget.form?.requestSubmit()
-                    }
-                  }}
-                />
-                <button className="primary" disabled={busy} aria-busy={busy}>
-                  {busy ? 'Working…' : refine ? 'Run follow-up' : 'Run search'}{' '}
-                  <span aria-hidden="true">↑</span>
+          {searching ? (
+            <>
+              <header className="search-bar">
+                <button
+                  aria-label="Toggle sidebar"
+                  aria-expanded={!collapsed}
+                  onClick={() => collapse(!collapsed)}
+                >
+                  <Icon name="sidebar" />
                 </button>
-              </div>
-              {!refine && (
-                <label className="flex gap-2 items-center">
-                  <input
-                    type="checkbox"
-                    name="remember"
-                    checked={remember}
-                    onChange={(e) => save(e.target.checked)}
-                  />{' '}
-                  Remember this
-                </label>
-              )}
-            </form>
-          )}
-        </section>
-        <section
-          id="brief"
-          aria-label="Market brief"
-          tabIndex={-1}
-          key={key || sample?.id || 'start'}
-        >
-          {report || previous ? (
-            <ErrorBoundary area="brief">
-              <ReportPanel
-                data={(report ?? previous)!}
-                sample={!!sample}
-                title={title}
-                live={mode === 'live'}
-                updating={!report}
-              />
-            </ErrorBoundary>
+                <span>{welcome ? 'New search' : 'Market research'}</span>
+                <span className="availability">
+                  {catalog.live ? 'Live search enabled' : 'Replay mode'}
+                </span>
+                <Waves active={welcome} />
+                <button aria-label="Toggle light or dark theme" onClick={theme}>
+                  <Icon name="sun" />
+                </button>
+              </header>
+              {threadView}
+            </>
           ) : (
-            <article className="report">
-              <div className="reportbar">
-                {key ? 'Market brief · ' + (stop ? 'Stopped' : 'Drafting…') : 'Saved markets'}
-              </div>
-              {key || sample ? (
-                <>
-                  <h2 className="headline">{title}</h2>
-                  <p>{stop?.message ?? (pause ? 'Waiting for your input.' : activity)}</p>
-                  {count > 0 && <p>{plural(count, 'posting')} collected</p>}
-                  {!stop && (
-                    <div className="placeholder">
-                      {[
-                        'Hiring outlook',
-                        'Demand and employers',
-                        'Pay and skills',
-                        'Ad recommendations',
-                      ].map((t) => (
-                        <p className="head" key={t}>
-                          {t}
-                        </p>
-                      ))}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <h2 className="headline">Explore a market brief</h2>
-                  <p>Open a saved search to see pay, skills and employers. No keys required.</p>
-                  <section className="library">
-                    {gallery.length ? (
-                      samples(gallery)
-                    ) : (
-                      <p className="muted">
-                        No saved searches yet. Run a search to create the first one.
-                      </p>
-                    )}
-                  </section>
-                </>
-              )}
-            </article>
+            !full && !loading && !sample && threadView
           )}
-        </section>
-      </main>
+          {conversation && full && (
+            <Modal
+              title={refine ? 'Refine search' : 'Research thread'}
+              close={() => discuss(false)}
+            >
+              {threadView}
+            </Modal>
+          )}
+          {!searching && (
+            <section
+              id="brief"
+              aria-label="Market brief"
+              tabIndex={-1}
+              key={key || sample?.id || 'start'}
+            >
+              {loading ? (
+                <p className="p-8" role="status">
+                  Loading workspace…
+                </p>
+              ) : report || previous ? (
+                <ErrorBoundary area="brief">
+                  <ReportPanel
+                    data={(report ?? previous)!}
+                    sample={!!sample}
+                    title={title}
+                    onRefine={() =>
+                      refine
+                        ? discuss(true)
+                        : create(report?.brief?.role + ', ' + report?.brief?.location)
+                    }
+                    onThread={() => discuss(true)}
+                    live={mode === 'live'}
+                    updating={!report}
+                  />
+                </ErrorBoundary>
+              ) : (
+                <p role="status" className="p-8">
+                  Opening the saved brief…
+                </p>
+              )}
+            </section>
+          )}
+        </main>
+      </div>
       {panel && (
         <Modal
-          title={panel === 'samples' ? 'Sample runs' : 'Saved preferences'}
+          title={
+            {
+              samples: 'Saved briefs',
+              history: 'Run history',
+              memory: 'Saved preferences',
+              compare: 'Compare markets',
+            }[panel]
+          }
           close={() => panelState()}
         >
-          {panel === 'samples' ? (
+          {panel === 'history' ? (
+            <>
+              <p>Recently opened briefs on this browser</p>
+              <Recent rows={recent} />
+              {!recent.length ? (
+                <p>No completed briefs yet.</p>
+              ) : (
+                <button
+                  className="open-trace"
+                  onClick={() => {
+                    if (
+                      !confirm(
+                        'Clear the list of recent briefs from this browser? Your saved reports will stay available.',
+                      )
+                    )
+                      return
+                    try {
+                      localStorage.removeItem('scout-history')
+                    } catch {
+                      /* Storage is unavailable in this browser. */
+                    }
+                    recents([])
+                  }}
+                >
+                  Clear recent history
+                </button>
+              )}
+            </>
+          ) : panel === 'compare' ? (
+            report?.brief ? (
+              <Compare current={report} items={gallery.filter((s) => s.id !== sample?.id)} />
+            ) : (
+              <p>Open a saved brief or finish a search to compare markets.</p>
+            )
+          ) : panel === 'samples' ? (
             gallery.length ? (
               samples(gallery)
             ) : (

@@ -17,18 +17,41 @@ from scout.brief.markdown import public_url, render_markdown
 from scout.brief.money import percent, short_money
 from scout.brief.plain import plain_reason
 from scout.brief.recruiter import ad_starter, complete, email_text, scale_line
-from scout.knowledge import entries
+from scout.knowledge import entries, lookup_place
 from scout.schemas import MarketBrief, MarketMetrics, Posting
 from scout.state import ScoutState
 from scout.ui import view
 
 
-def present(metrics: MarketMetrics, brief: MarketBrief | None = None) -> dict[str, Any]:
+def _activity(metrics: MarketMetrics, dated: set[str]) -> list[dict[str, Any]]:
+    """Partition cumulative windows once so every square links to exactly one analysed ad."""
+    demand = metrics.demand
+    unseen = dict.fromkeys(demand.evidence_ids)
+    groups = []
+    for label, window in zip(
+        ("Past week", "8\u201314 days", "15\u201330 days"), demand.posted_within, strict=False
+    ):
+        ids = [key for key in window.evidence_ids if key in unseen]
+        groups.append({"label": label, "ids": ids})
+        for key in ids:
+            del unseen[key]
+    for label, known in (("Over 30 days", True), ("Undated", False)):
+        if rest := [key for key in unseen if (key in dated) == known]:
+            groups.append({"label": label, "ids": rest})
+    return groups
+
+
+def present(
+    metrics: MarketMetrics, brief: MarketBrief | None = None, *, dated: set[str] | None = None
+) -> dict[str, Any]:
     """The figures that depend only on the metrics and the brief, so a saved sample is
     re-presented by the current code instead of serving a stale projection."""
     pay, chart, employers = metrics.pay, view.skill_chart(metrics), view.employer_chart(metrics)
     channels = view.channel_chart(metrics)
+    place = lookup_place(brief.location if brief else metrics.location_label or "")
     result: dict[str, Any] = {
+        "activity": _activity(metrics, dated or set()),
+        "country": place["country"] if place and place["scope"] != "country" else None,
         "salary": [
             short_money(v, pay.currency, pay.period)
             for v in (pay.p25, pay.median, pay.p75)
@@ -129,7 +152,7 @@ def project(state: ScoutState) -> dict[str, Any]:
     bins: dict[int, list[str]] = {}
     for key, age in ages.items():
         bins.setdefault(int(age // 7), []).append(key)
-    result = present(metrics, state.get("brief"))
+    result = present(metrics, state.get("brief"), dated=set(ages))
     result |= {
         "weeks": [
             {"label": f"{i * 7}\u2013{i * 7 + 6} days", "ids": bins.get(i, [])}
