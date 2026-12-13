@@ -1,7 +1,8 @@
 # Render Blueprint: one free Docker web service serving the keyless sample gallery.
-# Why these values: a visitor must never spend the job-API budgets (both sources replay; only
-# the owner's browser, unlocked with OWNER_TOKEN, can search JSearch live) and must not burst
-# the free model tiers (pacing and concurrency caps). The image bundles the baked gallery
+# Why these values: a visitor's new search may call JSearch live, within the visitor caps (5
+# live runs a day, 1 per address per hour, 3 pages each, the last 60 credits never spent); a
+# search already recorded opens from its recording; Adzuna always replays; and nobody may
+# burst the free model tiers (pacing and concurrency caps). The image bundles the baked gallery
 # (samples/gallery); raw recordings are never shipped (see docs/deployment.md).
 services:
   - type: web
@@ -17,7 +18,7 @@ services:
       # The public https address, for absolute Open Graph links; entered at creation.
       - key: SITE_URL
         sync: false
-      # Job sources: replay only, no visitor live runs.
+      # Job sources: recordings first, capped live JSearch for anything new.
       - key: SOURCES
         value: adzuna,jsearch
       - key: ADZUNA_MODE
@@ -25,13 +26,13 @@ services:
       - key: JSEARCH_MODE
         value: replay
       - key: ALLOW_LIVE_MODE
-        value: "false"
+        value: "true"
       - key: OWNER_MODE
         value: "false"
       - key: PUBLIC_LIVE_MAX_RUNS_PER_DAY
-        value: "0"
+        value: "5"
       - key: PUBLIC_LIVE_MAX_PAGES_PER_RUN
-        value: "0"
+        value: "3"
       # Model caps, effective only if model keys are added below.
       - key: FAST_MODELS
         value: google:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b
@@ -42,7 +43,7 @@ services:
       - key: LLM_MAX_CONCURRENT_CALLS
         value: "2"
       # Entered in the dashboard, never committed. Without model keys the gallery still works
-      # and new searches are refused; without OWNER_TOKEN nobody can unlock live search.
+      # and new searches are refused; without JSEARCH_API_KEY every search uses saved data.
       - key: GOOGLE_API_KEY
         sync: false
       - key: GROQ_API_KEY
@@ -52,9 +53,6 @@ services:
       - key: ADZUNA_APP_ID
         sync: false
       - key: ADZUNA_APP_KEY
-        sync: false
-      # The owner's passcode: live JSearch search for one browser for 12 hours (api/owner.py).
-      - key: OWNER_TOKEN
         sync: false
       - key: EXPOSE_DOCS
         value: "false"

@@ -1,15 +1,19 @@
 """Run the real graph behind HTTP, with fake models and offline sources."""
 
 import json
+import os
 import shutil
 from pathlib import Path
 
 import pytest
 from api.journal import Journal
 from api.main import create_app
+from api.service import live_available, run_mode
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
+from scout import config
+from scout.sources.jsearch import get_jsearch_source
 from tests.test_graph import CLEAR, EXTRACTION, PLAN, VAGUE, search
 
 
@@ -72,9 +76,63 @@ def test_session_and_flow(client, install_models, fake_search):
     assert client.delete("/prefs").json() == {"prefs": {}, "clarifications": {}}
 
 
-def test_live_switch_cannot_be_overridden(client):
-    assert client.post("/runs", json={"mode": "live", "request": "test"}).status_code == 403
+def test_the_page_cannot_choose_the_mode(client):
+    """The server picks saved or live data; a request naming a mode is refused outright."""
+    assert client.post("/runs", json={"mode": "live", "request": "test"}).status_code == 422
     assert client.post("/runs", json={"owner_mode": True, "request": "test"}).status_code == 422
+    assert client.post("/owner", json={"passcode": "x" * 24}).status_code in (404, 405)
+
+
+def reread_settings() -> None:
+    """Settings are read once per process; a changed environment needs a restart, or this."""
+    for cached in (config.get_ui_settings, config.get_source_settings,
+                   config.get_jsearch_settings, get_jsearch_source):  # fmt: skip
+        cached.cache_clear()
+
+
+def go_live() -> None:
+    os.environ |= {
+        "ALLOW_LIVE_MODE": "true",
+        "SOURCES": "adzuna,jsearch",
+        "JSEARCH_API_KEY": "test-jsearch-key",
+    }
+    reread_settings()
+
+
+def test_live_only_when_the_operator_allows_it(valid_env):
+    assert (live_available(), run_mode()) == (False, "replay"), "ALLOW_LIVE_MODE is off"
+    go_live()
+    assert (live_available(), run_mode()) == (True, "live")
+
+
+def test_live_needs_jsearch_enabled_with_its_key(valid_env):
+    os.environ["ALLOW_LIVE_MODE"] = "true"
+    assert run_mode() == "replay", "SOURCES=adzuna only"
+
+
+def test_a_spent_budget_means_saved_data_not_a_refusal(valid_env):
+    go_live()
+    os.environ |= {"JSEARCH_CALL_BUDGET": "60", "JSEARCH_RESERVED_CREDITS": "60"}
+    reread_settings()
+    assert run_mode() == "replay", "every credit left is the reserve visitors may not spend"
+
+
+def test_resume_rechecks_but_never_upgrades_a_saved_data_run(valid_env):
+    go_live()
+    assert (run_mode("live"), run_mode("replay")) == ("live", "replay")
+    os.environ["ALLOW_LIVE_MODE"] = "false"
+    reread_settings()
+    assert run_mode("live") == "replay", "switched off mid-run: saved data, not a 403"
+
+
+def test_samples_say_when_live_search_is_on(client, install_models):
+    install_models([CLEAR, PLAN])
+    assert client.get("/samples").json()["live"] is False
+    go_live()
+    assert client.get("/samples").json()["live"] is True
+    run = client.post("/runs", json={"request": "Data Analyst, Bangalore"}).json()["id"]
+    report = client.get("/runs/" + run).json()
+    assert (report["mode"], report["pause"]["kind"]) == ("live", "approve_plan")
 
 
 def test_limit_resets(tmp_path):

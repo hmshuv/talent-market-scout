@@ -134,19 +134,18 @@ offers the closest recorded searches (or Cancel); a run that searches anyway sto
 hasn't been recorded, and live mode is off", never "the search ran", and suggests only recorded
 searches. Recordings live in `fixtures/live/` (gitignored); a live run records every page it fetches.
 
-**Live mode in the web app is the owner's alone.** "Owner access" in the header takes the
-`OWNER_TOKEN` passcode; the server answers with a signed, HttpOnly, Secure, SameSite=Strict cookie
-that lasts 12 hours and turns on live JSearch search, without visitor caps, in that browser only.
-Without the cookie live search is off whatever `ALLOW_LIVE_MODE` says, and it is checked again on
-every resume. Tokens are compared in constant time, wrong attempts are limited to 5 per address
-per 15 minutes, and the refusal is the same whether or not a token is set. Adzuna always replays
-in the web app.
+**The web app picks saved or live data by itself.** With `ALLOW_LIVE_MODE=true` and a
+JSearch key, a search someone already ran opens from its recording, and any other search calls
+JSearch live (Adzuna always replays in the web app). There is no switch or login for visitors:
+the server decides each run's mode and checks again on every resume, so a budget spent mid-run
+moves the run to saved data instead of refusing it. Visitors' live runs are capped in the
+job-source client, not the page: each needs a permit from a sqlite ledger (5 runs a day, 1 per
+visitor per hour), gets at most 3 JSearch pages, never touches the last 60 JSearch credits, and
+never calls Adzuna live. Over a cap, the run uses saved data. Set `OWNER_MODE=true` on your own
+machine to lift the caps.
 
-**In the Streamlit app**, live mode is off unless `ALLOW_LIVE_MODE=true`. With it on, visitors get
-capped live runs and the caps are enforced in the job-source client, not the page: each live run
-needs a permit from a sqlite ledger (5 runs a day, 1 per visitor per hour), gets at most 3 JSearch
-pages, never touches the last 60 JSearch credits, and never calls Adzuna live. Over a cap, the
-visitor is offered the recorded searches. Set `OWNER_MODE=true` on your own machine to lift the caps.
+**In the Streamlit app**, live mode is off unless `ALLOW_LIVE_MODE=true`, and then a switch
+turns it on, under the same visitor caps.
 
 ## Configuration
 
@@ -160,8 +159,8 @@ All settings live in `.env`; `.env.example` documents each one.
 | `ADZUNA_CALL_BUDGET` | 25 | Adzuna calls allowed in total (the free key's limit). |
 | `JSEARCH_CALL_BUDGET` | 150 | JSearch requests per calendar month; each 10-posting page is one request. |
 | `ADZUNA_MAX_CALLS_PER_RUN`, `JSEARCH_MAX_PAGES_PER_RUN` | 6, 5 | Per-run caps, so one run cannot spend the budget. |
-| `OWNER_TOKEN` | unset | The web app's owner passcode (20+ characters): unlocks live search in one browser for 12 hours. Unset, nobody can. |
-| `ALLOW_LIVE_MODE` | `false` | Streamlit only: enables capped public JSearch runs. The web app ignores it. Keep it off on a shared deployment. |
+| `ALLOW_LIVE_MODE` | `false` | Live search: the web app searches JSearch live for anything not recorded; Streamlit gets a mode switch. Visitors' runs are capped (see above). |
+| `OWNER_MODE` | `false` | `true` lifts the visitor caps. Only on your own machine. |
 | `LLM_REQUESTS_PER_MINUTE` | 10 | Request starts per model in any 60s window (free-tier limit). A run makes about 6 calls, so it never waits. |
 | `EXPOSE_DOCS`, `LOG_FORMAT` | `false`, `text` | Serve `/docs`; `json` logs one object per line with the run id (the Docker image sets it). |
 

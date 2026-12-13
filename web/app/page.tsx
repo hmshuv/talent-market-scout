@@ -106,58 +106,11 @@ export default function Page() {
   )
 }
 
-/** The owner's passcode unlocks live search in this browser only (a signed 12-hour cookie). */
-function OwnerAccess({ live, changed }: { live: boolean; changed: () => void }) {
-  const [error, fail] = useState('')
-  const [sending, send] = useState(false)
-  async function act(body?: { passcode: string }) {
-    send(true)
-    fail('')
-    try {
-      await api('/owner', body, body ? 'POST' : 'DELETE')
-      changed()
-    } catch (e) {
-      fail(message(e))
-    } finally {
-      send(false)
-    }
-  }
-  if (live)
-    return (
-      <>
-        <p>Live search is on in this browser for up to 12 hours.</p>
-        <button disabled={sending} onClick={() => void act()}>
-          Turn off live search
-        </button>
-      </>
-    )
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        const field = e.currentTarget.elements.namedItem('passcode') as HTMLInputElement
-        void act({ passcode: field.value })
-      }}
-    >
-      <label htmlFor="passcode">Passcode</label>
-      <input
-        id="passcode"
-        name="passcode"
-        type="password"
-        autoComplete="current-password"
-        maxLength={200}
-        required
-      />
-      {error && <p role="alert">{error}</p>}
-      <button disabled={sending}>Unlock</button>
-    </form>
-  )
-}
-
 function Workspace() {
   const [catalog, setCatalog] = useState(blank)
-  const [panel, open] = useState<'samples' | 'memory' | 'owner'>()
+  const [panel, open] = useState<'samples' | 'memory'>()
   const [turns, setTurns] = useState<Turn[]>([])
+  // The server picks each run's mode: live when allowed and the search is not recorded.
   const [mode, setMode] = useState('replay')
   const [sample, setSample] = useState<Sample>()
   const [report, setReport] = useState<Report>()
@@ -319,13 +272,13 @@ function Workspace() {
     progress('Reading the request…')
     setTurns([...historyTurns, { user: text }])
     try {
-      const run = await api<{ id: string }>('/runs', {
+      const run = await api<{ id: string; mode: string }>('/runs', {
         request: text,
-        mode,
         previous: old,
         remember: remember && !refine,
       })
       save(false)
+      setMode(run.mode)
       id(run.id)
       history.replaceState(null, '', '?run=' + run.id)
       listen(run.id)
@@ -430,7 +383,7 @@ function Workspace() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [!!draft, !!pause])
-  function panelState(value?: 'samples' | 'memory' | 'owner') {
+  function panelState(value?: 'samples' | 'memory') {
     const target = new URL(location.href)
     if (value) target.searchParams.set('panel', value)
     else target.searchParams.delete('panel')
@@ -494,24 +447,17 @@ function Workspace() {
           {key ? <AgentMark state={presence} size={32} /> : <Mark />}
           Talent Market Scout
         </a>
-        {catalog.live ? (
-          <select
-            name="mode"
-            aria-label="Job source mode"
-            disabled={!!key || busy}
-            value={mode}
-            onChange={(e) => setMode(e.target.value)}
-          >
-            <option value="replay">Saved data</option>
-            <option value="live">Live data · JSearch</option>
-          </select>
-        ) : (
-          <span className="mode">Saved data</span>
-        )}
+        <span
+          className="mode"
+          title={
+            catalog.live
+              ? 'Searches someone already ran open from saved data; new ones search JSearch live.'
+              : 'Every search opens from saved data.'
+          }
+        >
+          {catalog.live ? 'Live data · JSearch' : 'Saved data'}
+        </span>
         <nav>
-          <button className="linkish" onClick={() => panelState('owner')}>
-            Owner access
-          </button>
           <button disabled={busy || !!pause} onClick={() => panelState('samples')}>
             Sample runs
           </button>
@@ -662,7 +608,7 @@ function Workspace() {
                     key={s}
                     onClick={() => {
                       const rec = gallery.find((i) => i.title === s)
-                      if (mode === 'replay' && rec) void preview(rec)
+                      if (rec) void preview(rec)
                       else void start(s)
                     }}
                   >
@@ -794,13 +740,7 @@ function Workspace() {
       </main>
       {panel && (
         <Modal
-          title={
-            panel === 'samples'
-              ? 'Sample runs'
-              : panel === 'owner'
-                ? 'Owner access'
-                : 'Saved preferences'
-          }
+          title={panel === 'samples' ? 'Sample runs' : 'Saved preferences'}
           close={() => panelState()}
         >
           {panel === 'samples' ? (
@@ -809,16 +749,6 @@ function Workspace() {
             ) : (
               <p className="muted">No saved searches yet.</p>
             )
-          ) : panel === 'owner' ? (
-            <OwnerAccess
-              live={catalog.live}
-              changed={() =>
-                void api<Catalog>('/samples').then((c) => {
-                  setCatalog(c)
-                  if (!c.live) setMode('replay')
-                })
-              }
-            />
           ) : (
             <Preferences />
           )}

@@ -30,7 +30,7 @@ from scout.sources.base import (
     SourceResult,
     TransientSourceError,
 )
-from scout.sources.public import PublicLive, owner_run
+from scout.sources.public import PublicLive
 from scout.sources.store import BudgetExceededError, FixtureError, FixtureStore, ResponseCache
 from scout.trace import emit, timed
 
@@ -38,6 +38,8 @@ logger = logging.getLogger(__name__)
 
 # A web request can only enable JSearch. Never mutate process-wide settings between users.
 web_mode: ContextVar[SourceMode | None] = ContextVar("web_mode", default=None)
+"""The web app's mode for this run. Its live runs serve a real recording before calling the
+API: a search someone already ran shows that data, and only a new one spends a credit."""
 
 Served = Literal["live", "cache", "stale-cache", "fixture", "unrecorded", "none"]
 """unrecorded: replay mode had no recording of the page, so no API call was made at all."""
@@ -167,7 +169,8 @@ class GuardedClient(ABC, Generic[Q]):
         self.guard = guard
         self.cache = cache
         self.fixtures = fixtures
-        self._public = public
+        self.public = public
+        """Visitor caps (sources/public.py); None means the owner's limits only."""
         self._http = http or httpx.Client(timeout=guard.timeout_s)
         self._wait = wait or wait_exponential(multiplier=1, max=8)
         _redact_http_logs(guard.secrets)
@@ -208,6 +211,8 @@ class GuardedClient(ABC, Generic[Q]):
         """Never raises: failures come back as a PageResult with a warning."""
         if self.mode == "replay":
             return self._from_fixture(query)
+        if (recorded := self._recording_first(query)) is not None:
+            return PageResult(query, "fixture", recorded)
         cached = self.cache.get(query.key, max_age_s=self._ttl_s)
         if cached is not None:
             return PageResult(query, "cache", cached.body)
@@ -221,6 +226,18 @@ class GuardedClient(ABC, Generic[Q]):
             retried = f" after {MAX_TRIES} tries" if is_transient(exc) else ""
             reason = f"{self.guard.label} request for {query.describe()} failed{retried}: {exc}"
             return self._stale_or_nothing(query, reason)
+
+    def _recording_first(self, query: Q) -> dict[str, Any] | None:
+        """A web live run's real recording of the page (never a synthetic fixture), or None.
+        An unreadable recording is skipped: the live call can still answer."""
+        if web_mode.get() != "live":
+            return None
+        try:
+            body = self.fixtures.load(query.key, recorded_only=True)
+            return None if body is None else self._validated(body)
+        except (FixtureError, SourceError) as exc:
+            logger.warning("Skipping the recording of %s: %s", query.describe(), exc)
+            return None
 
     @property
     def mode(self) -> SourceMode:
@@ -237,6 +254,8 @@ class GuardedClient(ABC, Generic[Q]):
         """True if the page can be served without a live call."""
         if self.mode == "replay":
             return self.fixtures.exists(query.key)
+        if self._recording_first(query) is not None:
+            return True
         return self.cache.get(query.key, max_age_s=self._ttl_s) is not None
 
     def live_call_blocker(self, run_id: str) -> str | None:
@@ -251,12 +270,6 @@ class GuardedClient(ABC, Generic[Q]):
         if self.public is None:
             return None
         return self.public.blocker(self.guard.source, self.guard.label, run_id)
-
-    @property
-    def public(self) -> PublicLive | None:
-        """Visitor caps (sources/public.py); None means the owner's limits only: in
-        OWNER_MODE, or for a run the web app started from the owner's browser."""
-        return None if owner_run.get() else self._public
 
     @property
     def budget(self) -> int:

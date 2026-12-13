@@ -227,28 +227,11 @@ nav button,
 .rowhead button {
   min-height: 36px;
 }
-/* The owner's way in: present but quiet, since visitors have no use for it. */
-nav .linkish {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
-}
-dialog form label {
-  display: block;
-  margin-bottom: 6px;
-}
-dialog form input {
-  margin-bottom: 12px;
-}
-.mode,
-header select {
+.mode {
   border: 1px solid var(--rule);
   padding: 4px 10px;
   border-radius: 20px;
   font-size: 12px;
-}
-header select {
-  width: auto;
 }
 .mode:before {
   content: '';

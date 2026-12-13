@@ -29,11 +29,11 @@ def test_free_docker_service_with_a_health_check() -> None:
     )  # fmt: skip
 
 
-def test_live_and_visitor_live_runs_are_off() -> None:
+def test_visitors_get_capped_live_search_and_never_the_owners_limits() -> None:
     env = _env()
-    assert env["ALLOW_LIVE_MODE"] == env["OWNER_MODE"] == "false"
-    assert env["ADZUNA_MODE"] == env["JSEARCH_MODE"] == "replay"
-    assert env["PUBLIC_LIVE_MAX_RUNS_PER_DAY"] == env["PUBLIC_LIVE_MAX_PAGES_PER_RUN"] == "0"
+    assert (env["ALLOW_LIVE_MODE"], env["OWNER_MODE"]) == ("true", "false")
+    assert env["ADZUNA_MODE"] == env["JSEARCH_MODE"] == "replay", "the CLI default in the image"
+    assert (env["PUBLIC_LIVE_MAX_RUNS_PER_DAY"], env["PUBLIC_LIVE_MAX_PAGES_PER_RUN"]) == ("5", "3")
 
 
 def test_secrets_are_entered_in_the_dashboard_not_committed() -> None:
@@ -52,12 +52,12 @@ def test_the_blueprint_settings_load_once_model_keys_are_added(monkeypatch: Any)
     get_settings.cache_clear()
     get_public_live_settings.cache_clear()
     assert get_settings().llm_requests_per_minute == 10
-    assert get_public_live_settings().public_live_max_runs_per_day == 0
+    assert get_public_live_settings().public_live_max_runs_per_day == 5
 
 
 def test_every_key_the_deployment_guide_names_is_in_the_blueprint() -> None:
     keys = {item["key"] for item in _service()["envVars"]}
     assert {
         "GOOGLE_API_KEY", "GROQ_API_KEY", "JSEARCH_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY",
-        "OWNER_TOKEN", "ALLOW_LIVE_MODE", "LLM_REQUESTS_PER_MINUTE", "LLM_MAX_CONCURRENT_CALLS",
+        "ALLOW_LIVE_MODE", "LLM_REQUESTS_PER_MINUTE", "LLM_MAX_CONCURRENT_CALLS",
     } <= keys  # fmt: skip

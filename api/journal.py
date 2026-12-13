@@ -58,14 +58,6 @@ class Journal:
                 raise HTTPException(429, "Please wait a minute or open a recorded sample.")
             db.execute("INSERT INTO visits VALUES (?,?)", (ip, now))
 
-    def forgive(self, ip: str) -> None:
-        """Take back the visit limit() just counted: only failures count toward some limits."""
-        with self.db() as db:
-            db.execute(
-                "DELETE FROM visits WHERE rowid=(SELECT MAX(rowid) FROM visits WHERE visitor=?)",
-                (ip,),
-            )
-
     def create(self, key: str, owner: str, mode: str, text: str) -> None:
         with self.db() as db:
             db.execute("INSERT INTO jobs VALUES (?,?,?,'running',NULL,NULL)", (key, owner, mode))

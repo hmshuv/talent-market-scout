@@ -8,13 +8,12 @@ from typing import Any, cast
 from fastapi import HTTPException
 from langchain_core.runnables import RunnableConfig
 
-from scout.config import SourceMode, get_source_settings
+from scout.config import SourceMode, get_source_settings, get_ui_settings
 from scout.durable import restore
 from scout.nodes.approve_plan import apply_plan_edits, recordings
 from scout.schemas import HiringRequest
 from scout.sources.guarded import web_mode
 from scout.sources.jsearch import get_jsearch_source
-from scout.sources.public import owner_run
 from scout.state import ScoutState, merge_postings
 from scout.ui import runner
 
@@ -23,25 +22,26 @@ from .reports import project
 from .web import run_id
 
 
-def admit(mode: SourceMode, owner: bool) -> None:
-    """Live search is the owner's alone: checked on start and again on every resume, so an
-    expired cookie stops a paused live search before it spends another credit."""
-    if mode == "replay":
-        return
-    if not owner or "jsearch" not in get_source_settings().sources:
-        raise HTTPException(403, "Live search is off. Open a recorded sample instead.")
+def live_available() -> bool:
+    """Whether a new search may call JSearch: the operator's switch (ALLOW_LIVE_MODE), the
+    source enabled with its key, and credits left after the visitors' reserve. Visitor caps
+    are still checked before every call (sources/public.py)."""
+    if not get_ui_settings().allow_live_mode or "jsearch" not in get_source_settings().sources:
+        return False
     client = get_jsearch_source().client
     if not client.settings.jsearch_api_key:
-        raise HTTPException(503, "JSearch is unavailable. Open a recorded sample instead.")
-    token = owner_run.set(True)
-    try:
-        remaining = client.cache.budget_status(client.budget).remaining
-    finally:
-        owner_run.reset(token)
-    if not remaining:
-        raise HTTPException(
-            429, "The live allowance has been used. Open a recorded sample instead."
-        )
+        return False
+    return client.cache.budget_status(client.budget).remaining > 0
+
+
+def run_mode(started: SourceMode | None = None) -> SourceMode:
+    """The server picks the mode, never the page: live when a call is possible (a recorded
+    search is still served from its recording, see guarded.web_mode), else saved data.
+    Rechecked on every resume, so a switch turned off or a budget spent mid-run moves a live
+    run to saved data instead of refusing it; a run started on saved data stays there."""
+    if started == "replay":
+        return "replay"
+    return "live" if live_available() else "replay"
 
 
 def config(key: str, user: str) -> RunnableConfig:
@@ -113,10 +113,8 @@ def heading(request: HiringRequest) -> str:
 
 
 def execute(graph: Any, db: Journal, key: str, user: str, mode: SourceMode, payload: Any) -> None:
-    """Persist custom events immediately and expose only the report projection of updates.
-    A live run was admitted for the owner (admit), so it runs without visitor caps."""
+    """Persist custom events immediately and expose only the report projection of updates."""
     token, run = web_mode.set(mode), run_id.set(key)
-    owner = owner_run.set(mode == "live")
     partial: ScoutState = {}
 
     def event(raw: Any) -> None:
@@ -155,6 +153,5 @@ def execute(graph: Any, db: Journal, key: str, user: str, mode: SourceMode, payl
             key, {"type": "failed", "message": "The search was interrupted. Try a recorded sample."}
         )
     finally:
-        owner_run.reset(owner)
         web_mode.reset(token)
         run_id.reset(run)

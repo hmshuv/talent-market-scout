@@ -190,7 +190,9 @@ analysis_failed -> retry: Send the unanalysed ads only -> analyse_batch (no job-
 ## Thresholds (justify in README; tune with evidence)
 - Enough postings: >= 30 relevant, deduped postings. Else broaden (max 2 times), then continue + warn.
 - Confidence: High = n >= 30 AND (for pay) IQR/median <= 0.5; Medium = 10..29 or wide spread; Low = < 10.
-- Batch size for analysis: 50 postings per LLM call; fan out with Send when > 50.
+- Batch size for analysis: at most 50 postings and 12,000 tokens per LLM call (EXTRACT_BATCH_TOKENS),
+  fanned out with Send. 50 Adzuna snippets are ~9.5K tokens; 47 full-text JSearch ads were ~52K
+  and stalled the fallback model twice (Pune, 13 Dec 2026), so long ads go in smaller batches.
 - Failed analysis (nodes/merge.analysis_stalled, nodes/analysis_failed.py): more than half the
   fetched ads unanalysed pauses the run ("Found 21 ads but couldn't analyse them right now (the
   AI models are at capacity).", the ads with links). Retry analysis re-sends only those ads on
@@ -358,11 +360,12 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
 ## Web UI (app/streamlit_app.py)
 - One compiled graph per process (`st.cache_resource`); each browser session keeps its own thread
   id, pause and state in `session_state`. Pauses render as forms (clarify, approve_plan).
-- Web app (api/owner.py): live search only in a browser holding the owner cookie, whatever
-  ALLOW_LIVE_MODE says. OWNER_TOKEN (20+ chars) is checked in constant time; wrong attempts are
-  limited to 5 per address per 15 min with one refusal whether or not a token is set; success
-  sets an HMAC-signed HttpOnly, Secure, SameSite=Strict cookie for 12h. A live run sets
-  `owner_run` (request-local OWNER_MODE: no visitor caps). admit() rechecks it on every resume.
+- Web app: no login and no mode switch. The server picks each run's mode (api/service.run_mode):
+  live when ALLOW_LIVE_MODE=true, JSearch is enabled with its key and credits are left after
+  the reserve, else replay; rechecked on every resume (a live run may drop to saved data, a
+  saved-data run never goes live). A live web run serves a real recording first
+  (guarded.web_mode, never a synthetic fixture), so only a new search spends a credit.
+  Visitor caps (sources/public.py) apply unless OWNER_MODE=true.
 - The hosted gallery reads `samples/gallery` (committed by `python -m api.gallery --bake`):
   brief, metrics, trace and posting title/employer/link/age only, never ad text or raw
   responses. /health makes no model or database call (uptime monitors ping it).

@@ -60,26 +60,26 @@ take up to a minute to wake, and lose their disk at every restart or deploy.
 | `SITE_URL` | `https://<service>.onrender.com` | Absolute link-preview URLs. Redeploy if it changes. |
 | `GOOGLE_API_KEY` | your Gemini key | First model in both chains. |
 | `GROQ_API_KEY` | your Groq key | Fallback when Gemini is busy or out of quota. |
-| `JSEARCH_API_KEY` | your OpenWeb Ninja key | The owner's live searches. Visitors never spend it. |
+| `JSEARCH_API_KEY` | your OpenWeb Ninja key | Live search for anything not recorded, within the visitor caps. Unset, every search uses saved data. |
 | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | your Adzuna keys | Kept for completeness: the web app always replays Adzuna. |
-| `OWNER_TOKEN` | 20+ random characters | Your passcode for **Owner access**. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. |
-| `ALLOW_LIVE_MODE` | `false` (preset) | The web app ignores it; live search needs the owner cookie. |
+| `ALLOW_LIVE_MODE` | `true` (preset) | New searches call JSearch live; recorded ones open from their recording. `false` serves saved data only. |
 | `LLM_REQUESTS_PER_MINUTE` | `10` (preset) | Pacing under the free model tiers. |
 | `LLM_MAX_CONCURRENT_CALLS` | `2` (preset) | Parallel analysis batches cannot burst the free tiers. |
 | `FAST_MODELS`, `QUALITY_MODELS` | preset | The model chains; a model whose key is missing is skipped. |
 
-The presets also keep `ADZUNA_MODE` and `JSEARCH_MODE` on `replay`, `OWNER_MODE=false` and the
-visitor live caps at 0. Without model keys the gallery still works and new searches are refused.
+The presets also keep `OWNER_MODE=false` and the visitor caps at 5 live runs a day, 1 per
+address per hour and 3 JSearch pages a run; the last 60 JSearch credits are never spent by
+visitors. `ADZUNA_MODE` and `JSEARCH_MODE` stay `replay` for the command line; the web app
+picks each run's mode itself. Without model keys the gallery still works and new searches are refused.
 
 ### 4. Check it
 
 Open `/health` (`{"status":"ok"}`, no model or database call) and the workspace. The gallery
 lists the baked samples (`samples/gallery`: briefs, metrics, traces and posting links; no ad
-text or raw responses), so it works after every restart. Choose **Owner access**, enter
-`OWNER_TOKEN`: the mode switch then offers **Live data · JSearch** in this browser for 12 hours.
-A wrong passcode gets the same answer as an unset token; 5 wrong tries per address lock it for
-15 minutes. Behind Render's proxy many visitors can share one address, so a stranger guessing
-can delay your unlock by up to 15 minutes but never get in.
+text or raw responses), so it works after every restart. The header reads **Live data ·
+JSearch** when live search is on. Search for something not in the gallery: the run notes list
+the JSearch pages it fetched. Behind Render's proxy many visitors can share one address, so the
+per-address cap (1 live run an hour) can make a second visitor's run use saved data.
 
 The JSearch call ledger lives on the container's disk, which a free instance loses at every
 restart: after a restart it starts from zero and cannot know about earlier calls this month.

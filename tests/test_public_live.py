@@ -25,7 +25,7 @@ from scout.config import (
     get_public_live_settings,
 )
 from scout.sources.adzuna import AdzunaClient, AdzunaQuery
-from scout.sources.guarded import search_postings
+from scout.sources.guarded import search_postings, web_mode
 from scout.sources.jsearch import SEARCH_URL, JSearchClient, JSearchQuery
 from scout.sources.public import PermitLedger, PublicLive, admit_live_run, get_public_live
 from scout.sources.store import FixtureStore, ResponseCache
@@ -216,3 +216,71 @@ def test_a_replay_miss_is_unrecorded_not_a_failed_search(tmp_path: Path) -> None
     assert result.queries_run == [
         "'data analyst in bangalore' (in, month) page 1: 0 postings [unrecorded]"
     ]
+
+
+# ---------------------------------------------------------------------------
+# The web app's live runs: a real recording first, a live call only for a new search
+# ---------------------------------------------------------------------------
+@pytest.fixture
+def web_live() -> Iterator[None]:
+    token = web_mode.set("live")
+    yield
+    web_mode.reset(token)
+
+
+RECORDED = JSearchQuery("data analyst in bangalore", "in", "month", 30, 1)
+BODY = {"status": "OK", "data": {"jobs": [job(1)], "cursor": None}}
+
+
+def test_a_web_live_run_serves_a_recorded_search_without_a_call(
+    router: Any, tmp_path: Path, web_live: None
+) -> None:
+    route = router.get(SEARCH_URL).mock(return_value=full_page(1, None))
+    client = jsearch(tmp_path, None)
+    client.fixtures.save(RECORDED.key, RECORDED.as_record(), BODY, NOON)
+    assert client.available_offline(RECORDED)
+    page = client.fetch_page(RECORDED, "run-1")
+    assert (page.served, route.call_count) == ("fixture", 0)
+
+
+def test_a_web_live_run_calls_the_api_for_a_new_search(
+    router: Any, tmp_path: Path, web_live: None
+) -> None:
+    route = router.get(SEARCH_URL).mock(return_value=full_page(1, None))
+    page = jsearch(tmp_path, None).fetch_page(RECORDED, "run-1")
+    assert (page.served, route.call_count) == ("live", 1)
+
+
+def test_a_synthetic_fixture_never_stands_in_for_a_live_call(
+    router: Any, tmp_path: Path, web_live: None
+) -> None:
+    """Only real recordings beat a call: the committed synthetic data is for replay."""
+    route = router.get(SEARCH_URL).mock(return_value=full_page(1, None))
+    client = jsearch(tmp_path, None)
+    synthetic = FixtureStore(tmp_path / "synthetic")
+    synthetic.save(RECORDED.key, RECORDED.as_record(), BODY, NOON)
+    client.fixtures = FixtureStore(tmp_path / "fixtures", fallbacks=[tmp_path / "synthetic"])
+    assert not client.available_offline(RECORDED)
+    assert client.fetch_page(RECORDED, "run-1").served == "live"
+    assert route.call_count == 1
+
+
+def test_an_unreadable_recording_falls_through_to_the_api(
+    router: Any, tmp_path: Path, web_live: None
+) -> None:
+    route = router.get(SEARCH_URL).mock(return_value=full_page(1, None))
+    client = jsearch(tmp_path, None)
+    path = client.fixtures.path_for(RECORDED.key)
+    path.parent.mkdir(parents=True)
+    path.write_text("{not json")
+    assert client.fetch_page(RECORDED, "run-1").served == "live"
+    assert route.call_count == 1
+
+
+def test_the_cli_live_mode_still_records_rather_than_replays(router: Any, tmp_path: Path) -> None:
+    """Outside the web app, live means call (and record): a recording is not reused."""
+    route = router.get(SEARCH_URL).mock(return_value=full_page(1, None))
+    client = jsearch(tmp_path, None)
+    client.fixtures.save(RECORDED.key, RECORDED.as_record(), BODY, NOON)
+    assert client.fetch_page(RECORDED, "run-1").served == "live"
+    assert route.call_count == 1

@@ -225,8 +225,8 @@ class FixtureStore:
         """Where a recording of key is written (and the first place replay looks)."""
         return self.directory / f"{key}.json"
 
-    def _found(self, key: str) -> Path | None:
-        for folder in (self.directory, *self.fallbacks):
+    def _found(self, key: str, recorded_only: bool = False) -> Path | None:
+        for folder in (self.directory,) if recorded_only else (self.directory, *self.fallbacks):
             path = folder / f"{key}.json"
             if path.is_file():
                 return path
@@ -235,9 +235,12 @@ class FixtureStore:
     def exists(self, key: str) -> bool:
         return self._found(key) is not None
 
-    def load(self, key: str) -> dict[str, Any] | None:
-        """The recorded response body, None if no fixture, FixtureError if unreadable."""
-        path = self._found(key)
+    def load(self, key: str, *, recorded_only: bool = False) -> dict[str, Any] | None:
+        """The recorded response body, None if no fixture, FixtureError if unreadable.
+
+        recorded_only skips the synthetic fallbacks: where a live call is possible, only a
+        real recording may stand in for it."""
+        path = self._found(key, recorded_only)
         if path is None:
             return None
         try:
