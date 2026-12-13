@@ -1,12 +1,12 @@
 {
   "role": "Data Analyst",
   "location": "Bangalore",
-  "generated_at": "2026-12-13T09:57:40.394120Z",
-  "summary": "In Bangalore there are 201 Data Analyst ads listed on Adzuna, with 96 relevant postings analysed and 66 of them (69%) posted in the last 14 days. Median annual pay is ₹14.8 LPA and the middle 50% ranges from ₹11.9 LPA to ₹15.8 LPA, directional, based on 6 of 96 postings. Include a salary range, specify the work mode, add a seniority level in the title, and refresh the posting weekly.",
+  "generated_at": "2026-12-13T12:37:34.368463Z",
+  "summary": "There are 201 live ads listed on Adzuna and 96 job ads analysed for the Data Analyst role in Bangalore. Median annual pay is ₹14.8 LPA and the typical pay range is ₹11.9 LPA to ₹15.8 LPA, from 6 stated salaries, so treat it as a rough guide; it is also skewed toward senior roles (23 of 33 that state a level). To attract candidates, post soon and refresh the ad weekly since 69% of postings went up in the last 14 days, and make the salary and work mode explicit.",
   "insights": [
     {
       "dimension": "demand",
-      "statement": "96 postings analysed.",
+      "statement": "A total of 96 job ads were analysed out of 201 live ads listed on Adzuna.",
       "confidence": "High",
       "confidence_reason": "96 relevant postings",
       "posting_count": 96,
@@ -114,7 +114,7 @@
     },
     {
       "dimension": "demand",
-      "statement": "66 of 96 (69%) posted in the last 14 days.",
+      "statement": "A total of 66 of 96 dated postings (69%) posted in the last 14 days.",
       "confidence": "High",
       "confidence_reason": "96 dated postings",
       "posting_count": 66,
@@ -192,7 +192,7 @@
     },
     {
       "dimension": "demand",
-      "statement": "Top hiring employers are Amazon (4), TE Connectivity (4), Eurofins GSC IT DC (3), Labcorp (3) and Cisco (2).",
+      "statement": "The top hiring employers are Amazon (4), TE Connectivity (4), Eurofins GSC IT DC (3), Labcorp (3), and Cisco (2), out of 96 postings.",
       "confidence": "High",
       "confidence_reason": "96 postings",
       "posting_count": 16,
@@ -220,9 +220,9 @@
     },
     {
       "dimension": "compensation",
-      "statement": "Median annual pay is ₹14.8 LPA and the middle 50% ranges from ₹11.9 LPA to ₹15.8 LPA, directional, based on 6 of 96 postings.",
+      "statement": "Median annual pay is ₹14.8 LPA and the typical pay range (middle half of salaries) is ₹11.9 LPA to ₹15.8 LPA, from 6 stated salaries, based on only 6 salaries, so treat it as a rough guide; skewed toward senior roles (23 of 33 that state a level).",
       "confidence": "Low",
-      "confidence_reason": "6 salaries, IQR/median 0.26; directional: based on 6 of 96 postings; skewed toward senior roles (23 of 33 that state a level)",
+      "confidence_reason": "6 salaries, IQR/median 0.26; based on only 6 salaries, so treat it as a rough guide; skewed toward senior roles (23 of 33 that state a level)",
       "posting_count": 6,
       "evidence_ids": [
         "5987233012",
@@ -238,7 +238,7 @@
     },
     {
       "dimension": "compensation",
-      "statement": "6 of 96 postings (6%) state a salary.",
+      "statement": "Only 6 of 96 postings (6%) state a salary.",
       "confidence": "High",
       "confidence_reason": "96 postings checked for pay",
       "posting_count": 6,
@@ -256,7 +256,7 @@
     },
     {
       "dimension": "skills",
-      "statement": "The most requested skills are SQL (27), Python (20) and Power BI (18).",
+      "statement": "The most requested skills are SQL in 27 of 38 postings that list skills, Python in 20 of 38, and Power BI in 18 of 38.",
       "confidence": "Medium",
       "confidence_reason": "38 postings list skills, SQL in 27 of 38; from 41 full-text postings",
       "posting_count": 32,
@@ -318,7 +318,7 @@
       "sample_size": 6,
       "disclosure_rate": 0.0625,
       "confidence": "Low",
-      "confidence_reason": "6 salaries, IQR/median 0.26; directional: based on 6 of 96 postings; skewed toward senior roles (23 of 33 that state a level)"
+      "confidence_reason": "6 salaries, IQR/median 0.26; based on only 6 salaries, so treat it as a rough guide; skewed toward senior roles (23 of 33 that state a level)"
     },
     "lead_skills": [
       "SQL",
@@ -429,7 +429,7 @@
       },
       {
         "key": "tip.state_work_mode",
-        "text": "State the work mode (on‑site, hybrid or remote): 90% of competing postings (86 of 96) don't say.",
+        "text": "State the work mode (on-site, hybrid or remote): 90% of competing postings (86 of 96) don't say.",
         "posting_count": 86,
         "evidence_ids": [
           "5969568911",
@@ -622,17 +622,262 @@
           "jsearch-f2df63e73b",
           "jsearch-1f951489c9"
         ]
+      },
+      {
+        "key": "tip.split_skills",
+        "text": "List SQL (71%) and Python (53%) as must-haves and Power BI, ETL, Tableau and Amazon Web Services as nice-to-haves (shares of the 38 ads that list skills), so the ad doesn't read as a wish list.",
+        "posting_count": 31,
+        "evidence_ids": [
+          "jsearch-7f2c0b05d0",
+          "jsearch-18b9fefe6e",
+          "jsearch-5fbbdd1e39",
+          "jsearch-8d6816f20c",
+          "jsearch-57939d39ae",
+          "jsearch-9dcaff8767",
+          "jsearch-4c9e5045f7",
+          "jsearch-d8cd1c9f1b",
+          "jsearch-d63907dd91",
+          "jsearch-78ebca1b17",
+          "jsearch-5007bac22b",
+          "jsearch-1aa17445dc",
+          "jsearch-9359225a08",
+          "jsearch-0c4097d303",
+          "jsearch-49fe986f7a",
+          "jsearch-4bb55b8644",
+          "jsearch-aa514050d4",
+          "jsearch-aa0b1e2c6c",
+          "jsearch-2f6b8200c0",
+          "jsearch-b2ac6246b4",
+          "jsearch-9b54275955",
+          "jsearch-61a7275b97",
+          "jsearch-80cda9fa19",
+          "jsearch-1f951489c9",
+          "jsearch-529c6a850a",
+          "jsearch-145d30e375",
+          "jsearch-12d179239a",
+          "jsearch-a537ae6125",
+          "jsearch-74c31eda1b",
+          "jsearch-66509265a8",
+          "jsearch-c67049f8b2"
+        ]
       }
-    ]
+    ],
+    "skill_tiers": {
+      "must_have": [
+        {
+          "label": "SQL",
+          "count": 27,
+          "share": 0.7105263157894737,
+          "evidence_ids": [
+            "jsearch-7f2c0b05d0",
+            "jsearch-18b9fefe6e",
+            "jsearch-5fbbdd1e39",
+            "jsearch-8d6816f20c",
+            "jsearch-57939d39ae",
+            "jsearch-9dcaff8767",
+            "jsearch-4c9e5045f7",
+            "jsearch-d8cd1c9f1b",
+            "jsearch-d63907dd91",
+            "jsearch-78ebca1b17",
+            "jsearch-5007bac22b",
+            "jsearch-1aa17445dc",
+            "jsearch-9359225a08",
+            "jsearch-0c4097d303",
+            "jsearch-49fe986f7a",
+            "jsearch-4bb55b8644",
+            "jsearch-aa514050d4",
+            "jsearch-aa0b1e2c6c",
+            "jsearch-2f6b8200c0",
+            "jsearch-b2ac6246b4",
+            "jsearch-9b54275955",
+            "jsearch-61a7275b97",
+            "jsearch-80cda9fa19",
+            "jsearch-1f951489c9",
+            "jsearch-529c6a850a",
+            "jsearch-145d30e375",
+            "jsearch-12d179239a"
+          ]
+        },
+        {
+          "label": "Python",
+          "count": 20,
+          "share": 0.5263157894736842,
+          "evidence_ids": [
+            "jsearch-7f2c0b05d0",
+            "jsearch-57939d39ae",
+            "jsearch-9dcaff8767",
+            "jsearch-4c9e5045f7",
+            "jsearch-a537ae6125",
+            "jsearch-5007bac22b",
+            "jsearch-1aa17445dc",
+            "jsearch-74c31eda1b",
+            "jsearch-0c4097d303",
+            "jsearch-aa514050d4",
+            "jsearch-aa0b1e2c6c",
+            "jsearch-2f6b8200c0",
+            "jsearch-66509265a8",
+            "jsearch-b2ac6246b4",
+            "jsearch-61a7275b97",
+            "jsearch-80cda9fa19",
+            "jsearch-1f951489c9",
+            "jsearch-c67049f8b2",
+            "jsearch-145d30e375",
+            "jsearch-12d179239a"
+          ]
+        }
+      ],
+      "common": [
+        {
+          "label": "Power BI",
+          "count": 18,
+          "share": 0.47368421052631576,
+          "evidence_ids": [
+            "jsearch-7f2c0b05d0",
+            "jsearch-18b9fefe6e",
+            "jsearch-8d6816f20c",
+            "jsearch-57939d39ae",
+            "jsearch-9dcaff8767",
+            "jsearch-4c9e5045f7",
+            "jsearch-d63907dd91",
+            "jsearch-5007bac22b",
+            "jsearch-1aa17445dc",
+            "jsearch-be4bc17e40",
+            "jsearch-74c31eda1b",
+            "jsearch-49fe986f7a",
+            "jsearch-4bb55b8644",
+            "jsearch-66509265a8",
+            "jsearch-9b54275955",
+            "jsearch-61a7275b97",
+            "jsearch-1f951489c9",
+            "jsearch-529c6a850a"
+          ]
+        },
+        {
+          "label": "ETL",
+          "count": 12,
+          "share": 0.3157894736842105,
+          "evidence_ids": [
+            "jsearch-9dcaff8767",
+            "jsearch-d8cd1c9f1b",
+            "jsearch-78ebca1b17",
+            "jsearch-5007bac22b",
+            "jsearch-1aa17445dc",
+            "jsearch-9359225a08",
+            "jsearch-0c4097d303",
+            "jsearch-4bb55b8644",
+            "jsearch-aa514050d4",
+            "jsearch-2f6b8200c0",
+            "jsearch-e24feb01cd",
+            "jsearch-b2ac6246b4"
+          ]
+        },
+        {
+          "label": "Tableau",
+          "count": 12,
+          "share": 0.3157894736842105,
+          "evidence_ids": [
+            "jsearch-18b9fefe6e",
+            "jsearch-9dcaff8767",
+            "jsearch-d63907dd91",
+            "jsearch-78ebca1b17",
+            "jsearch-5007bac22b",
+            "jsearch-74c31eda1b",
+            "jsearch-9359225a08",
+            "jsearch-66509265a8",
+            "jsearch-b2ac6246b4",
+            "jsearch-61a7275b97",
+            "jsearch-1f951489c9",
+            "jsearch-c67049f8b2"
+          ]
+        },
+        {
+          "label": "Amazon Web Services",
+          "count": 10,
+          "share": 0.2631578947368421,
+          "evidence_ids": [
+            "jsearch-9dcaff8767",
+            "jsearch-a537ae6125",
+            "jsearch-74c31eda1b",
+            "jsearch-9359225a08",
+            "jsearch-0c4097d303",
+            "jsearch-4bb55b8644",
+            "jsearch-aa514050d4",
+            "jsearch-2f6b8200c0",
+            "jsearch-9b54275955",
+            "jsearch-12d179239a"
+          ]
+        },
+        {
+          "label": "Microsoft Excel",
+          "count": 10,
+          "share": 0.2631578947368421,
+          "evidence_ids": [
+            "jsearch-7f2c0b05d0",
+            "jsearch-5fbbdd1e39",
+            "jsearch-4c9e5045f7",
+            "jsearch-5007bac22b",
+            "jsearch-be4bc17e40",
+            "jsearch-f1a1d96109",
+            "jsearch-66509265a8",
+            "jsearch-a3be897d15",
+            "jsearch-f2df63e73b",
+            "jsearch-1f951489c9"
+          ]
+        }
+      ],
+      "differentiators": [
+        {
+          "label": "Databricks",
+          "count": 7,
+          "share": 0.18421052631578946,
+          "evidence_ids": [
+            "jsearch-4c9e5045f7",
+            "jsearch-74c31eda1b",
+            "jsearch-9359225a08",
+            "jsearch-0c4097d303",
+            "jsearch-aa0b1e2c6c",
+            "jsearch-9b54275955",
+            "jsearch-61a7275b97"
+          ]
+        }
+      ],
+      "base": 38,
+      "caveat": null
+    },
+    "channels": {
+      "key": "channels",
+      "text": "Competitors' ads are spread across many job boards; the most used are LinkedIn (24%) and Shine (20%), of the 41 ads whose job board we know. Another 55 came through Adzuna, which doesn't say where they were first posted. This reflects the sources we searched, not the whole market.",
+      "evidence_ids": [
+        "jsearch-18b9fefe6e",
+        "jsearch-d8cd1c9f1b",
+        "jsearch-d63907dd91",
+        "jsearch-5007bac22b",
+        "jsearch-1aa17445dc",
+        "jsearch-aa0b1e2c6c",
+        "jsearch-b2ac6246b4",
+        "jsearch-9b54275955",
+        "jsearch-61a7275b97",
+        "jsearch-1f951489c9",
+        "jsearch-8d6816f20c",
+        "jsearch-57939d39ae",
+        "jsearch-782f667ad5",
+        "jsearch-78ebca1b17",
+        "jsearch-be4bc17e40",
+        "jsearch-0c4097d303",
+        "jsearch-fcc5c877eb",
+        "jsearch-80cda9fa19"
+      ]
+    }
   },
   "hiring_outlook": {
     "label": "Competitive",
     "lean": null,
-    "reason": "The market is competitive as the high flow of new ads (69% posted in the last 14 days) and the dispersed employer share (top 5 hold 17%) increase competition, while the common core skill set eases matching.",
+    "reason": "69% of postings went up in the last 14 days, making hiring harder as many new ads mean employers are competing for candidates right now.",
     "score": 0.5150507830795684,
     "confidence": "High",
     "confidence_reason": "4 of 5 signals had enough data",
-    "caveat": "Outlook reflects employer demand and competition; candidate supply isn't observable from job postings."
+    "caveat": "We can see how many companies are hiring, not how many people are looking.",
+    "implication": "Other employers are hiring for this too: show pay and reply to applicants quickly, before they take another offer."
   },
   "run_notes": {
     "display_currency": null,
@@ -694,8 +939,7 @@
         "Skipped 'business intelligence analyst in bangalore' (in, month) page 3: JSEARCH_MODE=replay never calls the API.",
         "Skipped 'data analyst in bangalore' (in, month) page 4: JSEARCH_MODE=replay never calls the API.",
         "Removed 1 cross-source duplicate(s): 6000805333 (kept jsearch-537860eaca).",
-        "Dropped 1 extracted skill(s) across 1 posting(s) because the posting text does not name them: BigData.",
-        "The brief was worded by groq:openai/gpt-oss-120b: google:gemini-3.5-flash-lite failed or was out of quota."
+        "Dropped 1 extracted skill(s) across 1 posting(s) because the posting text does not name them: BigData."
       ],
       "queries_run": [
         "Model call 1: search_jobs(title_variants=['data analyst', 'business intelligence analyst'], location='Bangalore', country='in', max_days_old=30, target_postings=100)",
@@ -710,13 +954,165 @@
       "models_used": [
         "google:gemini-3.5-flash-lite",
         "google:gemini-3.5-flash-lite",
-        "google:gemini-3.5-flash-lite",
-        "groq:openai/gpt-oss-120b"
+        "google:gemini-3.5-flash-lite"
       ],
       "models_out_of_quota": [
         "google:gemini-3.8-flash: quota used up until 14 Dec 2026 08:00 UTC (daily quota)"
       ],
-      "extraction_cache_hits": 64
+      "extraction_cache_hits": 107
     }
-  }
+  },
+  "bottom_line": [
+    {
+      "key": "bottom.offer",
+      "text": "Offer around ₹14.8 LPA: the typical pay range (middle half of salaries) is ₹11.9 LPA to ₹15.8 LPA. Based on only 6 salaries, so treat it as a rough guide.",
+      "evidence_ids": [
+        "5987233012",
+        "5997996462",
+        "5964494066",
+        "5967974292",
+        "5993596793",
+        "5989786317"
+      ]
+    },
+    {
+      "key": "bottom.difficulty",
+      "text": "Competitive. Other employers are hiring for this too: show pay and reply to applicants quickly, before they take another offer.",
+      "evidence_ids": [
+        "5969568911",
+        "5983734064",
+        "5989783492",
+        "5987239980",
+        "5972370915",
+        "5982300432",
+        "5964774530",
+        "6000805227",
+        "6002220974",
+        "6001461608",
+        "6002218969",
+        "5972408749",
+        "5979238099",
+        "5995666089",
+        "6000804540",
+        "5996767200",
+        "5987233012",
+        "5988869393",
+        "5996252513",
+        "5997996462",
+        "5991319463",
+        "5986177203",
+        "5970531286",
+        "5994548741",
+        "5973111570",
+        "5990723811",
+        "5987462482",
+        "5964494066",
+        "5983333533",
+        "6000814523",
+        "jsearch-537860eaca",
+        "5975254354",
+        "5964782207",
+        "5988869388",
+        "5993508417",
+        "6001429083",
+        "5967974292",
+        "5996926719",
+        "5993596793",
+        "5972595057",
+        "5970562569",
+        "5987835937",
+        "5986479610",
+        "5989786317",
+        "5993356835",
+        "5996255177",
+        "5988271203",
+        "5984919007",
+        "5985833675",
+        "5965395340",
+        "5993036576",
+        "5992088766",
+        "5994074692",
+        "5986169743",
+        "5990725079",
+        "5974797440",
+        "jsearch-7f2c0b05d0",
+        "jsearch-18b9fefe6e",
+        "jsearch-5fbbdd1e39",
+        "jsearch-8d6816f20c",
+        "jsearch-57939d39ae",
+        "jsearch-9dcaff8767",
+        "jsearch-4c9e5045f7",
+        "jsearch-d8cd1c9f1b",
+        "jsearch-a537ae6125",
+        "jsearch-782f667ad5",
+        "jsearch-d63907dd91",
+        "jsearch-78ebca1b17",
+        "jsearch-5007bac22b",
+        "jsearch-1aa17445dc",
+        "jsearch-be4bc17e40",
+        "jsearch-74c31eda1b",
+        "jsearch-9359225a08",
+        "jsearch-0c4097d303",
+        "jsearch-5aeac2439f",
+        "jsearch-49fe986f7a",
+        "jsearch-4bb55b8644",
+        "jsearch-2da7580348",
+        "jsearch-aa514050d4",
+        "jsearch-fcc5c877eb",
+        "jsearch-aa0b1e2c6c",
+        "jsearch-2f6b8200c0",
+        "jsearch-f1a1d96109",
+        "jsearch-66509265a8",
+        "jsearch-e24feb01cd",
+        "jsearch-b2ac6246b4",
+        "jsearch-9b54275955",
+        "jsearch-61a7275b97",
+        "jsearch-80cda9fa19",
+        "jsearch-a3be897d15",
+        "jsearch-f2df63e73b",
+        "jsearch-1f951489c9",
+        "jsearch-c67049f8b2",
+        "jsearch-529c6a850a",
+        "jsearch-145d30e375",
+        "jsearch-12d179239a"
+      ]
+    },
+    {
+      "key": "bottom.lead",
+      "text": "Lead the ad with SQL and Python: 27 and 20 of the 38 ads that list skills ask for them.",
+      "evidence_ids": [
+        "jsearch-7f2c0b05d0",
+        "jsearch-18b9fefe6e",
+        "jsearch-5fbbdd1e39",
+        "jsearch-8d6816f20c",
+        "jsearch-57939d39ae",
+        "jsearch-9dcaff8767",
+        "jsearch-4c9e5045f7",
+        "jsearch-d8cd1c9f1b",
+        "jsearch-d63907dd91",
+        "jsearch-78ebca1b17",
+        "jsearch-5007bac22b",
+        "jsearch-1aa17445dc",
+        "jsearch-9359225a08",
+        "jsearch-0c4097d303",
+        "jsearch-49fe986f7a",
+        "jsearch-4bb55b8644",
+        "jsearch-aa514050d4",
+        "jsearch-aa0b1e2c6c",
+        "jsearch-2f6b8200c0",
+        "jsearch-b2ac6246b4",
+        "jsearch-9b54275955",
+        "jsearch-61a7275b97",
+        "jsearch-80cda9fa19",
+        "jsearch-1f951489c9",
+        "jsearch-529c6a850a",
+        "jsearch-145d30e375",
+        "jsearch-12d179239a",
+        "jsearch-a537ae6125",
+        "jsearch-74c31eda1b",
+        "jsearch-66509265a8",
+        "jsearch-c67049f8b2"
+      ]
+    }
+  ]
 }
