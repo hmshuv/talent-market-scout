@@ -34,8 +34,9 @@ services:
       - key: PUBLIC_LIVE_MAX_PAGES_PER_RUN
         value: "3"
       # Model caps, effective only if model keys are added below.
+      # OpenRouter (paid, about a cent a run) is the fast fallback; without its key it is skipped.
       - key: FAST_MODELS
-        value: google:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b
+        value: google:gemini-3.5-flash-lite,openrouter:deepseek/deepseek-v4.1-flash,groq:openai/gpt-oss-120b
       - key: QUALITY_MODELS
         value: google:gemini-3.5-flash-lite,google:gemini-3.8-flash,groq:openai/gpt-oss-120b
       - key: LLM_REQUESTS_PER_MINUTE
@@ -47,6 +48,8 @@ services:
       - key: GOOGLE_API_KEY
         sync: false
       - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
         sync: false
       - key: JSEARCH_API_KEY
         sync: false

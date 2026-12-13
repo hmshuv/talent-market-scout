@@ -61,6 +61,7 @@ also resets the visitor-cap ledger and the JSearch call count.
 | `SITE_URL` | `https://<service>.onrender.com` | Absolute link-preview URLs. Redeploy if it changes. |
 | `GOOGLE_API_KEY` | your Gemini key | First model in both chains. |
 | `GROQ_API_KEY` | your Groq key | Fallback when Gemini is busy or out of quota. |
+| `OPENROUTER_API_KEY` | an OpenRouter key with a credit limit | Optional, paid (about a cent a run): reads requests and ads when Gemini is out. Create a separate key for Render with a limit (OpenRouter **Keys > Create**, e.g. $2), since every visitor's search can use it. |
 | `JSEARCH_API_KEY` | your OpenWeb Ninja key | Live search for anything not recorded, within the visitor caps. Unset, every search uses saved data. |
 | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | your Adzuna keys | Kept for completeness: the web app always replays Adzuna. |
 | `ALLOW_LIVE_MODE` | `true` (preset) | New searches call JSearch live; recorded ones open from their recording. `false` serves saved data only. |
