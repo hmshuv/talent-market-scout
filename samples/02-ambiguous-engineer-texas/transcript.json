@@ -1,0 +1,74 @@
+{
+  "request": "Engineer, Texas",
+  "questions": [
+    {
+      "question": "Which role should we research? Software Engineer · Civil Engineer · Mechanical Engineer · Electrical Engineer",
+      "answer": "Software Engineer",
+      "about": "role"
+    },
+    {
+      "question": "Whole state, or a specific city?",
+      "answer": "Whole state",
+      "about": "location"
+    }
+  ],
+  "approved_plan": {
+    "title_variants": [
+      "software engineer",
+      "software developer"
+    ],
+    "location": "Texas",
+    "location_scope": "region",
+    "remote": false,
+    "country_code": "us",
+    "max_days_old": 30,
+    "target_postings": 100,
+    "rationale": "Employers frequently use both software engineer and software developer interchangeably for this broad technical role."
+  },
+  "plan_edits": [],
+  "searches": [
+    "'software engineer' in Texas, US, posted in the last 30 days: 77 postings (Adzuna 50, JSearch 27)",
+    "'software developer' in Texas, US, posted in the last 30 days: 68 postings (Adzuna 50, JSearch 18)"
+  ],
+  "technical": {
+    "notes": [
+      "Skipped 'software developer in texas' (us, month) page 3: JSEARCH_MODE=replay never calls the API.",
+      "Skipped 'software engineer in texas' (us, month) page 4: JSEARCH_MODE=replay never calls the API.",
+      "Dropped stated salary for posting jsearch-150247dab9: the quote '$160285-$184,500' is not in the posting text.",
+      "Dropped stated salary for posting jsearch-699cb9cb96: the quote '$ 178400-$245300' states no pay period.",
+      "Dropped stated salary for posting jsearch-713c7a0010: the quote '$125,844.00 - $176,100.00' states no pay period.",
+      "Dropped stated salary for posting jsearch-3acc0d85cc: the quote 'USD $ 171,700 - $ 232,300' states no pay period.",
+      "Dropped stated salary for posting jsearch-aa350a22a6: the quote '$160,285-$184,500' states no pay period.",
+      "Dropped stated salary for posting jsearch-82bb039cec: the quote 'USD $ 171,700 - $ 232,300' states no pay period.",
+      "Dropped stated salary for posting jsearch-8284443dac: the quote '$79370 - $134929' states no pay period.",
+      "Dropped stated salary for posting jsearch-35a8db74ad: the quote '$139,300.00 to $203,600.00' states no pay period.",
+      "Dropped stated salary for posting jsearch-8bd86d699c: the quote '$90,000 - $135,000' states no pay period.",
+      "Dropped stated salary for posting jsearch-a229d1fa87: the quote '$106,900.00 - $184,300.00' states no pay period.",
+      "Dropped stated salary for posting jsearch-603cd4b0fe: the quote 'up to $200,000' states no pay period.",
+      "Dropped stated salary for posting jsearch-c076a63da4: the quote '$153,200 - $269,100' states no pay period.",
+      "Dropped stated salary for posting jsearch-8d5e4458ba: the quote '$191,200 to $192,500' states no pay period.",
+      "Dropped stated salary for posting jsearch-127567da27: the quote '$125,844.00 - $176,100.00' states no pay period.",
+      "Dropped stated salary for posting jsearch-5bd161ebf5: the quote '$97,530.00 - $158,480.00' states no pay period.",
+      "Dropped 2 extracted skill(s) across 1 posting(s) because the posting text does not name them: JavaScript, SQL."
+    ],
+    "queries_run": [
+      "Model call 1: search_jobs(title_variants=['software engineer', 'software developer'], location='Texas', country='us', max_days_old=30, target_postings=100, scope='region')",
+      "Adzuna 'software engineer' in texas (us) page 1: 50 postings [fixture]",
+      "Adzuna 'software developer' in texas (us) page 1: 50 postings [fixture]",
+      "JSearch 'software engineer in texas' (us, month) page 1: 10 postings [fixture]",
+      "JSearch 'software developer in texas' (us, month) page 1: 10 postings [fixture]",
+      "JSearch 'software engineer in texas' (us, month) page 2: 8 postings [fixture]",
+      "JSearch 'software developer in texas' (us, month) page 2: 8 postings [fixture]",
+      "JSearch 'software engineer in texas' (us, month) page 3: 9 postings [fixture]"
+    ],
+    "models_used": [
+      "google:gemini-3.5-flash-lite",
+      "google:gemini-3.5-flash-lite",
+      "google:gemini-3.5-flash-lite"
+    ],
+    "models_out_of_quota": [
+      "google:gemini-3.8-flash: quota used up until 14 Dec 2026 08:00 UTC (daily quota)"
+    ],
+    "extraction_cache_hits": 145
+  }
+}

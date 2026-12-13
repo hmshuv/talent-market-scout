@@ -1,0 +1,52 @@
+{
+  "request": "Data Analyst, Bangalore",
+  "questions": [],
+  "approved_plan": {
+    "title_variants": [
+      "data analyst",
+      "business intelligence analyst"
+    ],
+    "location": "Bangalore",
+    "location_scope": "city",
+    "remote": false,
+    "country_code": "in",
+    "max_days_old": 30,
+    "target_postings": 100,
+    "rationale": "Employers frequently post this role as either a data analyst or business intelligence analyst in this market."
+  },
+  "plan_edits": [],
+  "searches": [
+    "'data analyst' in Bangalore, India, posted in the last 30 days: 76 postings (Adzuna 50, JSearch 26)",
+    "'business intelligence analyst' in Bangalore, India, posted in the last 30 days: 33 postings (Adzuna 16, JSearch 17)"
+  ],
+  "technical": {
+    "notes": [
+      "Skipped 'data analyst' in bangalore (in) page 2: ADZUNA_MODE=replay never calls the API.",
+      "Skipped 'business intelligence analyst in bangalore' (in, month) page 3: JSEARCH_MODE=replay never calls the API.",
+      "Skipped 'data analyst in bangalore' (in, month) page 4: JSEARCH_MODE=replay never calls the API.",
+      "Removed 1 cross-source duplicate(s): 6000805333 (kept jsearch-537860eaca).",
+      "Dropped 1 extracted skill(s) across 1 posting(s) because the posting text does not name them: BigData.",
+      "The brief was worded by groq:openai/gpt-oss-120b: google:gemini-3.5-flash-lite failed or was out of quota."
+    ],
+    "queries_run": [
+      "Model call 1: search_jobs(title_variants=['data analyst', 'business intelligence analyst'], location='Bangalore', country='in', max_days_old=30, target_postings=100)",
+      "Adzuna 'data analyst' in bangalore (in) page 1: 50 postings [fixture]",
+      "Adzuna 'business intelligence analyst' in bangalore (in) page 1: 16 postings [fixture]",
+      "JSearch 'data analyst in bangalore' (in, month) page 1: 10 postings [fixture]",
+      "JSearch 'business intelligence analyst in bangalore' (in, month) page 1: 10 postings [fixture]",
+      "JSearch 'data analyst in bangalore' (in, month) page 2: 6 postings [fixture]",
+      "JSearch 'business intelligence analyst in bangalore' (in, month) page 2: 7 postings [fixture]",
+      "JSearch 'data analyst in bangalore' (in, month) page 3: 10 postings [fixture]"
+    ],
+    "models_used": [
+      "google:gemini-3.5-flash-lite",
+      "google:gemini-3.5-flash-lite",
+      "google:gemini-3.5-flash-lite",
+      "groq:openai/gpt-oss-120b"
+    ],
+    "models_out_of_quota": [
+      "google:gemini-3.8-flash: quota used up until 14 Dec 2026 08:00 UTC (daily quota)"
+    ],
+    "extraction_cache_hits": 64
+  }
+}
