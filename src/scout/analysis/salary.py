@@ -20,6 +20,8 @@ from typing import NamedTuple, TypedDict
 import numpy as np
 
 from scout.analysis.demand import share
+from scout.analysis.salary_text import DOLLAR, KRONA
+from scout.knowledge import entries
 from scout.schemas import (
     ListedPeriod,
     OutlierMethod,
@@ -43,16 +45,19 @@ IQR_MIN_SAMPLE = 8
 IQR_FENCE = 1.5
 """Tukey's fences: the standard, explainable outlier rule."""
 SANITY_BOUNDS: dict[str, tuple[float, float]] = {
-    "INR": (100_000, 50_000_000),
-    "USD": (15_000, 1_000_000),
-    "GBP": (12_000, 750_000),
+    code: (item["annual_floor"], item["annual_ceiling"])
+    for code, item in entries("currencies").items()
 }
-"""Annual pay outside these is a parsing or data-entry error, not a market signal
-(INR 1 lakh to 5 crore; USD and GBP from below minimum wage to executive pay)."""
-INTERN_FLOORS: dict[str, float] = {"INR": 12_000, "USD": 3_000, "GBP": 2_500}
+"""Annual pay outside these is a parsing or data-entry error, not a market signal: a monthly
+or hourly rate read as annual, or a typo (INR 1 lakh to 5 crore; USD and GBP from below
+minimum wage to executive pay; knowledge/currencies.json sets the rest by hand, rounded)."""
+INTERN_FLOORS: dict[str, float] = {
+    code: item["intern_floor"] for code, item in entries("currencies").items()
+}
 """Lower bounds for intern searches, whose pay is a stipend: Indian boards list stipends
 from INR 1,000 a month (12,000 a year), and the full-time floor (INR 1 lakh, about 8,300 a
-month) removed real stipends in the first live intern run. USD and GBP: about 250 a month."""
+month) removed real stipends in the first live intern run. USD and GBP: about 250 a month;
+other currencies a fifth of their full-time floor."""
 
 ASSUMPTIONS = (
     "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
@@ -80,6 +85,20 @@ def _midpoint(low: float | None, high: float | None) -> float | None:
     return sum(values) / len(values) if values else None
 
 
+def stated_currency(stated: str | None, run: str) -> str:
+    """The currency of a salary stated in the ad's text. No currency: the run's. A bare '$' or
+    'kr' is the run's own currency where its country uses that sign (a Toronto ad's
+    '$95,000' is Canadian); elsewhere '$' is US dollars and 'kr' stays unknown, so it is
+    excluded as another currency rather than misread."""
+    if stated is None:
+        return run
+    if stated in (DOLLAR, KRONA):
+        if entries("currencies").get(run, {}).get("local_sign") == stated:
+            return run
+        return "USD" if stated == DOLLAR else stated
+    return stated
+
+
 def pay_sample(posting: Posting, extraction: PostingExtraction, currency: str) -> PaySample | None:
     """The posting's annual pay from the best real source, or None if it discloses none."""
     if not posting.salary_is_predicted:  # Adzuna's estimates never count; JSearch has none
@@ -91,7 +110,8 @@ def pay_sample(posting: Posting, extraction: PostingExtraction, currency: str) -
     if stated is None or extraction.stated_salary_period is None:
         return None
     annual = stated * ANNUAL_FACTOR[extraction.stated_salary_period]
-    return PaySample(posting.id, annual, "stated", extraction.stated_salary_currency or currency)
+    unit = stated_currency(extraction.stated_salary_currency, currency)
+    return PaySample(posting.id, annual, "stated", unit)
 
 
 def sanity_bounds(currency: str, intern: bool = False) -> tuple[float, float]:

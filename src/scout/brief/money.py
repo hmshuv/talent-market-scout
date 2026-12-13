@@ -1,8 +1,10 @@
 """Money and number formatting for the brief.
 
-Why: Indian clients read pay in lakhs per annum, so INR is shown as '₹8.5 LPA (₹8,50,000)'
-with Indian digit grouping; USD and GBP use their symbol and thousands separators. One
-formatter feeds both the facts given to the LLM and the Markdown, so the figures match.
+Why: Indian clients read pay in lakhs per annum, so INR (and only INR) is shown as
+'₹8.5 LPA (₹8,50,000)' with Indian digit grouping. USD, GBP and EUR use their unambiguous
+symbols; every other currency its ISO code ('SEK 540,000'), since '$' alone would not say
+whether dollars are Canadian or Singaporean. One formatter feeds both the facts given to
+the LLM and the Markdown, so the figures match.
 """
 
 from __future__ import annotations
@@ -12,7 +14,7 @@ from typing import Literal
 
 Shown = Literal["annual", "monthly"]  # schemas.ShownPeriod; money imports nothing from scout
 
-SYMBOLS = {"INR": "₹", "USD": "$", "GBP": "£"}
+SYMBOLS = {"INR": "₹", "USD": "$", "GBP": "£", "EUR": "€"}
 LAKH = 100_000
 
 
@@ -36,7 +38,8 @@ def short_number(value: float) -> str:
 def short_money(
     amount: float, currency: str | None, period: Shown = "annual", *, per: bool = True
 ) -> str:
-    """'₹14.5 LPA' for INR (how Indian salaries are quoted); '$85,000' or '£45,000' otherwise.
+    """'₹14.5 LPA' for INR (how Indian salaries are quoted); '$85,000', '€54,000' or
+    'SEK 540,000' otherwise.
     Monthly (intern stipends): the annual amount / 12, as '₹15,000/month' or '$1,250/month';
     per=False drops '/month' where a label already says 'monthly' (a tile)."""
     symbol = SYMBOLS.get(currency or "", f"{currency} " if currency else "")

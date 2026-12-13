@@ -40,7 +40,7 @@ from scout.durable import durable_graph, restore
 from scout.memory import profile
 from scout.model_quota import get_quota_ledger
 from scout.nodes.plan import describe_plan
-from scout.nodes.stop import COUNTRY_NAMES
+from scout.nodes.stop import NO_SIMILAR
 from scout.schemas import Insight, MarketMetrics, SearchPlan, SearchScope, StopNotice
 from scout.sources.budget import source_budgets
 from scout.sources.library import RecordedSearch, library
@@ -353,6 +353,8 @@ def recording_warning(pause: runner.Pause) -> None:
         icon=":material/warning:",
     )
     st.markdown("**Use a recorded search instead**")
+    if not recordings["alternatives"]:
+        st.markdown(NO_SIMILAR)
     for option in recordings["alternatives"]:
         if st.button(option["text"], key=f"use-{option['text']}"):
             queue_run(option["text"], option["edits"])
@@ -366,7 +368,9 @@ def plan_card(pause: runner.Pause) -> None:
         drive(runner.answer(pause, edits))  # the user picked this recorded search already
         return
     plan = SearchPlan.model_validate(pause.payload["plan"])
-    countries = list(COUNTRY_NAMES)
+    names = {c["code"]: c["name"] for c in pause.payload.get("countries", [])}
+    names.setdefault(plan.country_code, plan.country_code.upper())
+    countries = list(names)
     with st.container(border=True):
         st.subheader("Proposed search")
         st.write(describe_plan(plan))
@@ -383,7 +387,7 @@ def plan_card(pause: runner.Pause) -> None:
             )  # fmt: skip
             country = right.selectbox(
                 "Country", countries, index=countries.index(plan.country_code),
-                format_func=lambda c: COUNTRY_NAMES[c].removeprefix("the "),
+                format_func=names.__getitem__,
             )  # fmt: skip
             location = left.text_input("City or state (not used country-wide)", plan.location)
             remote = right.checkbox("Remote jobs only", plan.remote)
@@ -406,11 +410,7 @@ def stop_card(notice: StopNotice) -> None:
             st.markdown("\n".join(f"- {qa.question} → *{qa.answer}*" for qa in notice.answers))
         st.markdown("**What is still missing**")
         st.markdown("\n".join(f"- {line}" for line in notice.missing))
-        st.markdown(
-            "**Try a request like**"
-            if notice.example_requests
-            else "No searches have been recorded yet."
-        )
+        st.markdown("**Try a request like**" if notice.example_requests else NO_SIMILAR)
         for example in notice.example_requests:
             if st.button(example, key=f"stop-example-{example}"):
                 queue_run(example)

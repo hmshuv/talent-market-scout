@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "source": "Hand-curated project vocabulary and common aliases. No external dataset.",
   "entries": {
     "Data Analyst": {
@@ -125,6 +125,16 @@
       ],
       "related": [
         "product designer"
+      ]
+    },
+    "Developer Relations": {
+      "aliases": [
+        "devrel",
+        "dev rel"
+      ],
+      "related": [
+        "developer advocate",
+        "developer relations engineer"
       ]
     }
   }

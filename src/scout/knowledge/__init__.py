@@ -24,12 +24,12 @@ def contains(text: str, term: str) -> bool:
     return bool(re.search(rf"(?<!\w){re.escape(normal(term))}(?!\w)", normal(text)))
 
 
-def matches(book: str, text: str) -> list[str]:
-    """Prefer longer titles, so 'Chartered Accountant' beats 'Accountant'."""
+def _matching(items: dict[str, Any], text: str) -> list[str]:
+    """Prefer longer names, so 'Chartered Accountant' beats 'Accountant'."""
     return sorted(
         [
             name
-            for name, item in entries(book).items()
+            for name, item in items.items()
             if any(contains(text, a) for a in (name, *item["aliases"]))
         ],
         key=len,
@@ -37,16 +37,38 @@ def matches(book: str, text: str) -> list[str]:
     )
 
 
+def matches(book: str, text: str) -> list[str]:
+    return _matching(entries(book), text)
+
+
+@cache
+def places() -> dict[str, Any]:
+    """Every known country as a country-wide place (countries.json), then the cities and
+    regions of locations.json: one index, so a country needs no second entry."""
+    found: dict[str, Any] = {
+        item["name"]: {
+            "country": code,
+            "currency": item["currency"],
+            "scope": "country",
+            "region": None,
+            "aliases": item["aliases"],
+        }
+        for code, item in entries("countries").items()
+    }
+    found.update(entries("locations"))
+    return found
+
+
 def lookup_place(text: str) -> dict[str, Any] | None:
     """Resolve only one consistent geography. Cambridge alone stays ambiguous."""
-    candidates = matches("locations", text)
+    candidates = _matching(places(), text)
     if re.search(r"\b(?:contact|join|help|for|with) us\b", text, re.I):
         candidates = [k for k in candidates if k != "US"]
-    places = [dict(name=k, **entries("locations")[k]) for k in candidates]
-    if len({p["country"] for p in places}) > 1:
+    places_found = [dict(name=k, **places()[k]) for k in candidates]
+    if len({p["country"] for p in places_found}) > 1:
         return None
     for scope in ("city", "region", "country"):
-        options = [p for p in places if p["scope"] == scope]
+        options = [p for p in places_found if p["scope"] == scope]
         if options:
             return options[0] if len(options) == 1 else None
     return None
@@ -73,7 +95,7 @@ def hints(text: str) -> dict[str, Any]:
             location_scope=place["scope"],
             currency=place["currency"],
         )
-    elif contains(text, "Cambridge") or contains(text, "Berlin"):
+    elif contains(text, "Cambridge"):
         fields.update(country_code=None, location=None, location_scope=None)
     roles = matches("titles", text)
     if roles and all(normal(other) in normal(roles[0]) for other in roles[1:]):

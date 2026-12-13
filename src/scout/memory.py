@@ -10,6 +10,7 @@ from langgraph.config import get_config, get_store
 from langgraph.store.base import BaseStore
 from langgraph.store.sqlite import SqliteStore
 
+from scout import countries
 from scout.knowledge import contains, entries, hints, normal
 from scout.schemas import (
     COUNTRY_SEARCH_NAMES,
@@ -68,16 +69,17 @@ def profile(store: BaseStore, user: str, reset: bool = False) -> dict[str, Any]:
     return result
 
 
+_CURRENCY_CODES = "|".join(entries("currencies"))
+"""Every currency the knowledge base knows; a code counts only in capitals ('in SEK'), so
+'try' or 'pen' in a sentence never reads as Turkish lira or Peruvian sol."""
+
+
 def _explicit(text: str, request: HiringRequest) -> dict[str, Any]:
     """Only save supported values actually present in the request or its answers."""
     found: dict[str, Any] = {}
-    for name, item in entries("locations").items():
-        if (
-            item["scope"] == "country"
-            and request.country_code == item["country"]
-            and any(contains(text, a) for a in [name, *item["aliases"]])
-        ):
-            found["country_code"] = request.country_code
+    code = request.country_code
+    if code is not None and any(contains(text, a) for a in countries.aliases(code)):
+        found["country_code"] = code
     for field in ("seniority", "work_mode"):
         value = getattr(request, field)
         if value != "any" and contains(text, value):
@@ -89,7 +91,9 @@ def _explicit(text: str, request: HiringRequest) -> dict[str, Any]:
     if contains(text, "WFH"):
         found["work_mode"] = "remote"
     if match := re.search(
-        r"\b(?:display|show|currency|prefer|in)\s+(?:in\s+)?(INR|USD|GBP)\b", text, re.I
+        rf"\b(?:display|show|currency|prefer|in)\s+(?:in\s+)?(?-i:({_CURRENCY_CODES}))\b",
+        text,
+        re.I,
     ):
         found["currency"] = match[1].upper()
     if match := re.search(

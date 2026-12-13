@@ -564,6 +564,10 @@ function Workspace() {
                 {stop.understood.map((t) => (
                   <p key={t}>{t}</p>
                 ))}
+                {stop.missing.map((t) => (
+                  <p key={t}>{t}</p>
+                ))}
+                {!stop.example_requests.length && <p>No similar saved searches.</p>}
                 {stop.example_requests.map((s) => (
                   <button
                     className="example"

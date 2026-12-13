@@ -20,10 +20,11 @@ from typing import Any
 from langgraph.types import interrupt
 from pydantic import ValidationError
 
-from scout import memory
+from scout import countries, memory
 from scout.nodes.plan import describe_plan
 from scout.progress import report
 from scout.schemas import SearchPlan
+from scout.sources.countries import searchable, searchable_countries, source_note, why_not
 from scout.sources.library import check_plan, closest, library
 from scout.state import ScoutState
 
@@ -68,6 +69,9 @@ def apply_plan_edits(
     except ValidationError as exc:
         reason = _validation_summary(exc)
         return plan, [], [*warnings, f"Ignored plan edits ({reason}); used the proposed plan."]
+    if not searchable(edited.country_code):
+        reason = why_not(edited.country_code, edited.location)
+        return plan, [], [*warnings, f"Ignored plan edits ({reason}); used the proposed plan."]
     before, after = plan.model_dump(), edited.model_dump()
     log = [
         f"{field}: {before[field]} -> {after[field]}"
@@ -101,6 +105,14 @@ def recordings(plan: SearchPlan, role: str | None) -> dict[str, Any] | None:
     }
 
 
+def country_choices(plan: SearchPlan) -> list[dict[str, str]]:
+    """The countries an edit may pick: every one an enabled source covers, by name."""
+    codes = searchable_countries()
+    if plan.country_code not in codes:
+        codes = [plan.country_code, *codes]
+    return [{"code": code, "name": countries.name(code)} for code in codes]
+
+
 def approve_plan(state: ScoutState) -> dict[str, Any]:
     """Pause until the user approves the plan, applying any edits they make."""
     proposed = state["plan"]
@@ -110,6 +122,8 @@ def approve_plan(state: ScoutState) -> dict[str, Any]:
             "plan": proposed.model_dump(),
             "saved": state.get("saved_fields", {}),
             "editable": list(EDITABLE_FIELDS),
+            "countries": country_choices(proposed),
+            "sources_note": source_note(proposed.country_code),
             "recordings": recordings(proposed, state["request"].role),
         }
     )

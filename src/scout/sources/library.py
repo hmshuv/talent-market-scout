@@ -10,6 +10,7 @@ so the library is read from the fixture files themselves: nothing to keep in syn
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -23,6 +24,7 @@ from scout.config import ConfigError, SourceMode, SourceName, get_source_setting
 from scout.schemas import COUNTRY_SEARCH_NAMES, Country, SearchPlan
 from scout.sources import adzuna, jsearch
 from scout.sources.base import SearchQuery
+from scout.sources.countries import covers
 from scout.sources.guarded import GuardedClient
 
 FOLDERS: dict[SourceName, tuple[Path, ...]] = {
@@ -169,16 +171,41 @@ def library(sources: Iterable[SourceName] | None = None) -> list[RecordedSearch]
     return sorted(best.values(), key=lambda search: search.request_text)
 
 
+LEVEL_WORDS = frozenset(
+    {"intern", "internship", "trainee", "fresher", "graduate", "junior", "senior", "lead",
+     "principal", "staff", "associate", "head", "chief", "remote"}
+)  # fmt: skip
+"""Words that say the level or mode, not the kind of job: dropped before taking the family."""
+
+
+def role_family(role: str | None) -> str | None:
+    """The kind of job: the title's head noun without level words ('Senior Data Analyst'
+    -> 'analyst', 'Backend developer' -> 'developer', 'AI/ML Engineer Intern' -> 'engineer')."""
+    words = [w for w in re.split(r"[^a-z0-9]+", (role or "").casefold()) if w]
+    kept = [w for w in words if w not in LEVEL_WORDS]
+    return kept[-1] if kept else None
+
+
+def related(search: RecordedSearch, family: str | None, country: str | None) -> bool:
+    """A suggestion must share the role family or the country: anything else ('AI/ML
+    Engineer, Bangalore' for a DevRel search in Sweden) is noise, not a near miss."""
+    same_family = family is not None and role_family(search.variant) == family
+    return same_family or (country is not None and search.country == country)
+
+
 def closest(
     role: str | None,
     searches: list[RecordedSearch],
     limit: int = 3,
     place: str | None = None,
-    country: Country | None = None,
+    country: str | None = None,
 ) -> list[RecordedSearch]:
-    """The recorded searches nearest a role, best first: role similarity (token set, with
-    punctuation as spaces, so 'ai/ml engineer' contains 'ai engineer'), then the same city,
-    then the same country, then the same level (an intern recording for an intern request)."""
+    """The related recorded searches (same role family or country) nearest a role, best
+    first: role similarity (token set, with punctuation as spaces, so 'ai/ml engineer'
+    contains 'ai engineer'), then the same city, then the same country, then the same level
+    (an intern recording for an intern request). [] when none is related."""
+    family = role_family(role)
+    searches = [s for s in searches if related(s, family, country)]
     if not role:
         return searches[:limit]
     wanted = role.casefold()
@@ -244,7 +271,7 @@ def check_plan(plan: SearchPlan) -> RecordingCheck | None:
     recorded: list[str] = []
     missing: list[str] = []
     for name in _enabled():
-        if source_mode(name) is None:
+        if source_mode(name) is None or not covers(name, plan.country_code):
             continue
         client = CLIENTS[name]()
         for variant in plan.title_variants:

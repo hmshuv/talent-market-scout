@@ -145,14 +145,14 @@ def test_vague_answers_end_with_a_stop_notice_after_two_rounds(
     install_models([VAGUE, VAGUE, VAGUE, *EXTRACTION])
     searcher = fake_search()
     graph = new_graph()
-    paused = resume(graph, start(graph, "data analyst"), ["Berlin"])
+    paused = resume(graph, start(graph, "data analyst"), ["Atlantis"])
     result = resume(graph, paused, [""])
     assert "__interrupt__" not in result, "no third question"
     notice = result["stop_notice"]
     assert notice.reason == "still_unclear"
     assert notice.understood == ["Role: Data Analyst"]
     assert [(qa.answer, qa.about) for qa in notice.answers] == [
-        ("Berlin", "location"), (NO_ANSWER, "location"),
+        ("Atlantis", "location"), (NO_ANSWER, "location"),
     ]  # fmt: skip
     assert notice.missing == [MISSING_COUNTRY]
     assert notice.example_requests == []  # the isolated directory has no recordings

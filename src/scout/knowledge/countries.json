@@ -1,0 +1,812 @@
+{
+  "version": 1,
+  "source": "Hand-curated. Codes are ISO 3166-1 alpha-2 and currencies ISO 4217; names are the ones job boards use ('UK', 'US'). Centroids are rough (one decimal), used only to rank the nearest searchable countries. Regions list hand-picked countries to offer first. No external dataset was imported.",
+  "entries": {
+    "ae": {
+      "name": "United Arab Emirates",
+      "aliases": [
+        "UAE",
+        "Emirates"
+      ],
+      "currency": "AED",
+      "region": "Middle East",
+      "centroid": [
+        23.4,
+        53.8
+      ],
+      "example_city": "Dubai",
+      "in_sentence": "the UAE"
+    },
+    "ar": {
+      "name": "Argentina",
+      "aliases": [],
+      "currency": "ARS",
+      "region": "Latin America",
+      "centroid": [
+        -38.4,
+        -63.6
+      ],
+      "example_city": "Buenos Aires"
+    },
+    "at": {
+      "name": "Austria",
+      "aliases": [
+        "Österreich"
+      ],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        47.5,
+        14.5
+      ],
+      "example_city": "Vienna"
+    },
+    "au": {
+      "name": "Australia",
+      "aliases": [],
+      "currency": "AUD",
+      "region": "Oceania",
+      "centroid": [
+        -25.3,
+        133.8
+      ],
+      "example_city": "Sydney"
+    },
+    "bd": {
+      "name": "Bangladesh",
+      "aliases": [],
+      "currency": "BDT",
+      "region": "Asia",
+      "centroid": [
+        23.7,
+        90.4
+      ],
+      "example_city": "Dhaka"
+    },
+    "be": {
+      "name": "Belgium",
+      "aliases": [
+        "België",
+        "Belgique"
+      ],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        50.5,
+        4.5
+      ],
+      "example_city": "Brussels"
+    },
+    "br": {
+      "name": "Brazil",
+      "aliases": [
+        "Brasil"
+      ],
+      "currency": "BRL",
+      "region": "Latin America",
+      "centroid": [
+        -14.2,
+        -51.9
+      ],
+      "example_city": "São Paulo"
+    },
+    "ca": {
+      "name": "Canada",
+      "aliases": [],
+      "currency": "CAD",
+      "region": "North America",
+      "centroid": [
+        56.1,
+        -106.3
+      ],
+      "example_city": "Toronto"
+    },
+    "ch": {
+      "name": "Switzerland",
+      "aliases": [
+        "Schweiz",
+        "Suisse"
+      ],
+      "currency": "CHF",
+      "region": "Europe",
+      "centroid": [
+        46.8,
+        8.2
+      ],
+      "example_city": "Zurich"
+    },
+    "cl": {
+      "name": "Chile",
+      "aliases": [],
+      "currency": "CLP",
+      "region": "Latin America",
+      "centroid": [
+        -35.7,
+        -71.5
+      ],
+      "example_city": "Santiago"
+    },
+    "cn": {
+      "name": "China",
+      "aliases": [],
+      "currency": "CNY",
+      "region": "Asia",
+      "centroid": [
+        35.9,
+        104.2
+      ],
+      "example_city": "Shanghai"
+    },
+    "co": {
+      "name": "Colombia",
+      "aliases": [],
+      "currency": "COP",
+      "region": "Latin America",
+      "centroid": [
+        4.6,
+        -74.3
+      ],
+      "example_city": "Bogotá"
+    },
+    "cz": {
+      "name": "Czechia",
+      "aliases": [
+        "Czech Republic"
+      ],
+      "currency": "CZK",
+      "region": "Europe",
+      "centroid": [
+        49.8,
+        15.5
+      ],
+      "example_city": "Prague"
+    },
+    "de": {
+      "name": "Germany",
+      "aliases": [
+        "Deutschland"
+      ],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        51.2,
+        10.5
+      ],
+      "example_city": "Berlin"
+    },
+    "dk": {
+      "name": "Denmark",
+      "aliases": [
+        "Danmark"
+      ],
+      "currency": "DKK",
+      "region": "Europe",
+      "centroid": [
+        56.3,
+        9.5
+      ],
+      "example_city": "Copenhagen"
+    },
+    "ee": {
+      "name": "Estonia",
+      "aliases": [],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        58.6,
+        25.0
+      ],
+      "example_city": "Tallinn"
+    },
+    "eg": {
+      "name": "Egypt",
+      "aliases": [],
+      "currency": "EGP",
+      "region": "Africa",
+      "centroid": [
+        26.8,
+        30.8
+      ],
+      "example_city": "Cairo"
+    },
+    "es": {
+      "name": "Spain",
+      "aliases": [
+        "España"
+      ],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        40.5,
+        -3.7
+      ],
+      "example_city": "Madrid"
+    },
+    "fi": {
+      "name": "Finland",
+      "aliases": [
+        "Suomi"
+      ],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        61.9,
+        25.7
+      ],
+      "example_city": "Helsinki"
+    },
+    "fr": {
+      "name": "France",
+      "aliases": [],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        46.2,
+        2.2
+      ],
+      "example_city": "Paris"
+    },
+    "gb": {
+      "name": "UK",
+      "aliases": [
+        "United Kingdom",
+        "Britain",
+        "Great Britain"
+      ],
+      "currency": "GBP",
+      "region": "Europe",
+      "centroid": [
+        54.0,
+        -2.0
+      ],
+      "example_city": "London",
+      "in_sentence": "the UK"
+    },
+    "gr": {
+      "name": "Greece",
+      "aliases": [],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        39.1,
+        21.8
+      ],
+      "example_city": "Athens"
+    },
+    "hk": {
+      "name": "Hong Kong",
+      "aliases": [],
+      "currency": "HKD",
+      "region": "Asia",
+      "centroid": [
+        22.3,
+        114.2
+      ],
+      "example_city": "Hong Kong"
+    },
+    "hu": {
+      "name": "Hungary",
+      "aliases": [],
+      "currency": "HUF",
+      "region": "Europe",
+      "centroid": [
+        47.2,
+        19.5
+      ],
+      "example_city": "Budapest"
+    },
+    "id": {
+      "name": "Indonesia",
+      "aliases": [],
+      "currency": "IDR",
+      "region": "Asia",
+      "centroid": [
+        -0.8,
+        113.9
+      ],
+      "example_city": "Jakarta"
+    },
+    "ie": {
+      "name": "Ireland",
+      "aliases": [],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        53.4,
+        -8.2
+      ],
+      "example_city": "Dublin"
+    },
+    "il": {
+      "name": "Israel",
+      "aliases": [],
+      "currency": "ILS",
+      "region": "Middle East",
+      "centroid": [
+        31.0,
+        34.9
+      ],
+      "example_city": "Tel Aviv"
+    },
+    "in": {
+      "name": "India",
+      "aliases": [
+        "Bharat"
+      ],
+      "currency": "INR",
+      "region": "Asia",
+      "centroid": [
+        21.0,
+        78.0
+      ],
+      "example_city": "Bangalore"
+    },
+    "it": {
+      "name": "Italy",
+      "aliases": [
+        "Italia"
+      ],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        41.9,
+        12.6
+      ],
+      "example_city": "Milan"
+    },
+    "jp": {
+      "name": "Japan",
+      "aliases": [],
+      "currency": "JPY",
+      "region": "Asia",
+      "centroid": [
+        36.2,
+        138.3
+      ],
+      "example_city": "Tokyo"
+    },
+    "ke": {
+      "name": "Kenya",
+      "aliases": [],
+      "currency": "KES",
+      "region": "Africa",
+      "centroid": [
+        0.0,
+        37.9
+      ],
+      "example_city": "Nairobi"
+    },
+    "kr": {
+      "name": "South Korea",
+      "aliases": [
+        "Korea",
+        "Republic of Korea"
+      ],
+      "currency": "KRW",
+      "region": "Asia",
+      "centroid": [
+        35.9,
+        127.8
+      ],
+      "example_city": "Seoul"
+    },
+    "lk": {
+      "name": "Sri Lanka",
+      "aliases": [],
+      "currency": "LKR",
+      "region": "Asia",
+      "centroid": [
+        7.9,
+        80.8
+      ],
+      "example_city": "Colombo"
+    },
+    "lt": {
+      "name": "Lithuania",
+      "aliases": [],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        55.2,
+        23.9
+      ],
+      "example_city": "Vilnius"
+    },
+    "lu": {
+      "name": "Luxembourg",
+      "aliases": [],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        49.8,
+        6.1
+      ],
+      "example_city": "Luxembourg"
+    },
+    "ma": {
+      "name": "Morocco",
+      "aliases": [],
+      "currency": "MAD",
+      "region": "Africa",
+      "centroid": [
+        31.8,
+        -7.1
+      ],
+      "example_city": "Casablanca"
+    },
+    "mx": {
+      "name": "Mexico",
+      "aliases": [
+        "México"
+      ],
+      "currency": "MXN",
+      "region": "Latin America",
+      "centroid": [
+        23.6,
+        -102.5
+      ],
+      "example_city": "Mexico City"
+    },
+    "my": {
+      "name": "Malaysia",
+      "aliases": [],
+      "currency": "MYR",
+      "region": "Asia",
+      "centroid": [
+        4.2,
+        101.9
+      ],
+      "example_city": "Kuala Lumpur"
+    },
+    "ng": {
+      "name": "Nigeria",
+      "aliases": [],
+      "currency": "NGN",
+      "region": "Africa",
+      "centroid": [
+        9.1,
+        8.7
+      ],
+      "example_city": "Lagos"
+    },
+    "nl": {
+      "name": "Netherlands",
+      "aliases": [
+        "The Netherlands",
+        "Holland",
+        "Nederland"
+      ],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        52.1,
+        5.3
+      ],
+      "example_city": "Amsterdam",
+      "in_sentence": "the Netherlands"
+    },
+    "no": {
+      "name": "Norway",
+      "aliases": [
+        "Norge"
+      ],
+      "currency": "NOK",
+      "region": "Europe",
+      "centroid": [
+        60.5,
+        8.5
+      ],
+      "example_city": "Oslo"
+    },
+    "nz": {
+      "name": "New Zealand",
+      "aliases": [],
+      "currency": "NZD",
+      "region": "Oceania",
+      "centroid": [
+        -40.9,
+        174.9
+      ],
+      "example_city": "Auckland"
+    },
+    "pe": {
+      "name": "Peru",
+      "aliases": [],
+      "currency": "PEN",
+      "region": "Latin America",
+      "centroid": [
+        -9.2,
+        -75.0
+      ],
+      "example_city": "Lima"
+    },
+    "ph": {
+      "name": "Philippines",
+      "aliases": [
+        "The Philippines"
+      ],
+      "currency": "PHP",
+      "region": "Asia",
+      "centroid": [
+        12.9,
+        121.8
+      ],
+      "example_city": "Manila",
+      "in_sentence": "the Philippines"
+    },
+    "pk": {
+      "name": "Pakistan",
+      "aliases": [],
+      "currency": "PKR",
+      "region": "Asia",
+      "centroid": [
+        30.4,
+        69.3
+      ],
+      "example_city": "Karachi"
+    },
+    "pl": {
+      "name": "Poland",
+      "aliases": [
+        "Polska"
+      ],
+      "currency": "PLN",
+      "region": "Europe",
+      "centroid": [
+        51.9,
+        19.1
+      ],
+      "example_city": "Warsaw"
+    },
+    "pt": {
+      "name": "Portugal",
+      "aliases": [],
+      "currency": "EUR",
+      "region": "Europe",
+      "centroid": [
+        39.4,
+        -8.2
+      ],
+      "example_city": "Lisbon"
+    },
+    "qa": {
+      "name": "Qatar",
+      "aliases": [],
+      "currency": "QAR",
+      "region": "Middle East",
+      "centroid": [
+        25.4,
+        51.2
+      ],
+      "example_city": "Doha"
+    },
+    "ro": {
+      "name": "Romania",
+      "aliases": [],
+      "currency": "RON",
+      "region": "Europe",
+      "centroid": [
+        45.9,
+        25.0
+      ],
+      "example_city": "Bucharest"
+    },
+    "sa": {
+      "name": "Saudi Arabia",
+      "aliases": [
+        "KSA"
+      ],
+      "currency": "SAR",
+      "region": "Middle East",
+      "centroid": [
+        23.9,
+        45.1
+      ],
+      "example_city": "Riyadh"
+    },
+    "se": {
+      "name": "Sweden",
+      "aliases": [
+        "Sverige"
+      ],
+      "currency": "SEK",
+      "region": "Europe",
+      "centroid": [
+        62.0,
+        15.0
+      ],
+      "example_city": "Stockholm"
+    },
+    "sg": {
+      "name": "Singapore",
+      "aliases": [],
+      "currency": "SGD",
+      "region": "Asia",
+      "centroid": [
+        1.35,
+        103.8
+      ],
+      "example_city": "Singapore"
+    },
+    "th": {
+      "name": "Thailand",
+      "aliases": [],
+      "currency": "THB",
+      "region": "Asia",
+      "centroid": [
+        15.9,
+        101.0
+      ],
+      "example_city": "Bangkok"
+    },
+    "tr": {
+      "name": "Turkey",
+      "aliases": [
+        "Türkiye"
+      ],
+      "currency": "TRY",
+      "region": "Middle East",
+      "centroid": [
+        39.0,
+        35.2
+      ],
+      "example_city": "Istanbul"
+    },
+    "tw": {
+      "name": "Taiwan",
+      "aliases": [],
+      "currency": "TWD",
+      "region": "Asia",
+      "centroid": [
+        23.7,
+        121.0
+      ],
+      "example_city": "Taipei"
+    },
+    "ua": {
+      "name": "Ukraine",
+      "aliases": [],
+      "currency": "UAH",
+      "region": "Europe",
+      "centroid": [
+        48.4,
+        31.2
+      ],
+      "example_city": "Kyiv"
+    },
+    "us": {
+      "name": "US",
+      "aliases": [
+        "USA",
+        "United States",
+        "United States of America"
+      ],
+      "currency": "USD",
+      "region": "North America",
+      "centroid": [
+        39.8,
+        -98.6
+      ],
+      "example_city": "New York",
+      "in_sentence": "the US"
+    },
+    "vn": {
+      "name": "Vietnam",
+      "aliases": [
+        "Viet Nam"
+      ],
+      "currency": "VND",
+      "region": "Asia",
+      "centroid": [
+        14.1,
+        108.3
+      ],
+      "example_city": "Ho Chi Minh City"
+    },
+    "za": {
+      "name": "South Africa",
+      "aliases": [],
+      "currency": "ZAR",
+      "region": "Africa",
+      "centroid": [
+        -30.6,
+        22.9
+      ],
+      "example_city": "Johannesburg"
+    }
+  },
+  "regions": {
+    "Europe": {
+      "aliases": [
+        "EU",
+        "European Union"
+      ],
+      "suggest": [
+        "gb",
+        "de",
+        "nl",
+        "fr",
+        "ie",
+        "se"
+      ]
+    },
+    "Nordics": {
+      "aliases": [
+        "Scandinavia",
+        "Nordic countries",
+        "Nordic"
+      ],
+      "suggest": [
+        "se",
+        "no",
+        "dk",
+        "fi"
+      ]
+    },
+    "Asia": {
+      "aliases": [
+        "APAC",
+        "Asia Pacific",
+        "Asia-Pacific"
+      ],
+      "suggest": [
+        "in",
+        "sg",
+        "jp",
+        "my"
+      ]
+    },
+    "Middle East": {
+      "aliases": [
+        "GCC",
+        "the Gulf",
+        "MENA"
+      ],
+      "suggest": [
+        "ae",
+        "sa",
+        "qa",
+        "il"
+      ]
+    },
+    "Africa": {
+      "aliases": [],
+      "suggest": [
+        "za",
+        "ng",
+        "ke",
+        "eg"
+      ]
+    },
+    "Latin America": {
+      "aliases": [
+        "LATAM",
+        "South America"
+      ],
+      "suggest": [
+        "br",
+        "mx",
+        "ar",
+        "co"
+      ]
+    },
+    "North America": {
+      "aliases": [],
+      "suggest": [
+        "us",
+        "ca",
+        "mx"
+      ]
+    },
+    "Oceania": {
+      "aliases": [
+        "ANZ",
+        "Australasia"
+      ],
+      "suggest": [
+        "au",
+        "nz"
+      ]
+    }
+  }
+}

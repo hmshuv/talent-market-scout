@@ -8,6 +8,9 @@ The LLM parses and writes questions; code owns what decides the search:
     question; with no country at all it means DEFAULT_COUNTRY, recorded as an assumption;
   - intern words (intern, fresher, trainee, 0-1 years) set the level, PPO words leave the
     role and become a preference (analysis/hiring_terms.py);
+  - a country no enabled source covers is never searched and never swapped for another:
+    the location question says why and offers the nearest covered countries;
+  - a question is never asked twice without saying why the last answer could not be used;
   - the user's raw text, the currency and the round cap.
 """
 
@@ -17,7 +20,7 @@ import logging
 import sqlite3
 from typing import Any
 
-from scout import memory
+from scout import countries, memory
 from scout.analysis.hiring_terms import (
     PPO_PREFERENCE,
     is_vague_place,
@@ -25,7 +28,7 @@ from scout.analysis.hiring_terms import (
     names_intern_level,
     without_conversion_terms,
 )
-from scout.knowledge import contains, entries, hints
+from scout.knowledge import contains, entries, hints, normal
 from scout.llm import StructuredCallError, structured_call
 from scout.progress import report
 from scout.prompts.intake import build_intake_messages
@@ -35,9 +38,10 @@ from scout.schemas import (
     QA,
     ClarifyQuestion,
     ClarityAssessment,
-    Country,
     HiringRequest,
+    QuestionTopic,
 )
+from scout.sources.countries import nearest_searchable, searchable, why_not
 from scout.state import ScoutState
 from scout.tools import intake_cache
 from scout.trace import emit
@@ -48,34 +52,28 @@ MAX_CLARIFY_ROUNDS = 2
 """Two rounds resolve almost every real ambiguity; a third question reads as an interrogation,
 and a vague user must not be able to loop forever."""
 
-CURRENCY_BY_COUNTRY = {"in": "INR", "us": "USD", "gb": "GBP"}
-"""Job boards report pay in the country's currency, so currency follows country, not the LLM."""
-
-DEFAULT_COUNTRY: Country = "in"
+DEFAULT_COUNTRY = "in"
 """Used only when a place answer is vague and nothing names a country. India: the market the
 product serves first. Safe because the plan shows it for approval before any call is spent."""
-
-COUNTRY_ALIASES: dict[Country, tuple[str, ...]] = {
-    "in": ("india", "bharat"),
-    "us": ("us", "usa", "united states", "united states of america", "america"),
-    "gb": ("uk", "united kingdom", "great britain", "britain", "england"),
-}
-"""Location strings that name a whole country, so 'India' is read as country-wide."""
 
 ROLE_QUESTION = ClarifyQuestion(
     about="role", text="Which job title should we research (for example Data Analyst)?"
 )
 LOCATION_QUESTION = ClarifyQuestion(
     about="location",
-    text="Which country should we search: India, the US or the UK? Add a city or state "
-    "to narrow it.",
+    text="Which country should we search? Add a city or state to narrow it.",
 )
 
 
 def is_searchable(request: HiringRequest) -> bool:
-    """A role and a supported country are the minimum: a city or state only narrows it.
-    (finalise sets location to the country's name for a country-wide search.)"""
-    return bool(request.role and request.country_code and request.location)
+    """A role and a country an enabled source covers are the minimum: a city or state only
+    narrows it. (finalise sets location to the country's name for a country-wide search.)"""
+    return bool(
+        request.role
+        and request.country_code
+        and request.location
+        and searchable(request.country_code)
+    )
 
 
 def _vague_place_answer(clarifications: list[QA]) -> str | None:
@@ -84,8 +82,9 @@ def _vague_place_answer(clarifications: list[QA]) -> str | None:
     return latest.answer if latest is not None and is_vague_place(latest.answer) else None
 
 
-def _names_country(location: str | None, country: Country) -> bool:
-    return (location or "").strip().casefold() in COUNTRY_ALIASES[country]
+def _names_country(location: str | None, country: str) -> bool:
+    """'India', 'Sverige', 'the UK': a location that is the whole country."""
+    return normal(location or "") in {normal(a) for a in countries.aliases(country)}
 
 
 def _place(parsed: HiringRequest, vague: str | None) -> tuple[dict[str, Any], list[str]]:
@@ -142,23 +141,85 @@ def finalise(
     request = parsed.model_copy(
         update={**place, **_hiring_terms(parsed, said), "raw_text": raw_text}
     )
-    currency = CURRENCY_BY_COUNTRY.get(request.country_code or "")
+    code = request.country_code
+    currency = countries.currency(code) if code is not None else None
     return request.model_copy(update={"currency": currency}), assumptions
+
+
+def place_problem(request: HiringRequest) -> tuple[str, list[str]] | None:
+    """Why the parsed place can't be searched as it stands, and the countries to offer
+    instead: a country no enabled source covers (nearest covered ones), or a region that
+    spans several countries (its suggested countries that are covered). None otherwise."""
+    code = request.country_code
+    if code is not None and not searchable(code):
+        nearest = [countries.name(c) for c in nearest_searchable(code)]
+        return why_not(code, request.location), nearest
+    found = countries.region(request.location) if code is None else None
+    if found is not None:
+        offered = [countries.name(c) for c in found.suggest if searchable(c)]
+        return f"{found.name} spans several countries, and we search one at a time.", offered
+    return None
 
 
 def questions_to_ask(
     assessment: ClarityAssessment, request: HiringRequest
 ) -> list[ClarifyQuestion]:
-    """The LLM's questions minus location ones once a country is known, plus code's own for
-    a required field nobody asked about (the verdict is checked, not trusted)."""
+    """The LLM's questions minus location ones once a searchable country is known, plus
+    code's own for a required field nobody asked about (the verdict is checked, not
+    trusted). A place that can't be searched gets code's location question with its own
+    options (the reason is added to its text by explain)."""
     asked = [] if assessment.is_clear else assessment.questions
-    kept = [q for q in asked if not (q.about == "location" and request.country_code)]
+    problem = place_problem(request)
+    known_country = request.country_code is not None and problem is None
+    kept = [q for q in asked if not (q.about == "location" and (known_country or problem))]
     topics = {q.about for q in kept}
     if not request.role and "role" not in topics:
         kept.append(ROLE_QUESTION)
-    if not request.country_code and "location" not in topics:
+    if problem is not None:
+        kept.append(LOCATION_QUESTION.model_copy(update={"options": problem[1]}))
+    elif not request.country_code and "location" not in topics:
         kept.append(LOCATION_QUESTION)
     return kept[:MAX_CLARIFY_QUESTIONS]
+
+
+def _last_answer(clarifications: list[QA], topic: QuestionTopic) -> QA | None:
+    """The latest answer to a question on this topic (or to a combined question)."""
+    return next(
+        (qa for qa in reversed(clarifications) if qa.about in (topic, None)),
+        None,
+    )
+
+
+def _reason(q: ClarifyQuestion, request: HiringRequest, clarifications: list[QA]) -> str:
+    """Why this question is asked (again): the place's own problem, else what was wrong with
+    the last answer on the topic. '' for a first question with nothing to explain."""
+    if q.about == "location" and (problem := place_problem(request)) is not None:
+        return problem[0]
+    last = _last_answer(clarifications, q.about)
+    if last is None:
+        return ""
+    if q.about == "role":
+        return f"We couldn't turn “{last.answer}” into one job title to search."
+    return why_not(request.country_code, last.answer)
+
+
+def explain(
+    questions: list[ClarifyQuestion], request: HiringRequest, clarifications: list[QA]
+) -> list[ClarifyQuestion]:
+    """Put the reason before each question that has one, so no question is ever repeated
+    silently: a question is never asked in words already asked, and one on a topic already
+    answered always says why the answer could not be used."""
+    asked = {qa.question for qa in clarifications}
+    explained = []
+    for q in questions:
+        reason = _reason(q, request, clarifications)
+        text = f"{reason} {q.text}" if reason else q.text
+        if text in asked:  # the same answer again: say so rather than repeat word for word
+            last = _last_answer(clarifications, q.about)
+            said = f"\u201c{last.answer}\u201d" if last is not None else "that answer"
+            text = f"Your answer {said} didn't change this. {text}"
+        explained.append(q.model_copy(update={"text": text}))
+    return explained
 
 
 REGION_QUESTION = "Whole state, or a specific city?"
@@ -256,12 +317,37 @@ def _resolved(raw: str, answers: list[QA]) -> dict[str, Any]:
     return known
 
 
+SETTLED_FIELDS: dict[QuestionTopic, tuple[str, ...]] = {
+    "role": ("role",),
+    "location": ("location", "location_scope", "country_code"),
+}
+"""The fields each question topic settles."""
+
+
+def _settled(previous: HiringRequest, clarifications: list[QA]) -> dict[str, Any]:
+    """Fields the last round parsed that no question has touched since.
+
+    Why: an answer about the place must not unsettle the role. A model that forgets a role
+    it read last round would otherwise ask about it, a question the user never caused.
+    """
+    if not clarifications:
+        return {}
+    asked = {qa.about for qa in clarifications}
+    return {
+        name: value
+        for topic, names in SETTLED_FIELDS.items()
+        if topic not in asked
+        for name in names
+        if (value := getattr(previous, name)) is not None
+    }
+
+
 def intake(state: ScoutState, *, use_cache: bool = True) -> dict[str, Any]:
     """Parse the request (plus any answers) and decide what the user must still be asked."""
     request = state["request"]
     rounds = state.get("clarify_rounds", 0)
     clarifications = state.get("clarifications", [])
-    known = _resolved(request.raw_text, clarifications)
+    known = {**_settled(request, clarifications), **_resolved(request.raw_text, clarifications)}
     notes: list[str] = []
     report("intake", "Reading the request" if not rounds else "Reading your answers")
     prompt_text = request.raw_text
@@ -345,7 +431,9 @@ def intake(state: ScoutState, *, use_cache: bool = True) -> dict[str, Any]:
         "pending_questions": [],
         "assumptions": [*used, *assumptions],
     }
-    questions = [options_for(q, request.raw_text) for q in questions]
+    questions = explain(
+        [options_for(q, request.raw_text) for q in questions], parsed, clarifications
+    )
     if questions and rounds < MAX_CLARIFY_ROUNDS:
         update["pending_questions"] = questions
         report("intake", f"Need {len(questions)} answer(s) before searching")

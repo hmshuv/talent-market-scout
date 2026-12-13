@@ -24,8 +24,9 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from scout.schemas import QA
 
 SYSTEM_PROMPT = """\
-You turn a hiring request into search fields for a job-market scan. The scan covers only \
-India (country code "in"), the United States ("us") and the United Kingdom ("gb").
+You turn a hiring request into search fields for a job-market scan in one country at a \
+time. Code checks afterwards which countries the job sources cover: never refuse a country \
+yourself.
 
 A request can be searched when its role and its country are known. A city is NOT required.
 
@@ -44,10 +45,12 @@ with one standard title ("devops" -> "DevOps Engineer", "data science" -> "Data 
   - country: the whole country. Use it for "India", "anywhere in India", "remote, India", \
 "pan India", or when the request names a country but no city. Set location to the country.
   - remote: remote work with no place narrower than a country.
-- country_code: "in", "us" or "gb", from the place. Infer it when the place makes it \
-certain (Bengaluru -> in, Texas -> us, London -> gb). Never guess the country of a place \
-that exists in more than one of them ("Cambridge" is in the UK and the US): leave it null \
-and ask. A place outside the three countries cannot be searched: ask for one inside them.
+- country_code: the ISO 3166-1 alpha-2 code of the place's country, lowercase ("in", "us", \
+"gb", "se", "de"). Infer it when the place makes it certain (Bengaluru -> in, Texas -> us, \
+London -> gb, Stockholm -> se). Never guess the country of a place that exists in more than \
+one country ("Cambridge" is in the UK and the US): leave it null and ask. A region of \
+several countries ("Europe", "EMEA", "the Nordics", "APAC") has no code: keep it as \
+location, leave country_code null and ask which country.
 - seniority: "intern" for intern, internship, fresher, trainee or 0-1 years of experience; \
 a level number in the title is the Indian ladder: 1 "junior", 2 "mid", 3 "senior" ("SDE-2" \
 -> "mid"); otherwise only what the user states ("senior", "lead"); else "any".

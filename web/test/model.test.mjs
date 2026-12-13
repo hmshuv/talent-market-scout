@@ -74,6 +74,10 @@ test('preference labels and incomplete titles use plain language', () => {
     preferenceLabel('prefs', 'country_code', 'gb'),
     'Search in the UK unless you name a place',
   )
+  assert.equal(
+    preferenceLabel('prefs', 'country_code', 'se'),
+    'Search in Sweden unless you name a place',
+  )
   assert.equal(preferenceLabel('prefs', 'currency', 'INR'), 'Show pay in INR')
   assert.equal(reportTitle(undefined, 'CEO · location needed'), 'CEO · location needed')
   assert.equal(reportTitle(), 'Market brief')

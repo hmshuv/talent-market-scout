@@ -59,6 +59,9 @@ PERIODS: dict[str, ListedPeriod] = {
 CONTRACT_TIMES = {"FULLTIME": "full_time", "FULL-TIME": "full_time", "PARTTIME": "part_time"}
 HIGHLIGHTS = ("Qualifications", "Responsibilities")
 """What the ad asks for and what the job does; 'Benefits' says nothing about skills."""
+COUNTRIES: frozenset[str] | None = None
+"""Any country: the search endpoint's `country` takes any ISO 3166-1 alpha-2 code (its docs
+link the ISO list; it searches Google for Jobs). None means every country the scout knows."""
 ID_PREFIX = "jsearch-"
 """Marks the source in every evidence id; Adzuna ids are bare numbers."""
 ID_HEX_CHARS = 10

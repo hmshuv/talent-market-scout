@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "source": "Hand-set, order-of-magnitude bounds on an annual salary in each currency: below the floor or above the ceiling a figure is a monthly or hourly rate read as annual, or a typo, and is dropped. INR, USD and GBP are the bounds the project started with; the others were set to the same purchasing level and rounded. intern_floor is a stipend floor (a fifth of the full-time floor where not set by hand). Not a salary dataset: no figure here is shown in a brief. local_sign: the bare sign ads in that currency use ('$' for Canadian or Singapore dollars, 'kr' for Swedish kronor), so a bare sign is read as the run's own currency where it uses that sign.",
+  "entries": {
+    "AED": {
+      "annual_floor": 30000,
+      "annual_ceiling": 3500000,
+      "intern_floor": 6000
+    },
+    "ARS": {
+      "annual_floor": 1000000,
+      "annual_ceiling": 1000000000,
+      "intern_floor": 200000,
+      "local_sign": "$"
+    },
+    "AUD": {
+      "annual_floor": 20000,
+      "annual_ceiling": 1500000,
+      "intern_floor": 4000,
+      "local_sign": "$"
+    },
+    "BDT": {
+      "annual_floor": 150000,
+      "annual_ceiling": 100000000,
+      "intern_floor": 30000
+    },
+    "BRL": {
+      "annual_floor": 15000,
+      "annual_ceiling": 5000000,
+      "intern_floor": 3000
+    },
+    "CAD": {
+      "annual_floor": 20000,
+      "annual_ceiling": 1300000,
+      "intern_floor": 4000,
+      "local_sign": "$"
+    },
+    "CHF": {
+      "annual_floor": 20000,
+      "annual_ceiling": 1000000,
+      "intern_floor": 4000
+    },
+    "CLP": {
+      "annual_floor": 3000000,
+      "annual_ceiling": 900000000,
+      "intern_floor": 600000,
+      "local_sign": "$"
+    },
+    "CNY": {
+      "annual_floor": 30000,
+      "annual_ceiling": 7000000,
+      "intern_floor": 6000
+    },
+    "COP": {
+      "annual_floor": 10000000,
+      "annual_ceiling": 4000000000,
+      "intern_floor": 2000000,
+      "local_sign": "$"
+    },
+    "CZK": {
+      "annual_floor": 200000,
+      "annual_ceiling": 20000000,
+      "intern_floor": 40000
+    },
+    "DKK": {
+      "annual_floor": 100000,
+      "annual_ceiling": 7000000,
+      "intern_floor": 20000,
+      "local_sign": "kr"
+    },
+    "EGP": {
+      "annual_floor": 50000,
+      "annual_ceiling": 50000000,
+      "intern_floor": 10000
+    },
+    "EUR": {
+      "annual_floor": 12000,
+      "annual_ceiling": 800000,
+      "intern_floor": 2400
+    },
+    "GBP": {
+      "annual_floor": 12000,
+      "annual_ceiling": 750000,
+      "intern_floor": 2500
+    },
+    "HKD": {
+      "annual_floor": 100000,
+      "annual_ceiling": 8000000,
+      "intern_floor": 20000,
+      "local_sign": "$"
+    },
+    "HUF": {
+      "annual_floor": 3000000,
+      "annual_ceiling": 300000000,
+      "intern_floor": 600000
+    },
+    "IDR": {
+      "annual_floor": 30000000,
+      "annual_ceiling": 15000000000,
+      "intern_floor": 6000000
+    },
+    "ILS": {
+      "annual_floor": 50000,
+      "annual_ceiling": 3500000,
+      "intern_floor": 10000
+    },
+    "INR": {
+      "annual_floor": 100000,
+      "annual_ceiling": 50000000,
+      "intern_floor": 12000
+    },
+    "JPY": {
+      "annual_floor": 2000000,
+      "annual_ceiling": 150000000,
+      "intern_floor": 400000
+    },
+    "KES": {
+      "annual_floor": 200000,
+      "annual_ceiling": 120000000,
+      "intern_floor": 40000
+    },
+    "KRW": {
+      "annual_floor": 20000000,
+      "annual_ceiling": 1300000000,
+      "intern_floor": 4000000
+    },
+    "LKR": {
+      "annual_floor": 400000,
+      "annual_ceiling": 300000000,
+      "intern_floor": 80000
+    },
+    "MAD": {
+      "annual_floor": 30000,
+      "annual_ceiling": 10000000,
+      "intern_floor": 6000
+    },
+    "MXN": {
+      "annual_floor": 50000,
+      "annual_ceiling": 20000000,
+      "intern_floor": 10000,
+      "local_sign": "$"
+    },
+    "MYR": {
+      "annual_floor": 20000,
+      "annual_ceiling": 4000000,
+      "intern_floor": 4000
+    },
+    "NGN": {
+      "annual_floor": 500000,
+      "annual_ceiling": 1000000000,
+      "intern_floor": 100000
+    },
+    "NOK": {
+      "annual_floor": 150000,
+      "annual_ceiling": 10000000,
+      "intern_floor": 30000,
+      "local_sign": "kr"
+    },
+    "NZD": {
+      "annual_floor": 20000,
+      "annual_ceiling": 1500000,
+      "intern_floor": 4000,
+      "local_sign": "$"
+    },
+    "PEN": {
+      "annual_floor": 10000,
+      "annual_ceiling": 4000000,
+      "intern_floor": 2000
+    },
+    "PHP": {
+      "annual_floor": 150000,
+      "annual_ceiling": 50000000,
+      "intern_floor": 30000
+    },
+    "PKR": {
+      "annual_floor": 300000,
+      "annual_ceiling": 250000000,
+      "intern_floor": 60000
+    },
+    "PLN": {
+      "annual_floor": 30000,
+      "annual_ceiling": 3000000,
+      "intern_floor": 6000
+    },
+    "QAR": {
+      "annual_floor": 30000,
+      "annual_ceiling": 3500000,
+      "intern_floor": 6000
+    },
+    "RON": {
+      "annual_floor": 30000,
+      "annual_ceiling": 3000000,
+      "intern_floor": 6000
+    },
+    "SAR": {
+      "annual_floor": 30000,
+      "annual_ceiling": 3500000,
+      "intern_floor": 6000
+    },
+    "SEK": {
+      "annual_floor": 150000,
+      "annual_ceiling": 10000000,
+      "intern_floor": 30000,
+      "local_sign": "kr"
+    },
+    "SGD": {
+      "annual_floor": 15000,
+      "annual_ceiling": 1300000,
+      "intern_floor": 3000,
+      "local_sign": "$"
+    },
+    "THB": {
+      "annual_floor": 150000,
+      "annual_ceiling": 30000000,
+      "intern_floor": 30000
+    },
+    "TRY": {
+      "annual_floor": 100000,
+      "annual_ceiling": 20000000,
+      "intern_floor": 20000
+    },
+    "TWD": {
+      "annual_floor": 300000,
+      "annual_ceiling": 30000000,
+      "intern_floor": 60000,
+      "local_sign": "$"
+    },
+    "UAH": {
+      "annual_floor": 100000,
+      "annual_ceiling": 30000000,
+      "intern_floor": 20000
+    },
+    "USD": {
+      "annual_floor": 15000,
+      "annual_ceiling": 1000000,
+      "intern_floor": 3000,
+      "local_sign": "$"
+    },
+    "VND": {
+      "annual_floor": 50000000,
+      "annual_ceiling": 25000000000,
+      "intern_floor": 10000000
+    },
+    "ZAR": {
+      "annual_floor": 50000,
+      "annual_ceiling": 15000000,
+      "intern_floor": 10000
+    }
+  }
+}

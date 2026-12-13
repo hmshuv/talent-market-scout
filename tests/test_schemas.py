@@ -128,9 +128,19 @@ def test_hiring_request_accepts_supported_countries(code: str) -> None:
     assert HiringRequest(raw_text="x", country_code=code).country_code == code
 
 
-def test_hiring_request_rejects_unsupported_country() -> None:
-    with pytest.raises(ValidationError, match="country_code"):
-        HiringRequest(raw_text="x", country_code="de")
+def test_hiring_request_reads_an_unknown_country_code_as_not_known_yet() -> None:
+    """The model's parse must not fail on a code outside the knowledge base: intake then
+    explains from the place's name. A known code is normalised to lower case."""
+    assert HiringRequest(raw_text="x", country_code="xx").country_code is None
+    assert HiringRequest(raw_text="x", country_code="SE").country_code == "se"
+
+
+def test_a_plan_only_takes_a_country_the_knowledge_base_knows() -> None:
+    plan = {"title_variants": ["a"], "location": "x", "rationale": "r"}
+    with pytest.raises(ValidationError, match="not a country code the scout knows"):
+        SearchPlan(**plan, country_code="xx")
+    sweden = SearchPlan(**plan, country_code="se", location_scope="country")
+    assert sweden.location == "Sweden", "a country-wide plan is named from the knowledge base"
 
 
 # ---------------------------------------------------------------------------

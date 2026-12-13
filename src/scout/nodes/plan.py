@@ -16,6 +16,7 @@ from scout.llm import StructuredCallError, structured_call
 from scout.progress import report
 from scout.prompts.plan import build_plan_messages
 from scout.schemas import HiringRequest, SearchPlan, SearchScope
+from scout.sources.countries import source_note
 from scout.state import ScoutState
 
 logger = logging.getLogger(__name__)
@@ -100,4 +101,6 @@ def plan(state: ScoutState) -> dict[str, Any]:
         update["warnings"] = ["Only the requested title was searched (no related titles)."]
         update["tech_notes"] = [f"Planning model failed: {exc}"]
     report("plan", f"Proposed: {describe_plan(search_plan)}")
+    if note := source_note(search_plan.country_code):
+        update["assumptions"] = [note]  # the client should know a source was left out
     return {**update, "plan": search_plan}

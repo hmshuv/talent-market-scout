@@ -14,10 +14,18 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from datetime import datetime
-from typing import Any, Literal, NamedTuple
+from typing import Annotated, Any, Literal, NamedTuple
 
-from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
+from scout import countries
 from scout.analysis.hiring_terms import names_intern_level
 from scout.analysis.salary_text import PayPeriod, parse_salary_text, quote_form
 from scout.analysis.skills import grounded_skills
@@ -45,10 +53,22 @@ QuestionTopic = Literal["role", "location"]
 """What a clarifying question asks about; code drops location questions once a country is
 known, so the topic must be explicit rather than guessed from the wording."""
 
-Country = Literal["in", "us", "gb"]
-COUNTRY_SEARCH_NAMES: dict[Country, str] = {"in": "India", "gb": "UK", "us": "US"}
-"""Each country's name as a search location: Adzuna's own top-level names, so a whole-country
-search matches its geocoder, and the name a country-wide brief is labelled with."""
+
+def _known_country(code: str) -> str:
+    """A lowercase ISO 3166-1 alpha-2 code present in knowledge/countries.json."""
+    code = code.strip().casefold()
+    if not countries.known(code):
+        raise ValueError(f"'{code}' is not a country code the scout knows (ISO 3166-1 alpha-2)")
+    return code
+
+
+Country = Annotated[str, AfterValidator(_known_country)]
+"""Any country in the knowledge base. Which sources can search it is decided separately
+(sources/countries.py), so adding a source never changes this type."""
+COUNTRY_SEARCH_NAMES: dict[str, str] = {code: countries.name(code) for code in countries.codes()}
+"""Each country's name as a search location ('India', 'UK', 'Sweden'): Adzuna's own
+top-level names for its countries, so a whole-country search matches its geocoder, and the
+name a country-wide brief is labelled with."""
 
 MAX_CLARIFY_QUESTIONS = 3
 """More than 3 questions per round reads as an interrogation; users answer fewer well."""
@@ -90,8 +110,10 @@ class HiringRequest(BaseModel):
     location_scope: LocationScope | None = Field(
         None, description="city, region, country, or remote (anywhere in the country)."
     )
-    country_code: Country | None = Field(
-        None, description="Adzuna country code inferred from location."
+    country_code: str | None = Field(
+        None,
+        description="ISO 3166-1 alpha-2 code, lowercase, of the country the place is in "
+        "('se' for Stockholm); null when no single country is certain.",
     )
     seniority: Seniority = "any"
     work_mode: WorkMode = "any"
@@ -101,6 +123,16 @@ class HiringRequest(BaseModel):
         description="Wishes that are not search terms, e.g. 'pre-placement offer (PPO)'. "
         "Recorded and reported on; never searched for.",
     )
+
+    @field_validator("country_code", mode="before")
+    @classmethod
+    def _known_or_none(cls, value: object) -> object:
+        """An unknown code is read as 'country not known yet', never an error: the model's
+        parse must not fail on 'is' (Iceland), and intake explains from the place's name."""
+        if isinstance(value, str):
+            code = value.strip().casefold()
+            return code if countries.known(code) else None
+        return value
 
 
 class ClarifyQuestion(BaseModel):
@@ -307,7 +339,9 @@ class PostingExtraction(BaseModel):
     stated_salary_max: float | None = Field(
         None, ge=0, description="Highest pay stated in the text (same as min if one figure)."
     )
-    stated_salary_currency: str | None = Field(None, description="ISO code: INR, USD or GBP.")
+    stated_salary_currency: str | None = Field(
+        None, description="ISO 4217 code, e.g. INR, USD, SEK; '$' or 'kr' for a bare sign."
+    )
     stated_salary_period: PayPeriod | None = Field(None, description="Period the pay is per.")
     salary_quote: str | None = Field(
         None,

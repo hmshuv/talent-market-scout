@@ -26,7 +26,13 @@ export type Pause = { id: string; title: string; topics: string[] } & (
   | { kind: 'clarify'; payload: { questions: string[]; options: string[][]; round: number } }
   | {
       kind: 'approve_plan'
-      payload: { saved: Record<string, string>; plan: Plan; recordings: Recordings | null }
+      payload: {
+        saved: Record<string, string>
+        plan: Plan
+        recordings: Recordings | null
+        countries: { code: string; name: string }[]
+        sources_note: string
+      }
     }
 )
 export type Line = {
@@ -302,15 +308,25 @@ export function preferenceLabel(space: string, key: string, value: string | stri
   const label = Array.isArray(value) ? value.join(', ') : value
   if (space === 'clarifications')
     return 'Suggested answer for “' + key.slice(key.indexOf(':') + 1) + '”: ' + label
-  const countries: Record<string, string> = { in: 'India', gb: 'the UK', us: 'the US' }
   const phrases: Record<string, string> = {
-    country_code: 'Search in ' + (countries[label] ?? label) + ' unless you name a place',
+    country_code: 'Search in ' + countryName(label) + ' unless you name a place',
     work_mode: 'Look for ' + label + ' roles unless you say otherwise',
     seniority: 'Assume ' + label + ' level unless you name one',
     currency: 'Show pay in ' + label,
     sources: 'Search ' + label + ' only',
   }
   return phrases[key] ?? label
+}
+// Names read in a sentence ('Search in the UK'); every other code uses the browser's own
+// region names, so a new country in the knowledge base needs no change here.
+const IN_SENTENCE: Record<string, string> = { gb: 'the UK', us: 'the US', ae: 'the UAE' }
+export function countryName(code: string) {
+  if (IN_SENTENCE[code]) return IN_SENTENCE[code]
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'region' }).of(code.toUpperCase()) ?? code
+  } catch {
+    return code // not a region code the browser knows: show it as given
+  }
 }
 export function reportTitle(sample?: string, scope?: string) {
   return sample || scope || 'Market brief'

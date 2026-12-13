@@ -76,16 +76,19 @@ def recording_lines(recordings: Mapping[str, Any] | None) -> list[str]:
     if not recordings or not recordings.get("nothing_recorded"):
         return []
     lines = [NOT_RECORDED_WARNING]
-    if recordings["alternatives"]:
-        lines.append("  Recorded searches you can replay instead (paste a line below):")
-        for option in recordings["alternatives"]:
-            lines += [f"    {option['text']}:", f"      {edit_line(option['edits'])}"]
+    if not recordings["alternatives"]:
+        return [*lines, "  No similar saved searches."]
+    lines.append("  Recorded searches you can replay instead (paste a line below):")
+    for option in recordings["alternatives"]:
+        lines += [f"    {option['text']}:", f"      {edit_line(option['edits'])}"]
     return lines
 
 
 def _answer_plan(payload: Mapping[str, Any], ask: Ask, say: Say) -> dict[str, Any] | str:
     plan = SearchPlan.model_validate(payload["plan"])
     say(f"\nProposed search: {describe_plan(plan)}.\n  Why: {plan.rationale}")
+    if payload.get("sources_note"):
+        say(f"  {payload['sources_note']}")
     for line in recording_lines(payload.get("recordings")):
         say(line)
     say(EDIT_HINT)

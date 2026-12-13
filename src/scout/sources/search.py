@@ -23,6 +23,7 @@ from scout.config import SOURCE_LABELS, ConfigError, SourceName, get_source_sett
 from scout.schemas import Posting, SearchScope
 from scout.sources.adzuna import get_adzuna_source
 from scout.sources.base import Country, JobSource, SearchQuery, SourceResult
+from scout.sources.countries import covers
 from scout.sources.jsearch import get_jsearch_source
 
 logger = logging.getLogger(__name__)
@@ -107,10 +108,12 @@ def combine(results: Sequence[tuple[str, SourceResult]], warnings: list[str]) ->
 
 
 def search_all(query: SearchQuery) -> SearchResult:
-    """Search every enabled source in SOURCES order. Never raises for a source's failure."""
+    """Search every enabled source that covers the country, in SOURCES order (the plan
+    states which; a source asked for a country it lacks would only fail). Never raises for
+    a source's failure."""
     sources, warnings = enabled_sources()
     results: list[tuple[str, SourceResult]] = []
-    for source in sources:
+    for source in (s for s in sources if covers(s.name, query.country)):
         try:
             results.append((source.label, source.search(query)))
         except (sqlite3.Error, OSError) as exc:  # the local cache, not the API: still survivable

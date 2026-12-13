@@ -3,7 +3,8 @@
 Why: the LLM only finds and quotes salary text. Turning "₹8-12 LPA" into 800,000-1,200,000 a
 year is arithmetic, which stays in Python (design rule 1). Reading the numbers back from the
 verified quote also catches an LLM that quotes real text but reports different figures.
-Handles Indian (lakh, LPA, crore, 6,00,000), US and UK formats.
+Handles Indian (lakh, LPA, crore, 6,00,000), US and UK formats, any ISO currency code, and
+space-grouped thousands ('45 000 kr').
 """
 
 from __future__ import annotations
@@ -12,6 +13,8 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from typing import Literal
+
+from scout.knowledge import entries
 
 PayPeriod = Literal["annual", "monthly", "hourly"]
 
@@ -30,13 +33,19 @@ _MULTIPLIERS = {
 }
 _INDIAN_UNITS = {"lpa", "lakh", "lakhs", "lac", "lacs", "l", "cr", "crore", "crores"}
 
-_CURRENCY = r"(?:₹|rs\.?|inr|rupees|\$|usd|£|gbp)"
-_NUMBER = r"(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
+_CODES = "|".join(entries("currencies"))
+_CURRENCY = rf"(?:₹|rs\.?|rupees|\$|£|€|\bkr\b|\b(?:{_CODES})\b)"
+_NUMBER = (
+    r"(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?"  # 12,50,000 or 85,000.50
+    r"|\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?![\d,.])"  # 45 000: how European ads group
+    r"|\d+(?:\.\d+)?)"
+)
 _UNIT = r"(lpa|lakhs?|lacs?|crores?|cr|thousand|k|l)?(?![a-z])"
 _RANGE_SEPARATOR = "(?:-|" + chr(0x2013) + "|" + chr(0x2014) + "|to)"
 """Hyphen, en dash, em dash or the word "to"."""
 _RANGE = re.compile(
-    rf"{_NUMBER}\s*{_UNIT}(?:\s*{_RANGE_SEPARATOR}\s*{_CURRENCY}?\s*{_NUMBER}\s*{_UNIT})?",
+    rf"{_NUMBER}\s*{_UNIT}(?:\s*({_CURRENCY}))?"  # '900,000 SEK - ...': a code after the number
+    rf"(?:\s*{_RANGE_SEPARATOR}\s*{_CURRENCY}?\s*{_NUMBER}\s*{_UNIT})?",
     re.IGNORECASE,
 )
 _NOT_PAY = re.compile(r"\s*\+?\s*(?:years?|yrs?|%|openings?|positions?)", re.IGNORECASE)
@@ -57,11 +66,22 @@ _PERIODS: list[tuple[PayPeriod, re.Pattern[str]]] = [
         ),
     ),
 ]
+DOLLAR = "$"
+KRONA = "kr"
+"""Bare signs several currencies share: read as the run's own currency where its country
+uses the sign (salary.stated_currency), since a Toronto ad's '$95,000' is Canadian."""
 _CURRENCIES = [
     ("INR", re.compile(r"₹|\brs\.?|\binr\b|\brupees\b", re.I)),
-    ("USD", re.compile(r"\$|\busd\b", re.I)),
-    ("GBP", re.compile(r"£|\bgbp\b", re.I)),
+    ("USD", re.compile(r"\bus\$|\busd\b", re.I)),
+    # Other codes only in capitals: 'try' or 'pen' in a quote is a word, not a currency.
+    *[(code, re.compile(rf"\b{code}\b")) for code in entries("currencies")],
+    ("GBP", re.compile(r"£")),
+    ("EUR", re.compile(r"€")),
+    (DOLLAR, re.compile(r"\$")),
+    (KRONA, re.compile(r"\bkr\b", re.I)),
 ]
+"""Most specific first: a written ISO code, then a sign only one currency uses, then a
+shared sign."""
 
 MIN_UNMARKED_AMOUNT = 1_000
 """A bare number below this with no unit or currency sign ("2 openings") is not pay."""
@@ -95,7 +115,8 @@ def quote_form(text: str) -> str:
 
 
 def _amount(number: str, unit: str | None) -> float:
-    return float(number.replace(",", "")) * _MULTIPLIERS.get((unit or "").lower(), 1)
+    digits = re.sub(r"[,\s\u00a0\u202f]", "", number)
+    return float(digits) * _MULTIPLIERS.get((unit or "").lower(), 1)
 
 
 def _first_pay_range(quote: str) -> tuple[float, float, bool] | None:
@@ -103,11 +124,12 @@ def _first_pay_range(quote: str) -> tuple[float, float, bool] | None:
     for match in _RANGE.finditer(quote):
         if _NOT_PAY.match(quote, match.end()):
             continue
-        low_number, low_unit, high_number, high_unit = match.groups()
+        low_number, low_unit, code_after, high_number, high_unit = match.groups()
         unit = (low_unit or high_unit or "").lower()
         low = _amount(low_number, low_unit or high_unit)
         high = _amount(high_number, high_unit or low_unit) if high_number else low
-        marked = bool(unit) or bool(_CURRENCY_BEFORE.search(quote[: match.start()]))
+        before = bool(_CURRENCY_BEFORE.search(quote[: match.start()]))
+        marked = bool(unit) or bool(code_after) or before
         if marked or high >= MIN_UNMARKED_AMOUNT:
             return low, high, unit in _INDIAN_UNITS
     return None

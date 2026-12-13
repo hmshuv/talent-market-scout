@@ -121,7 +121,9 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 ## Adzuna facts we rely on
 - Endpoint: `GET https://api.adzuna.com/v1/api/jobs/{country}/search/{page}`
   params: app_id, app_key, what, where, results_per_page (max 50), max_days_old, sort_by, content-type=application/json
-- Countries we care about: `in` (India, INR), `us` (USD), `gb` (GBP). Map location -> country in intake.
+- Countries: the 19 in Adzuna's swagger enum (`adzuna.COUNTRIES`). Intake maps a place to an
+  ISO 3166-1 alpha-2 code from `knowledge/countries.json` (name, aliases, currency, region,
+  centroid); `currencies.json` holds each currency's pay sanity bounds and shared sign.
 - Fields: id, title, company.display_name, location.display_name, description (TRUNCATED snippet),
   created, salary_min, salary_max, salary_is_predicted ("1" = Adzuna estimate), contract_time,
   contract_type, redirect_url, category.label.
@@ -138,6 +140,17 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
   is a warning; the run continues with the others. A typo in SOURCES or a live source without
   its key is a config error at startup. If no source returns a posting and broadening is used
   up, the run stops with a `no_postings` notice.
+- Country coverage (sources/countries.py): each source declares `COUNTRIES` (Adzuna: its
+  19-country enum; JSearch: None, any ISO code). A request is searchable only when an enabled
+  source covers its country; the plan names the sources skipped ("Adzuna doesn't cover Sweden,
+  so only JSearch is searched") and search_all queries only covering sources. If none covers
+  it, the reason is said plainly with the 3 nearest searchable countries (by centroid), and
+  the run never falls back to another country. Pay uses the country's currency, one per run.
+- No silent re-asks (nodes/intake.explain): a question asked again after an unusable answer
+  leads with why ("We can't search Sweden with our current sources: ..."), with real options.
+  A field no question has asked about carries over between rounds (intake._settled).
+- Suggestions (sources/library.closest, stop examples) must share the role family (head noun)
+  or the country; with none, say "No similar saved searches." instead of unrelated ones.
 - Cross-source dedupe: rapidfuzz `token_sort_ratio` >= 92 on normalised "title company city"
   (city aliases like Bengaluru/Bangalore, legal-form suffixes stripped), only between different
   sources. The richer record is kept: a usable salary first, then more text. "Senior Data

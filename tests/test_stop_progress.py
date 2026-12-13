@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+from scout.config import get_source_settings
 from scout.nodes.stop import MISSING_COUNTRY, MISSING_ROLE, build_stop_notice, format_stop_notice
 from scout.progress import report
 from scout.schemas import QA, HiringRequest, StopNotice
@@ -73,11 +74,36 @@ def test_supported_location_known_role_missing() -> None:
     ]
 
 
-def test_unsupported_location_is_named_and_not_reused_in_examples() -> None:
-    notice = build_stop_notice(state(role="Analyst", location="Berlin"))
-    assert notice.understood[1] == "Location: Berlin"
-    assert notice.missing[0].startswith("A place we can search: 'Berlin' is outside India")
+def test_an_unknown_place_is_named_and_not_reused_in_examples() -> None:
+    notice = build_stop_notice(state(role="Analyst", location="Atlantis"))
+    assert notice.understood[1] == "Location: Atlantis"
+    assert notice.missing[0] == (
+        "A place we can search: 'Atlantis' isn't a country we know, or could be in more than one."
+    )
     assert notice.example_requests == ["Analyst, Bangalore", "Analyst, London"]
+
+
+def test_a_country_no_source_covers_says_why_and_offers_the_nearest(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Adzuna alone has no Swedish site: say so, never search elsewhere silently, and
+    suggest the nearest countries it does cover."""
+    monkeypatch.setenv("SOURCES", "adzuna")
+    get_source_settings.cache_clear()
+    notice = build_stop_notice(
+        state(role="Developer Relations", location="Sweden", location_scope="country",
+              country_code="se")
+    )  # fmt: skip
+    assert notice.understood[1] == "Location: all of Sweden"
+    assert notice.missing == [
+        "We can't search Sweden with our current sources: Adzuna, our only source turned on, "
+        "covers 19 countries, and Sweden isn't one of them. Nearest countries we can search: "
+        "Poland, Germany, the Netherlands."
+    ]
+    assert notice.example_requests == [
+        "Developer Relations, Poland",
+        "Developer Relations, Germany",
+    ]
 
 
 def test_intake_failure_is_reported_as_not_understood() -> None:

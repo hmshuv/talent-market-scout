@@ -273,7 +273,12 @@ error boundary keeps a rendering fault in one panel from blanking the page.
   An unfamiliar district with no city in the text can still leave a duplicate.
 - **Free quotas are small.** Adzuna's key allows 25 calls in total and JSearch 150 requests a month.
   Responses are cached, and the guards stop live calls before a budget is exceeded.
-- **Countries:** India, the US and the UK only.
+- **Countries follow the sources.** Adzuna covers 19 countries (its API's own list); JSearch
+  takes any ISO country code, so with it on, any of the 59 countries in
+  `src/scout/knowledge/countries.json` can be searched. A country no enabled source covers is
+  refused with the reason and the nearest countries that can be searched, never swapped.
+  Pay is shown in the country's currency (LPA only for INR); the curated pay floors and
+  ceilings in `currencies.json` are hand-set sanity bounds, not market data.
 - **A stalled provider costs up to 80s, then the brief comes from templates.** Each model
   attempt is cut at 30s (fast) or 45s (quality) and handed to the next model; a node's model
   calls end within 60s; and model time from approval to the brief is capped at 80s. So the

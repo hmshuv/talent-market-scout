@@ -9,7 +9,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from scout import memory
+from scout import countries, memory
 from scout.analysis.channels import channel_metrics
 from scout.analysis.conversion import conversion_assumptions, conversion_metrics
 from scout.analysis.coverage import MIN_POSTINGS_WITH_DATA, cap, metric_coverage
@@ -25,7 +25,6 @@ from scout.analysis.scoring import (
 )
 from scout.analysis.skill_stats import skill_basis, skill_metrics, skills_assumption
 from scout.knowledge import contains, lookup_place
-from scout.nodes.intake import CURRENCY_BY_COUNTRY
 from scout.progress import report
 from scout.schemas import (
     COUNTRY_SEARCH_NAMES,
@@ -42,7 +41,7 @@ def run_currency(state: ScoutState) -> str:
     or a broadening step may differ from the original request."""
     plan = state.get("plan")
     if plan is not None:
-        return CURRENCY_BY_COUNTRY[plan.country_code]
+        return countries.currency(plan.country_code)
     return state["request"].currency or "INR"
 
 

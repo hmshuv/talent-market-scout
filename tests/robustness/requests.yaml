@@ -227,12 +227,86 @@
   why: "'Anywhere in' a country is country-wide, and says nothing about remote work."
 
 - request: "data scientist Berlin"
-  asks: [location]
-  route: clarify
+  asks: []
+  route: plan
   expect:
     role: Data Scientist
-    country_code: null
-  why: "A place outside the three countries cannot be searched."
+    location: Berlin
+    location_scope: city
+    country_code: de
+  why: "Berlin is in Germany, a country the sources cover: no question."
+
+- request: "Dev rel role in sweden"
+  asks: []
+  route: plan
+  expect:
+    role: Developer Relations
+    location: Sweden
+    location_scope: country
+    country_code: se
+  why: "The reported bug: Sweden is searchable through JSearch, so it plans, never re-asks."
+
+- request: "Data engineer Berlin"
+  asks: []
+  route: plan
+  expect:
+    role: Data Engineer
+    location: Berlin
+    location_scope: city
+    country_code: de
+  why: "A German city: country and currency (EUR) come from the knowledge base."
+
+- request: "Product designer Toronto"
+  asks: []
+  route: plan
+  expect:
+    role: Product Designer
+    location: Toronto
+    location_scope: city
+    country_code: ca
+  why: "'Product designer' is a specific title, not the bare 'designer' family."
+
+- request: "ML engineer Sydney"
+  asks: []
+  route: plan
+  expect:
+    role: [Machine Learning Engineer, ML Engineer]
+    location: Sydney
+    location_scope: city
+    country_code: au
+  why: "An abbreviation expands, and Sydney means Australia."
+
+- request: "Backend developer Singapore"
+  asks: []
+  route: plan
+  expect:
+    role: [Backend Developer, Back-end Developer, Back End Developer]
+    location: Singapore
+    location_scope: [country, city]
+    country_code: sg
+  why: "A city-state: the city and the country are the same search."
+
+- request: "Sales manager Dubai"
+  asks: []
+  route: plan
+  expect:
+    role: Sales Manager
+    location: Dubai
+    location_scope: city
+    country_code: ae
+  why: "A Gulf city outside Adzuna's sites: JSearch covers it."
+
+- request: "Remote frontend developer, Europe"
+  answers: ["Germany"]
+  asks: [location]
+  route: plan
+  expect:
+    role: [Frontend Developer, Front-end Developer, Front End Developer]
+    location: Germany
+    location_scope: country
+    country_code: de
+    work_mode: remote
+  why: "Europe spans countries: one question offering covered ones, then a remote country-wide search."
 
 - request: "Analyst, Cambridge"
   asks: [role, location]

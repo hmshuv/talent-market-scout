@@ -10,24 +10,24 @@ from __future__ import annotations
 
 from typing import Any
 
+from scout import countries
 from scout.brief.ad_tips import titled
 from scout.nodes.intake import MAX_CLARIFY_ROUNDS
 from scout.progress import report
 from scout.schemas import COUNTRY_SEARCH_NAMES, HiringRequest, StopNotice, StopReason
+from scout.sources.countries import nearest_searchable, searchable, why_not
 from scout.sources.library import closest, library, replay_only
 from scout.state import ScoutState
 
-COUNTRY_NAMES = {"in": "India", "us": "the US", "gb": "the UK"}
 EXAMPLE_ROLES = ("Data Analyst", "Backend Engineer")
 EXAMPLE_PLACES = ("Bangalore", "London")
 """Defaults for example requests: one Indian and one UK city, so users see both work."""
 MAX_EXAMPLES = 2
 """StopNotice holds two example requests: enough to show the pattern, short to read."""
-EXAMPLE_CITY = {"in": "Bangalore", "us": "New York", "gb": "London"}
-"""A city in the understood country, for the narrower of the two example requests."""
 
 MISSING_ROLE = "A specific job title, e.g. Data Analyst rather than just 'analyst'."
-MISSING_COUNTRY = "A country to search: India, the US or the UK (a city or state is optional)."
+MISSING_COUNTRY = "A country to search (a city or state is optional)."
+NO_SIMILAR = "No similar saved searches."
 
 
 def _understood(request: HiringRequest) -> list[str]:
@@ -35,7 +35,8 @@ def _understood(request: HiringRequest) -> list[str]:
     if request.role:
         lines.append(f"Role: {request.role}")
     if request.location:
-        country = COUNTRY_NAMES.get(request.country_code or "")
+        code = request.country_code
+        country = countries.in_sentence(code) if code is not None else None
         whole = request.location_scope == "country"
         where = f"all of {request.location}" if whole else request.location
         lines.append(f"Location: {where}" + (f", {country}" if country and not whole else ""))
@@ -50,12 +51,19 @@ def _understood(request: HiringRequest) -> list[str]:
 
 def _missing(request: HiringRequest) -> list[str]:
     missing = [] if request.role else [MISSING_ROLE]
-    if request.location and not request.country_code:
+    code = request.country_code
+    if code is not None and not searchable(code):
+        nearest = [countries.in_sentence(c) for c in nearest_searchable(code)]
         missing.append(
-            f"A place we can search: '{request.location}' is outside India, the US and the "
-            "UK, or could be in more than one of them."
+            f"{why_not(code, request.location)} Nearest countries we can search: "
+            f"{', '.join(nearest)}."
         )
-    elif not request.country_code:
+    elif request.location and not code:
+        missing.append(
+            f"A place we can search: '{request.location}' isn't a country we know, or could "
+            "be in more than one."
+        )
+    elif not code:
         missing.append(MISSING_COUNTRY)
     return missing or [MISSING_ROLE]
 
@@ -70,17 +78,18 @@ def _example(role: str, request: HiringRequest, place: str) -> str:
 def _examples(request: HiringRequest) -> list[str]:
     """Two requests that would work, reusing whatever part of this request was usable: the
     country-wide search and one city in it, or two places when no country is known."""
-    if request.country_code:
-        country = COUNTRY_SEARCH_NAMES[request.country_code]
+    code = request.country_code
+    if code is not None and not searchable(code):
+        places = [COUNTRY_SEARCH_NAMES[c] for c in nearest_searchable(code)[:MAX_EXAMPLES]]
+    elif code is not None:
         narrow = request.location if request.location_scope != "country" else None
-        places = [country, narrow or EXAMPLE_CITY[request.country_code]]
+        places = [COUNTRY_SEARCH_NAMES[code], narrow or countries.example_city(code)]
     else:
         places = list(EXAMPLE_PLACES)
     if request.role:
         return [_example(request.role, request, place) for place in places]
-    return [
-        _example(role, request, place) for role, place in zip(EXAMPLE_ROLES, places, strict=True)
-    ]
+    pairs = zip(EXAMPLE_ROLES, places, strict=False)  # nearest may offer fewer places
+    return [_example(role, request, place) for role, place in pairs]
 
 
 NO_POSTINGS = (
@@ -109,8 +118,9 @@ def _reason(state: ScoutState) -> StopReason:
 
 
 def _suggestions(request: HiringRequest) -> list[str]:
-    """Replay mode: only recorded searches, closest role first (anything else would stop
-    again). Live mode: the request's own level, mode and country."""
+    """Replay mode: only related recorded searches (same role family or country), closest
+    first; anything else would stop again or be noise. Live mode: the request's own level,
+    mode and country, or the nearest searchable countries when its own isn't covered."""
     if replay_only():
         recorded = closest(
             request.role, library(), MAX_EXAMPLES, request.location, request.country_code
@@ -121,7 +131,9 @@ def _suggestions(request: HiringRequest) -> list[str]:
 
 def _not_recorded_message(suggestions: list[str]) -> str:
     replayable = (
-        f" Recorded searches you can replay: {'; '.join(suggestions)}." if suggestions else ""
+        f" Recorded searches you can replay: {'; '.join(suggestions)}."
+        if suggestions
+        else f" {NO_SIMILAR}"
     )
     return (
         "This search hasn't been recorded, and live mode is off, so there is no data to "
@@ -171,7 +183,7 @@ def format_stop_notice(notice: StopNotice) -> str:
         lines += [f"  - {qa.question} -> {qa.answer}" for qa in notice.answers]
     lines += ["", "What is still missing:", *(f"  - {line}" for line in notice.missing)]
     if not notice.example_requests:
-        return "\n".join([*lines, "", "No searches have been recorded yet."])
+        return "\n".join([*lines, "", NO_SIMILAR])
     lines += [
         "",
         "Try a request like:",

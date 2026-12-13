@@ -1,16 +1,7 @@
 {
-  "version": 2,
+  "version": 3,
   "source": "Hand-curated project vocabulary and common aliases. No external dataset.",
   "entries": {
-    "India": {
-      "country": "in",
-      "currency": "INR",
-      "scope": "country",
-      "region": null,
-      "aliases": [
-        "Bharat"
-      ]
-    },
     "Karnataka": {
       "country": "in",
       "currency": "INR",
@@ -122,17 +113,6 @@
       "region": "Uttar Pradesh",
       "aliases": []
     },
-    "UK": {
-      "country": "gb",
-      "currency": "GBP",
-      "scope": "country",
-      "region": null,
-      "aliases": [
-        "United Kingdom",
-        "Britain",
-        "Great Britain"
-      ]
-    },
     "England": {
       "country": "gb",
       "currency": "GBP",
@@ -153,17 +133,6 @@
       "scope": "city",
       "region": "England",
       "aliases": []
-    },
-    "US": {
-      "country": "us",
-      "currency": "USD",
-      "scope": "country",
-      "region": null,
-      "aliases": [
-        "USA",
-        "United States",
-        "United States of America"
-      ]
     },
     "Texas": {
       "country": "us",
@@ -310,6 +279,124 @@
       "currency": "GBP",
       "scope": "city",
       "region": "England",
+      "aliases": []
+    },
+    "Stockholm": {
+      "country": "se",
+      "currency": "SEK",
+      "scope": "city",
+      "region": null,
+      "aliases": []
+    },
+    "Gothenburg": {
+      "country": "se",
+      "currency": "SEK",
+      "scope": "city",
+      "region": null,
+      "aliases": [
+        "Göteborg"
+      ]
+    },
+    "Berlin": {
+      "country": "de",
+      "currency": "EUR",
+      "scope": "city",
+      "region": null,
+      "aliases": []
+    },
+    "Munich": {
+      "country": "de",
+      "currency": "EUR",
+      "scope": "city",
+      "region": "Bavaria",
+      "aliases": [
+        "München"
+      ]
+    },
+    "Amsterdam": {
+      "country": "nl",
+      "currency": "EUR",
+      "scope": "city",
+      "region": null,
+      "aliases": []
+    },
+    "Paris": {
+      "country": "fr",
+      "currency": "EUR",
+      "scope": "city",
+      "region": null,
+      "aliases": []
+    },
+    "Dublin": {
+      "country": "ie",
+      "currency": "EUR",
+      "scope": "city",
+      "region": null,
+      "aliases": []
+    },
+    "Toronto": {
+      "country": "ca",
+      "currency": "CAD",
+      "scope": "city",
+      "region": "Ontario",
+      "aliases": []
+    },
+    "Vancouver": {
+      "country": "ca",
+      "currency": "CAD",
+      "scope": "city",
+      "region": "British Columbia",
+      "aliases": []
+    },
+    "Sydney": {
+      "country": "au",
+      "currency": "AUD",
+      "scope": "city",
+      "region": "New South Wales",
+      "aliases": []
+    },
+    "Melbourne": {
+      "country": "au",
+      "currency": "AUD",
+      "scope": "city",
+      "region": "Victoria",
+      "aliases": []
+    },
+    "Dubai": {
+      "country": "ae",
+      "currency": "AED",
+      "scope": "city",
+      "region": null,
+      "aliases": []
+    },
+    "Abu Dhabi": {
+      "country": "ae",
+      "currency": "AED",
+      "scope": "city",
+      "region": null,
+      "aliases": []
+    },
+    "Mexico City": {
+      "country": "mx",
+      "currency": "MXN",
+      "scope": "city",
+      "region": null,
+      "aliases": []
+    },
+    "São Paulo": {
+      "country": "br",
+      "currency": "BRL",
+      "scope": "city",
+      "region": null,
+      "aliases": [
+        "Sao Paulo"
+      ]
+    },
+    "Tokyo": {
+      "country": "jp",
+      "currency": "JPY",
+      "scope": "city",
+      "region": null,
       "aliases": []
     }
   }

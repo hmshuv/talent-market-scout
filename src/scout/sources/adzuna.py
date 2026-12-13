@@ -51,6 +51,12 @@ SORT_BY = "relevance"
 """Pages are capped, so the best-matching postings matter more than the newest;
 max_days_old already handles recency."""
 PUBLISHER = "Adzuna"
+COUNTRIES = frozenset(
+    {"at", "au", "be", "br", "ca", "ch", "de", "es", "fr", "gb", "in", "it", "mx", "nl", "nz",
+     "pl", "sg", "us", "za"}
+)  # fmt: skip
+"""The 19 country sites of the search endpoint: the enum of its {country} path parameter in
+Adzuna's OpenAPI spec (developer.adzuna.com/swagger/spec/test2.json). Any other code 404s."""
 REMOTE_KEYWORD = "remote"
 """Adzuna has no remote filter; its 'what' requires every word, so 'remote' keeps ads that
 say so (and misses remote ads that never use the word: a stated limitation)."""

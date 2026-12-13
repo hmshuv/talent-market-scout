@@ -15,10 +15,22 @@ from typing import Any
 
 import pytest
 
+from scout.config import get_source_settings
 from scout.eval_intake import PLACE_FIELDS, Case, describe, load_cases, problems, run_case, table
 from tests.fakes import InstallModels
 
 CASES = load_cases(Path(__file__).parent / "robustness" / "requests.yaml")
+
+
+@pytest.fixture(autouse=True)
+def shipped_sources(valid_env: dict[str, str], monkeypatch: pytest.MonkeyPatch) -> None:
+    """The set's expectations assume .env.example's SOURCES (Adzuna and JSearch), as the
+    live eval runs with: which countries are searchable depends on the sources. After
+    valid_env, which sets the tests' one-source default."""
+    monkeypatch.setenv("SOURCES", "adzuna,jsearch")
+    get_source_settings.cache_clear()
+
+
 ASKED_FIELDS = {"role": ("role",), "location": PLACE_FIELDS}
 
 

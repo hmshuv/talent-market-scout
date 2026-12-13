@@ -155,7 +155,7 @@ def test_two_vague_answers_end_in_the_stop_notice(
         submit(at, "Answer")
     text = page_text(at)
     assert "What is still missing" in text
-    assert "No searches have been recorded yet." in text
+    assert "No similar saved searches." in text
     assert "Questions and your answers" in text
     assert "- Where should we search? India · US · UK → *no idea*" in text
     assert "Plan (skipped)" in text, "steps never reached are skipped, not pending"

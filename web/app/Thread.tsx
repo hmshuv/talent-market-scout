@@ -255,6 +255,7 @@ export function PlanCard({
         {planSummary(editing ? { ...plan, title_variants: titles } : plan)}
       </p>
       {editing && <p className="muted">{plan.rationale}</p>}
+      {pause.payload.sources_note && <p className="muted">{pause.payload.sources_note}</p>}
       {Object.entries(pause.payload.saved ?? {}).map(([key, value]) => (
         <p key={key}>
           {value} · From your saved preference ·{' '}
@@ -343,9 +344,11 @@ export function PlanCard({
           <label>
             Country
             <select name="country" defaultValue={plan.country_code}>
-              <option value="in">India</option>
-              <option value="us">US</option>
-              <option value="gb">UK</option>
+              {(pause.payload.countries ?? []).map((c) => (
+                <option value={c.code} key={c.code}>
+                  {c.name}
+                </option>
+              ))}
             </select>
           </label>
           <label>
@@ -384,6 +387,7 @@ export function PlanCard({
           <div role="alert" className="caution">
             <strong>We don’t have saved data for this search.</strong>
             <p>Live search is off here. Edit the plan or open a saved search instead.</p>
+            {!recordings.alternatives.length && <p>No similar saved searches.</p>}
             {recordings.alternatives.map((a) => (
               <button
                 disabled={busy}
