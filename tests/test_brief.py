@@ -530,3 +530,22 @@ def test_an_intern_search_states_its_pay_facts_as_a_monthly_stipend() -> None:
     assert median.startswith("median monthly stipend ₹")
     assert "/month" in median
     assert "LPA" not in median
+
+
+@pytest.mark.parametrize(
+    ("reason", "rejected"),
+    [
+        # Groq's correct draft on Data Analyst, Bangalore (13 Dec 2026), rejected before the fix.
+        (
+            "Hiring is competitive because many new ads (64% posted in the last 14 days) "
+            "increase competition and the top 5 employers hold only 19% of postings.",
+            False,
+        ),
+        ("Demand is spread out: the top 5 employers hold just a fifth of ads.", False),
+        ("Hiring is hard because there are only 12 postings for this role.", True),
+        ("A small pool of ads makes this role hard to fill.", True),
+    ],
+)
+def test_a_share_of_postings_is_not_a_sample_size_excuse(reason: str, rejected: bool) -> None:
+    problems = draft_problems(draft(*GOOD, outlook_reason=reason), rules_for(fixture_state()))
+    assert any("Sample size" in p for p in problems) is rejected

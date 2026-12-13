@@ -27,6 +27,16 @@ from scout.schemas import AdTip, BriefDraft, InsightDraft, Posting, count_senten
 SCORE_WORD = re.compile(r"\bscore", re.IGNORECASE)
 CAVEAT_WORDS = re.compile(r"\bdirectional|\bsmall sample", re.IGNORECASE)
 """Ways a sentence can flag a figure from too few postings; the insights use 'directional'."""
+SMALL_SAMPLE = re.compile(
+    r"(?i)\b(?:small set|small pool|limited pool|few|only|just|small sample|thin sample|"
+    r"low volume)\b(?P<between>.{0,55}?)\b(?:postings?|ads?|jobs?|listings?)\b"
+)
+"""A qualifier that belittles a count of postings ('only 12 postings', 'few ads')."""
+SHARE_WORDS = re.compile(r"(?i)%|\bper ?cent\b|\bshare\b|\b(?:half|third|quarter|fifth)\b")
+"""Between qualifier and noun, a share ('only 19% of postings') is a proportion, not a size."""
+DIFFICULTY_WORDS = re.compile(
+    r"(?i)hard|difficult|scarce|rare|competition|competitive|tight market"
+)
 CONFIDENCE_LABEL = re.compile(r"\b(?:high|medium|low)[- ]confidence\b", re.IGNORECASE)
 """A confidence label in the summary reads as jargon; the brief prints it beside each figure."""
 
@@ -181,25 +191,29 @@ def _lead_skill_problems(chosen: list[str], allowed: tuple[str, ...]) -> list[st
     return []
 
 
+def _cites_sample_size(text: str) -> bool:
+    """'only 12 postings', 'a small pool of ads': a count of postings used as a reason.
+    'only 19% of postings' is a share of the sample, not its size, so it does not count."""
+    return any(not SHARE_WORDS.search(m["between"]) for m in SMALL_SAMPLE.finditer(text))
+
+
+def _sample_size_problems(draft: BriefDraft) -> list[str]:
+    """How many postings a search returned says nothing about how hard the hire is."""
+    texts = (draft.outlook_reason, draft.summary, *(i.statement for i in draft.insights))
+    if any(
+        _cites_sample_size(text) and (text == draft.outlook_reason or DIFFICULTY_WORDS.search(text))
+        for text in texts
+    ):
+        return ["Sample size cannot explain hiring difficulty. Use scored signals only."]
+    return []
+
+
 def draft_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
     """Every rule the draft breaks; empty when it can be assembled into the brief."""
     problems = _insight_problems(draft, rules) + _summary_problems(draft.summary, rules)
     problems += _score_problems("outlook_reason", draft.outlook_reason, rules)
     problems += _figure_problems("outlook_reason", draft.outlook_reason, rules.allowed_numbers)
-    for text in (draft.outlook_reason, draft.summary, *(i.statement for i in draft.insights)):
-        if re.search(
-            r"(?i)\b(?:small set|small pool|limited pool|few|only|just|small sample|"
-            r"thin sample|low volume)\b.{0,55}\b(?:postings?|ads?|jobs?|listings?)\b",
-            text,
-        ) and (
-            text == draft.outlook_reason
-            or re.search(
-                r"(?i)hard|difficult|scarce|rare|competition|competitive|tight market", text
-            )
-        ):
-            problems.append(
-                "Sample size cannot explain hiring difficulty. Use scored signals only."
-            )
+    problems += _sample_size_problems(draft)
     problems += _tip_problems(draft, rules)
     problems += required_problems(draft.insights, rules.required)
     problems += _lead_skill_problems(draft.lead_skills, rules.lead_skills)
