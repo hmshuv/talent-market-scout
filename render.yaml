@@ -1,8 +1,8 @@
 # Render Blueprint: one free Docker web service serving the keyless sample gallery.
-# Why these values: a public link must never spend the job-API budgets (live mode and visitor
-# live runs are off, both sources replay) and, if model keys are added, must not burst the
-# free model tiers (pacing and concurrency caps). The image bundles the pre-computed synthetic
-# sample; real recordings are never shipped (see docs/deployment.md).
+# Why these values: a visitor must never spend the job-API budgets (both sources replay; only
+# the owner's browser, unlocked with OWNER_TOKEN, can search JSearch live) and must not burst
+# the free model tiers (pacing and concurrency caps). The image bundles the baked gallery
+# (samples/gallery); raw recordings are never shipped (see docs/deployment.md).
 services:
   - type: web
     name: talent-market-scout
@@ -41,10 +41,20 @@ services:
         value: "10"
       - key: LLM_MAX_CONCURRENT_CALLS
         value: "2"
-      # Optional. Leave unset for a keyless gallery that can spend nothing.
+      # Entered in the dashboard, never committed. Without model keys the gallery still works
+      # and new searches are refused; without OWNER_TOKEN nobody can unlock live search.
       - key: GOOGLE_API_KEY
         sync: false
       - key: GROQ_API_KEY
+        sync: false
+      - key: JSEARCH_API_KEY
+        sync: false
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
+        sync: false
+      # The owner's passcode: live JSearch search for one browser for 12 hours (api/owner.py).
+      - key: OWNER_TOKEN
         sync: false
       - key: EXPOSE_DOCS
         value: "false"

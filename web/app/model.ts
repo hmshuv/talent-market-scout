@@ -58,6 +58,8 @@ export type Line = {
   args?: unknown
   credits?: number
   status?: string
+  /** The event in plain words (scout/narrate.py); absent for technical-only events. */
+  say?: string
 }
 export type Count = { label: string; share: number; count: number; evidence_ids: string[] }
 type Evidence = {
@@ -392,6 +394,89 @@ const STEP_NAMES: Record<string, string> = {
   render: 'Saved the brief',
   stop: 'Stopped the search',
 }
+/** One step of the trace as the client reads it: a pause and its resume are one row. */
+export type TraceRow = {
+  id: string
+  node: string
+  label: string
+  state: 'running' | 'waiting' | 'done' | 'failed'
+  ms?: number
+  says: { text: string; reasoning: boolean }[]
+  answer?: string
+  /** Every event of the step, for 'Technical details': models, timings, caches, arguments. */
+  details: Line[]
+}
+const QUIET = new Set(['start', 'finish', 'tool_latency'])
+/** Group events by node invocation; a paused node and the run that resumes it are merged
+ * into one row carrying the answer given (answers in the order they were given). */
+export function traceRows(lines: Line[], answers: string[] = []): TraceRow[] {
+  const groups = new Map<string, Line[]>()
+  for (const line of lines)
+    groups.set(line.invocation, [...(groups.get(line.invocation) ?? []), line])
+  const rows: TraceRow[] = []
+  let answered = 0
+  for (const [id, items] of groups) {
+    const end = items.find((i) => i.event === 'finish')
+    const last = rows.at(-1)
+    const resumes = last?.state === 'waiting' && last.node === items[0].node
+    const row: TraceRow = resumes
+      ? last!
+      : {
+          id,
+          node: items[0].node,
+          label:
+            items[0].node === 'intake' && last?.node === 'clarify'
+              ? 'Read your answer'
+              : stepName(items[0].node),
+          state: 'running',
+          says: [],
+          details: [],
+        }
+    if (resumes) row.answer = answers[answered++]
+    row.details.push(...items.filter((i) => !QUIET.has(i.event)))
+    for (const said of spoken(items))
+      if (!row.says.some((s) => s.text === said.text)) row.says.push(said)
+    row.state = !end
+      ? 'running'
+      : end.status === 'paused'
+        ? 'waiting'
+        : end.status === 'failed'
+          ? 'failed'
+          : 'done'
+    if (end && end.status !== 'paused') row.ms = (row.ms ?? 0) + (end.latency_ms ?? 0)
+    if (!resumes) rows.push(row)
+  }
+  return rows
+}
+/** The answers a user gave to pauses, in order: each user turn that follows an agent turn. */
+export function pauseAnswers(turns: { user?: string; agent?: string }[]) {
+  return turns.flatMap((t, i) => (t.user && turns[i - 1]?.agent ? [t.user] : []))
+}
+export type AgentState = 'idle' | 'thinking' | 'searching' | 'done'
+const SEARCHING = new Set(['fetch', 'broaden'])
+/** The mark's state: still when idle or waiting for you, a pulse while thinking, a sweep while
+ * searching job sources, settling into a chart once the brief is done. */
+export function agentState(lines: Line[], working: boolean, done: boolean): AgentState {
+  if (done) return 'done'
+  if (!working) return 'idle'
+  const current = lines.findLast((l) => l.event === 'start')?.node
+  return current && SEARCHING.has(current) ? 'searching' : 'thinking'
+}
+/** What the agent is saying now: the narration since the last pause, newest last. */
+export function liveNarration(lines: Line[]) {
+  const paused = lines.findLastIndex((l) => l.event === 'finish' && l.status === 'paused')
+  return spoken(lines.slice(paused + 1))
+}
+/** The narration of these events, each sentence once (a fallback repeats on every call). */
+function spoken(lines: Line[]) {
+  const seen = new Set<string>()
+  return lines.flatMap((l) =>
+    l.say && !seen.has(l.say) && seen.add(l.say)
+      ? [{ text: l.say, reasoning: l.event === 'reasoning' }]
+      : [],
+  )
+}
+
 /** The trace in plain words: what each step did, never its function name. */
 export function stepName(node: string) {
   return STEP_NAMES[node] ?? node.replaceAll('_', ' ')

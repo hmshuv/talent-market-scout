@@ -1,0 +1,276 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "jsearch-916ddde9fc",
+        "jsearch-92dd31f02a",
+        "jsearch-7096e69bc1",
+        "jsearch-555fde06bb",
+        "jsearch-e09cb2198f",
+        "jsearch-0684acac55",
+        "jsearch-fdc337e344",
+        "jsearch-f62041edf9",
+        "jsearch-90a75e12b4",
+        "jsearch-a37660fa48",
+        "jsearch-d7eb5abbc9",
+        "jsearch-5a45e344f2",
+        "jsearch-cb582dd037",
+        "jsearch-d0a98864e8",
+        "jsearch-fc5f5f5f7e"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "jsearch-b558044675",
+        "jsearch-818e1023a8",
+        "jsearch-dec9b363f9",
+        "jsearch-3d3a23b1d6"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "jsearch-09374d7041",
+        "jsearch-c12ab69c41",
+        "jsearch-33e4c073e5",
+        "jsearch-8ff7723929",
+        "jsearch-b7db7c92a0",
+        "jsearch-ce6f1d55c7",
+        "jsearch-b312d2f855"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "jsearch-ee9fe8b14f",
+        "jsearch-e5d4977762",
+        "jsearch-36d06bb227"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "jsearch-916ddde9fc": {
+      "title": "Data Analyst – People Technology (Workday HCM) - 12 month daily-rate contract",
+      "company": "WPP",
+      "url": "https://uk.indeed.com/viewjob?jk=990fc72320b7ac82",
+      "source": "jsearch",
+      "age": 2.375
+    },
+    "jsearch-92dd31f02a": {
+      "title": "Financial Data Analyst – Corporate Bonds",
+      "company": "Project Recruit",
+      "url": "https://uk.linkedin.com/jobs/view/financial-data-analyst-%E2%80%93-corporate-bonds-at-project-recruit-4500287020",
+      "source": "jsearch",
+      "age": 3.375
+    },
+    "jsearch-7096e69bc1": {
+      "title": "Real Estate Data Analyst - Internship Programme 2027",
+      "company": "Newmark",
+      "url": "https://uk.linkedin.com/jobs/view/real-estate-data-analyst-internship-programme-2027-at-newmark-4500170245",
+      "source": "jsearch",
+      "age": 1.375
+    },
+    "jsearch-555fde06bb": {
+      "title": "Senior Product Data Analyst - WISE Platform - Send for Partners",
+      "company": "Wise",
+      "url": "https://wise.jobs/job/senior-product-data-analyst-wise-platform-send-for-partners-in-london-jid-4472",
+      "source": "jsearch",
+      "age": 4.375
+    },
+    "jsearch-e09cb2198f": {
+      "title": "Data Analyst Entry-Level",
+      "company": "ITOL Recruit",
+      "url": "https://jobs.stevenagefc.com/jobs/data-analyst-entry-level-london/3114225847-2/",
+      "source": "jsearch",
+      "age": 1.375
+    },
+    "jsearch-b558044675": {
+      "title": "Performance & Guest Data Analyst",
+      "company": "Pizza Hut of America",
+      "url": "https://www.simplyhired.co.uk/job/kueyJsXLAKZAOmtdogVlAuSZSNubNDoKzSRapVSc68sJ713hvBZP8w",
+      "source": "jsearch",
+      "age": 11.375
+    },
+    "jsearch-ee9fe8b14f": {
+      "title": "Business & Data Analyst – Enterprise Data Platform",
+      "company": "Vbeyond",
+      "url": "https://www.reed.co.uk/jobs/business-data-analyst--enterprise-data-platform/57597414",
+      "source": "jsearch",
+      "age": 22.375
+    },
+    "jsearch-818e1023a8": {
+      "title": "Data Analyst – Central London – Hybrid - £53,000",
+      "company": "Ashdown Group",
+      "url": "https://www.totaljobs.com/job/data-analyst-central-london-hybrid-%C2%A353-000/ashdown-group-job108420506",
+      "source": "jsearch",
+      "age": 9.375
+    },
+    "jsearch-0684acac55": {
+      "title": "Data Analyst - Up to £375/Day - Hybrid Role",
+      "company": "Involved Solutions",
+      "url": "https://jobs.stevenagefc.com/jobs/data-analyst-up-to-375-day-hybrid-role-london/3110444273-2/",
+      "source": "jsearch",
+      "age": 4.375
+    },
+    "jsearch-fdc337e344": {
+      "title": "Data Analyst Apprentice – Supply Chain Insights",
+      "company": "Medtronic",
+      "url": "https://uk.linkedin.com/jobs/view/data-analyst-apprentice-%E2%80%93-supply-chain-insights-at-medtronic-4501376807",
+      "source": "jsearch",
+      "age": 1.375
+    },
+    "jsearch-f62041edf9": {
+      "title": "Graduate Gaming Data Analyst – Shape Player Experiences",
+      "company": "Intralot",
+      "url": "https://uk.jobrapido.com/jobpreview/4439945893835177984",
+      "source": "jsearch",
+      "age": 3.375
+    },
+    "jsearch-09374d7041": {
+      "title": "Data Analyst (ELIGIBLE FOR INTERNAL CANDIDATES ONLY)",
+      "company": "University College London",
+      "url": "https://uk.indeed.com/viewjob?jk=b70ed3c6c5c84426",
+      "source": "jsearch",
+      "age": 17.375
+    },
+    "jsearch-c12ab69c41": {
+      "title": "IT Risk Business Data Analyst  - London - Hybrid",
+      "company": "Salt Search",
+      "url": "https://www.reed.co.uk/jobs/it-risk-business-data-analyst-london-hybrid/57617356",
+      "source": "jsearch",
+      "age": 16.375
+    },
+    "jsearch-33e4c073e5": {
+      "title": "Data Quality Analyst",
+      "company": "Hays",
+      "url": "https://www.hays.co.uk/job-detail/data-quality-analyst-london_4849162",
+      "source": "jsearch",
+      "age": 17.375
+    },
+    "jsearch-90a75e12b4": {
+      "title": "Lead Marketing Analyst",
+      "company": "Harnham",
+      "url": "https://uk.linkedin.com/jobs/view/lead-marketing-analyst-at-harnham-4500568078",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-a37660fa48": {
+      "title": "Master Data Analyst",
+      "company": "Tria Recruitment",
+      "url": "https://uk.jooble.org/jdp/5587160005520883558",
+      "source": "jsearch",
+      "age": 5.375
+    },
+    "jsearch-d7eb5abbc9": {
+      "title": "Senior Data Analyst Maternity Cover, 5 month FTC",
+      "company": "Universal Music",
+      "url": "https://uk.jobrapido.com/jobpreview/3510901724195848192",
+      "source": "jsearch",
+      "age": 5.375
+    },
+    "jsearch-5a45e344f2": {
+      "title": "Data Analyst Trainee",
+      "company": "ITOL Recruit",
+      "url": "https://www.itjobboard.co.uk/job/16955079/data-analyst-trainee/",
+      "source": "jsearch",
+      "age": 2.375
+    },
+    "jsearch-8ff7723929": {
+      "title": "Data Analyst | Clearing",
+      "company": "Marex",
+      "url": "https://uk.linkedin.com/jobs/view/data-analyst-clearing-at-marex-4493929599",
+      "source": "jsearch",
+      "age": 19.375
+    },
+    "jsearch-cb582dd037": {
+      "title": "Data Science Trainee - ITOL Recruit",
+      "company": "ITOL Recruit",
+      "url": "https://jobs.stevenagefc.com/jobs/data-science-trainee-itol-recruit-london/3114006168-2/",
+      "source": "jsearch",
+      "age": 1.375
+    },
+    "jsearch-d0a98864e8": {
+      "title": "Trainee Data Analyst Programme, No Experience Needed | Self Funded",
+      "company": "Londons Professional Accountants",
+      "url": "https://haystackapp.io/jobs/7badd838-f091-4f4e-8dfd-4e293d286ab2",
+      "source": "jsearch",
+      "age": 5.375
+    },
+    "jsearch-b7db7c92a0": {
+      "title": "Data Analyst at Atom Learning in London",
+      "company": "Atom Learning",
+      "url": "https://corporatejob.uk/job?id=51728",
+      "source": "jsearch",
+      "age": 15.375
+    },
+    "jsearch-0c999d96b0": {
+      "title": "Hybrid London Data Analyst | Unlimited Leave",
+      "company": "Tenth Revolution Group",
+      "url": "https://uk.jobrapido.com/jobpreview/4491720195580100608",
+      "source": "jsearch",
+      "age": null
+    },
+    "jsearch-fc5f5f5f7e": {
+      "title": "Data Analyst Training Program",
+      "company": "ITOL Recruit",
+      "url": "https://jobs.stevenagefc.com/jobs/data-analyst-training-program-london/3114378761-2/",
+      "source": "jsearch",
+      "age": 1.375
+    },
+    "jsearch-ce6f1d55c7": {
+      "title": "Data Analyst with VBA and SQL",
+      "company": "Nexus Jobs Limited",
+      "url": "https://www.free-work.com/en-gb/tech-it/job-mission/administrateur-de-base-de-donnee-oracle-sybase/data-analyst-with-vba-and-sql-18",
+      "source": "jsearch",
+      "age": 16.375
+    },
+    "jsearch-e5d4977762": {
+      "title": "HR Data Analyst Intern",
+      "company": "Schlumberger",
+      "url": "https://www.simplyhired.co.uk/job/4P69kW0jQT_5KTsa6MknAIgHzauAVVYJzuW7-CkRx8U5rpSlQtIjLg",
+      "source": "jsearch",
+      "age": 22.375
+    },
+    "jsearch-dec9b363f9": {
+      "title": "Senior Data Analyst, Cross-Border Payments",
+      "company": "WNU",
+      "url": "https://www.totaljobs.com/job/senior-data-analyst-cross-border-payments/wnu-job108430066",
+      "source": "jsearch",
+      "age": 8.375
+    },
+    "jsearch-3d3a23b1d6": {
+      "title": "Senior Data Analyst II",
+      "company": "Elsevier",
+      "url": "https://uk.jooble.org/jdp/-5490419711104540543",
+      "source": "jsearch",
+      "age": 8.375
+    },
+    "jsearch-b312d2f855": {
+      "title": "Data Analyst – Mortgage Migration",
+      "company": "Hays",
+      "url": "https://www.hays.co.uk/job-detail/data-analyst-%E2%80%93-mortgage-migration-london_4849195",
+      "source": "jsearch",
+      "age": 17.375
+    },
+    "jsearch-36d06bb227": {
+      "title": "Lead Data Analyst",
+      "company": "AWD online",
+      "url": "https://www.awdo.co.uk/jobs/lead-data-analyst-croydon-south-london/12264-1/",
+      "source": "jsearch",
+      "age": 22.375
+    }
+  },
+  "recording": {
+    "source": "jsearch",
+    "variant": "data analyst",
+    "location": "london",
+    "country": "gb",
+    "remote": false,
+    "max_days_old": 30,
+    "pages": 3
+  },
+  "recorded_at": "2026-12-12T21:50:42.809006+00:00"
+}

@@ -1,0 +1,266 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "jsearch-95864d8da7",
+        "jsearch-b68bbcfeac",
+        "jsearch-cb0368887b",
+        "jsearch-e6f39d03fc",
+        "jsearch-d21374d412",
+        "jsearch-48a9fa64cb",
+        "jsearch-301aa851bc",
+        "jsearch-79beaeef38",
+        "jsearch-5c72e330c3",
+        "jsearch-ae17092d0d",
+        "jsearch-9b7cd8a5e3",
+        "jsearch-b82b2733d2",
+        "jsearch-71968aaba1",
+        "jsearch-a1e293836d",
+        "jsearch-bc83851880",
+        "jsearch-3fe00bdcb9"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "jsearch-f838c7daf5",
+        "jsearch-624125af6c",
+        "jsearch-5c02023563",
+        "jsearch-81ee7df0a5"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "jsearch-f08a7cb431",
+        "jsearch-8b5b6d4c34",
+        "jsearch-ee207c960a",
+        "jsearch-325a98443f",
+        "jsearch-727414d034"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "jsearch-b467b32873",
+        "jsearch-5bce0af041"
+      ]
+    },
+    {
+      "label": "28–34 days",
+      "ids": [
+        "jsearch-ff24f1ffa1"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "jsearch-95864d8da7": {
+      "title": "AI STEM Engineer in Bangalore, Hyderabad",
+      "company": "STEMx",
+      "url": "https://in.linkedin.com/jobs/view/ai-stem-engineer-in-bangalore-hyderabad-at-stemx-4501073422",
+      "source": "jsearch",
+      "age": 2.2083333333333335
+    },
+    "jsearch-b68bbcfeac": {
+      "title": "Senior Machine Learning Engineer - Generative AI, ML Engineer, Chatbot",
+      "company": "MNR Solutions Pvt Ltd",
+      "url": "https://www.shine.com/jobs/senior-machine-learning-engineer-generative-ai-ml-engineer-chatbot/mnr-solutions-pvt-ltd/20215016",
+      "source": "jsearch",
+      "age": 2.2083333333333335
+    },
+    "jsearch-cb0368887b": {
+      "title": "IN_Senior Associate_AI/ML Engineer_GCC_Advisory_Bangalore",
+      "company": "PwC India",
+      "url": "https://www.foundit.in/job/in-senior-associate-ai-ml-engineer-gcc-advisory-bangalore-pwc-india-bengaluru-bangalore-70243376",
+      "source": "jsearch",
+      "age": 1.2083333333333333
+    },
+    "jsearch-e6f39d03fc": {
+      "title": "Senior AI Ops Engineer I",
+      "company": "Bottomline",
+      "url": "https://in.linkedin.com/jobs/view/senior-ai-ops-engineer-i-at-bottomline-4458196129",
+      "source": "jsearch",
+      "age": 3.2083333333333335
+    },
+    "jsearch-f838c7daf5": {
+      "title": "AIML Engineer",
+      "company": "The Briminc",
+      "url": "https://www.thebriminc.com/jobs/aiml-engineer-bangalore-hybrid-mode-required-at-it-mnc-brim-20261204-0117",
+      "source": "jsearch",
+      "age": 9.208333333333334
+    },
+    "jsearch-d21374d412": {
+      "title": "Sr Agentic AI - AWS Engineer",
+      "company": "Next Digital Recruitment",
+      "url": "https://in.linkedin.com/jobs/view/sr-agentic-ai-aws-engineer-at-next-digital-recruitment-4499165022",
+      "source": "jsearch",
+      "age": 1.2083333333333333
+    },
+    "jsearch-48a9fa64cb": {
+      "title": "Data Scientist/Machine Learning Engineer",
+      "company": "Zorba Consulting India Pvt. Ltd.",
+      "url": "https://in.jooble.org/jdp/-5591530993013047393",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-301aa851bc": {
+      "title": "Senior Machine Learning Engineer - LLM, NLP, AI",
+      "company": "MNR Solutions Pvt Ltd",
+      "url": "https://www.shine.com/jobs/senior-machine-learning-engineer-llm-nlp-ai/mnr-solutions-pvt-ltd/20211634",
+      "source": "jsearch",
+      "age": 4.208333333333333
+    },
+    "jsearch-79beaeef38": {
+      "title": "ML Engineer-Advanced Analytics",
+      "company": "IBM",
+      "url": "https://www.instahyre.com/job-554874-ml-engineer-advanced-analytics-at-ibm-bangalore/",
+      "source": "jsearch",
+      "age": 5.208333333333333
+    },
+    "jsearch-f08a7cb431": {
+      "title": "AI Engineer-Internal-1",
+      "company": "Embitel Technologies",
+      "url": "https://abekus.ai/job/ai-engineer-internal-1-ef4c67ae",
+      "source": "jsearch",
+      "age": 17.208333333333332
+    },
+    "jsearch-5c72e330c3": {
+      "title": "AI Security Engineer - GCP",
+      "company": "programming.com",
+      "url": "https://in.jooble.org/jdp/908618883098789732",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-ae17092d0d": {
+      "title": "Staff Engineer-AI/ML",
+      "company": "Tejas Networks",
+      "url": "https://in.linkedin.com/jobs/view/staff-engineer-ai-ml-at-tejas-networks-4493405528",
+      "source": "jsearch",
+      "age": 2.2083333333333335
+    },
+    "jsearch-8b5b6d4c34": {
+      "title": "Forward Deployed Engineering Expert - Application/AI/ML Engineering, SAP Industry AI",
+      "company": "SAP",
+      "url": "https://careers.sap.com/job/Bangalore-Forward-Deployed-Engineering-Expert-ApplicationAIML-Engineering%2C-SAP-Industry-AI-KA-562149/1459603133/",
+      "source": "jsearch",
+      "age": 20.208333333333332
+    },
+    "jsearch-624125af6c": {
+      "title": "Ai/ml/gen Ai Engineer Bengaluru",
+      "company": "Ascendion",
+      "url": "https://www.shine.com/jobs/ai-ml-gen-ai-engineer-bengaluru/ascendion/20181344",
+      "source": "jsearch",
+      "age": 11.208333333333334
+    },
+    "jsearch-9b7cd8a5e3": {
+      "title": "Principal Machine Learning Engineer - Generative AI & Agentic Systems",
+      "company": "i-zest Global",
+      "url": "https://in.jooble.org/jdp/741680730524776140",
+      "source": "jsearch",
+      "age": 5.208333333333333
+    },
+    "jsearch-b82b2733d2": {
+      "title": "AI/ML Compiler & Runtime Software Engineer",
+      "company": "GlobalFoundries",
+      "url": "https://in.linkedin.com/jobs/view/ai-ml-compiler-runtime-software-engineer-at-globalfoundries-4497432114",
+      "source": "jsearch",
+      "age": 4.208333333333333
+    },
+    "jsearch-71968aaba1": {
+      "title": "GEN AI Walkin Drive - Bangalore Whitefield",
+      "company": "HCL Technologies Limited",
+      "url": "https://www.jobleads.com/in/job/gen-ai-walkin-drive-bangalore-whitefield--bengaluru--ed15f0eb3eccb99c9769e6fb496e63e2c",
+      "source": "jsearch",
+      "age": 6.208333333333333
+    },
+    "jsearch-a1e293836d": {
+      "title": "Exciting Career Opportunities at BDO RISE! We're Hiring AI Engineers for Senior Associate & Manager Roles in Bangalore!",
+      "company": "BDO RISE",
+      "url": "https://in.linkedin.com/jobs/view/exciting-career-opportunities-at-bdo-rise%21-we-re-hiring-ai-engineers-for-senior-associate-manager-roles-in-bangalore%21-at-bdo-rise-4499497547",
+      "source": "jsearch",
+      "age": 5.208333333333333
+    },
+    "jsearch-bc83851880": {
+      "title": "Sr ML Engineer",
+      "company": "Uber",
+      "url": "https://jobs.uber.com/en/jobs/305376",
+      "source": "jsearch",
+      "age": 6.208333333333333
+    },
+    "jsearch-5c02023563": {
+      "title": "AI/ML Engineer - Data Modeling",
+      "company": "Mobile Programming LLC",
+      "url": "https://in.jooble.org/jdp/1879547927036067752",
+      "source": "jsearch",
+      "age": 9.208333333333334
+    },
+    "jsearch-b467b32873": {
+      "title": "AI/ML Engineer(Gen AI)",
+      "company": "Maersk Training",
+      "url": "https://reachbox.in/jobs/25887-ai-ml-engineer-gen-ai-maersk-training",
+      "source": "jsearch",
+      "age": 23.208333333333332
+    },
+    "jsearch-ee207c960a": {
+      "title": "Graduate Trainee  AI & ML Technologies",
+      "company": "CGI",
+      "url": "https://www.shine.com/jobs/graduate-trainee-ai-ml-technologies/cgi/20155659",
+      "source": "jsearch",
+      "age": 17.208333333333332
+    },
+    "jsearch-ff24f1ffa1": {
+      "title": "Sr SW engineer- AI/ML",
+      "company": "GE Vernova",
+      "url": "https://careers.gevernova.com/sr-sw-engineer-ai-ml/job/R5051104",
+      "source": "jsearch",
+      "age": 30.208333333333332
+    },
+    "jsearch-325a98443f": {
+      "title": "Principal AI Engineer — ML / MLOps Platform Architect",
+      "company": "Ecolab Inc.",
+      "url": "https://jobs.ecolab.com/global/en/job/R00305083/Principal-AI-Engineer-%E2%80%94-ML-MLOps-Platform-Architect",
+      "source": "jsearch",
+      "age": 20.208333333333332
+    },
+    "jsearch-3fe00bdcb9": {
+      "title": "Sr System Validation and AI Eval Engr",
+      "company": "Ericsson",
+      "url": "https://in.linkedin.com/jobs/view/sr-system-validation-and-ai-eval-engr-at-ericsson-4499346314",
+      "source": "jsearch",
+      "age": 3.2083333333333335
+    },
+    "jsearch-5bce0af041": {
+      "title": "Senior Data Scientist - ML Engineering",
+      "company": "Mutual Consulting Services",
+      "url": "https://www.hirist.com/j/senior-data-scientist-ml-engineering-1685496",
+      "source": "jsearch",
+      "age": 21.208333333333332
+    },
+    "jsearch-727414d034": {
+      "title": "AI /ML Engineer",
+      "company": "People Prime Worldwide Private Limited",
+      "url": "https://in.jooble.org/jdp/-5978671612670814602",
+      "source": "jsearch",
+      "age": 20.208333333333332
+    },
+    "jsearch-81ee7df0a5": {
+      "title": "AI/ML Engineer – Media Industry | VisionKrid | Bangalore",
+      "company": "VisionKrid",
+      "url": "https://www.jobleads.com/in/job/ai-ml-engineer-media-industry-visionkrid-bangalore--bengaluru--e1ea9529e8e578ad38af7d783eabc50c7",
+      "source": "jsearch",
+      "age": 7.208333333333333
+    }
+  },
+  "recording": {
+    "source": "jsearch",
+    "variant": "ai/ml engineer",
+    "location": "bangalore",
+    "country": "in",
+    "remote": false,
+    "max_days_old": 30,
+    "pages": 3
+  },
+  "recorded_at": "2026-12-12T21:50:15.290608+00:00"
+}

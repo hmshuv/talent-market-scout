@@ -437,6 +437,12 @@ def intake(state: ScoutState, *, use_cache: bool = True) -> dict[str, Any]:
     if questions and rounds < MAX_CLARIFY_ROUNDS:
         update["pending_questions"] = questions
         report("intake", f"Need {len(questions)} answer(s) before searching")
+        emit(
+            "ask",
+            f"Asking about {', '.join(q.about for q in questions)}",
+            topics=[q.about for q in questions],
+            reasons=assessment.ambiguities[:2],
+        )
     elif questions:
         update["warnings"] = [_out_of_rounds_warning(parsed, assessment.ambiguities)]
     else:

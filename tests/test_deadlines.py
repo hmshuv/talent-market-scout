@@ -48,6 +48,37 @@ def test_a_stalled_model_hands_over_at_its_attempt_limit(install_models: Install
     assert ATTEMPT <= time.monotonic() - began < ATTEMPT + 0.3
 
 
+def test_intake_hands_over_sooner_than_other_fast_nodes(install_models: InstallModels) -> None:
+    """A person waits on intake (and on each clarify answer it parses): its attempt limit is
+    tighter than the fast purpose's, and only inside intake."""
+    assert config.INTAKE_ATTEMPT_TIMEOUT_S == 8.0
+    short = ATTEMPT / 2
+    install_models([HANG], [VALID])
+    node = bounded(lambda state: structured_call(ClarityAssessment, PROMPT, purpose="fast"), short)
+    began = time.monotonic()
+    _, label = node({})
+    assert label == "openai:fallback-model"
+    assert short <= time.monotonic() - began < ATTEMPT
+    assert llm._attempt_cap.get() is None, "the cap ends with the node"
+
+
+def test_the_graph_gives_intake_the_short_limit(
+    monkeypatch: pytest.MonkeyPatch, valid_env: dict[str, str]
+) -> None:
+    from scout import graph
+
+    seen: list[float | None] = []
+
+    def spy(state: Any) -> Any:
+        seen.append(llm._attempt_cap.get())
+        raise RuntimeError("stop here")
+
+    monkeypatch.setattr(graph, "intake", spy)
+    with pytest.raises(RuntimeError, match="stop here"):
+        start(new_graph())
+    assert seen == [config.INTAKE_ATTEMPT_TIMEOUT_S]
+
+
 def test_a_stall_is_not_retried(install_models: InstallModels) -> None:
     first, _ = install_models([HANG, VALID], [HANG])
     with pytest.raises(StructuredCallError) as caught:

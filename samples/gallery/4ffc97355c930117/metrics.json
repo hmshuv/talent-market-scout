@@ -1,0 +1,721 @@
+{
+  "location_label": "Bangalore",
+  "elsewhere_ids": [],
+  "unspecified_location_ids": [],
+  "previous": null,
+  "demand": {
+    "relevant_count": 22,
+    "evidence_ids": [
+      "5993036576",
+      "5992088766",
+      "5994074692",
+      "5969569058",
+      "5983568755",
+      "5971227025",
+      "5969966402",
+      "5974797440",
+      "jsearch-d63907dd91",
+      "jsearch-78ebca1b17",
+      "jsearch-5007bac22b",
+      "jsearch-1aa17445dc",
+      "jsearch-be4bc17e40",
+      "jsearch-74c31eda1b",
+      "jsearch-9359225a08",
+      "jsearch-0c4097d303",
+      "jsearch-5aeac2439f",
+      "jsearch-49fe986f7a",
+      "jsearch-66509265a8",
+      "jsearch-e24feb01cd",
+      "jsearch-b2ac6246b4",
+      "jsearch-9b54275955"
+    ],
+    "as_of": "2026-12-11T00:00:00Z",
+    "dated_count": 22,
+    "posted_within": [
+      {
+        "label": "last 7 days",
+        "count": 9,
+        "share": 0.4090909090909091,
+        "evidence_ids": [
+          "5993036576",
+          "5992088766",
+          "5994074692",
+          "jsearch-d63907dd91",
+          "jsearch-9359225a08",
+          "jsearch-5aeac2439f",
+          "jsearch-66509265a8",
+          "jsearch-e24feb01cd",
+          "jsearch-b2ac6246b4"
+        ]
+      },
+      {
+        "label": "last 14 days",
+        "count": 15,
+        "share": 0.6818181818181818,
+        "evidence_ids": [
+          "5993036576",
+          "5992088766",
+          "5994074692",
+          "5983568755",
+          "jsearch-d63907dd91",
+          "jsearch-78ebca1b17",
+          "jsearch-1aa17445dc",
+          "jsearch-74c31eda1b",
+          "jsearch-9359225a08",
+          "jsearch-5aeac2439f",
+          "jsearch-49fe986f7a",
+          "jsearch-66509265a8",
+          "jsearch-e24feb01cd",
+          "jsearch-b2ac6246b4",
+          "jsearch-9b54275955"
+        ]
+      },
+      {
+        "label": "last 30 days",
+        "count": 22,
+        "share": 1.0,
+        "evidence_ids": [
+          "5993036576",
+          "5992088766",
+          "5994074692",
+          "5969569058",
+          "5983568755",
+          "5971227025",
+          "5969966402",
+          "5974797440",
+          "jsearch-d63907dd91",
+          "jsearch-78ebca1b17",
+          "jsearch-5007bac22b",
+          "jsearch-1aa17445dc",
+          "jsearch-be4bc17e40",
+          "jsearch-74c31eda1b",
+          "jsearch-9359225a08",
+          "jsearch-0c4097d303",
+          "jsearch-5aeac2439f",
+          "jsearch-49fe986f7a",
+          "jsearch-66509265a8",
+          "jsearch-e24feb01cd",
+          "jsearch-b2ac6246b4",
+          "jsearch-9b54275955"
+        ]
+      }
+    ],
+    "median_age_days": 10.0,
+    "unique_employers": 14,
+    "unknown_employer_count": 0,
+    "top_employers": [
+      {
+        "label": "Allegis Global Solutions",
+        "count": 4,
+        "share": 0.18181818181818182,
+        "evidence_ids": [
+          "5969569058",
+          "5983568755",
+          "5971227025",
+          "5969966402"
+        ]
+      },
+      {
+        "label": "TE Connectivity",
+        "count": 4,
+        "share": 0.18181818181818182,
+        "evidence_ids": [
+          "5993036576",
+          "5992088766",
+          "jsearch-5aeac2439f",
+          "jsearch-e24feb01cd"
+        ]
+      },
+      {
+        "label": "Amazon",
+        "count": 3,
+        "share": 0.13636363636363635,
+        "evidence_ids": [
+          "5974797440",
+          "jsearch-66509265a8",
+          "jsearch-b2ac6246b4"
+        ]
+      },
+      {
+        "label": "8080-Johnson & Johnson Private Limited Legal Entity",
+        "count": 1,
+        "share": 0.045454545454545456,
+        "evidence_ids": [
+          "jsearch-74c31eda1b"
+        ]
+      },
+      {
+        "label": "Brillio",
+        "count": 1,
+        "share": 0.045454545454545456,
+        "evidence_ids": [
+          "jsearch-d63907dd91"
+        ]
+      }
+    ],
+    "top5_employer_share": 0.5909090909090909,
+    "seniority_mix": [
+      {
+        "label": "mid",
+        "count": 7,
+        "share": 0.3181818181818182,
+        "evidence_ids": [
+          "5993036576",
+          "5969569058",
+          "5983568755",
+          "5971227025",
+          "5969966402",
+          "jsearch-78ebca1b17",
+          "jsearch-e24feb01cd"
+        ]
+      },
+      {
+        "label": "senior",
+        "count": 7,
+        "share": 0.3181818181818182,
+        "evidence_ids": [
+          "5992088766",
+          "5974797440",
+          "jsearch-d63907dd91",
+          "jsearch-be4bc17e40",
+          "jsearch-5aeac2439f",
+          "jsearch-b2ac6246b4",
+          "jsearch-9b54275955"
+        ]
+      },
+      {
+        "label": "any",
+        "count": 6,
+        "share": 0.2727272727272727,
+        "evidence_ids": [
+          "5994074692",
+          "jsearch-5007bac22b",
+          "jsearch-74c31eda1b",
+          "jsearch-0c4097d303",
+          "jsearch-49fe986f7a",
+          "jsearch-66509265a8"
+        ]
+      },
+      {
+        "label": "lead",
+        "count": 2,
+        "share": 0.09090909090909091,
+        "evidence_ids": [
+          "jsearch-1aa17445dc",
+          "jsearch-9359225a08"
+        ]
+      }
+    ],
+    "work_mode_mix": [
+      {
+        "label": "any",
+        "count": 20,
+        "share": 0.9090909090909091,
+        "evidence_ids": [
+          "5993036576",
+          "5992088766",
+          "5994074692",
+          "5969569058",
+          "5983568755",
+          "5971227025",
+          "5969966402",
+          "5974797440",
+          "jsearch-d63907dd91",
+          "jsearch-5007bac22b",
+          "jsearch-1aa17445dc",
+          "jsearch-74c31eda1b",
+          "jsearch-9359225a08",
+          "jsearch-0c4097d303",
+          "jsearch-5aeac2439f",
+          "jsearch-49fe986f7a",
+          "jsearch-66509265a8",
+          "jsearch-e24feb01cd",
+          "jsearch-b2ac6246b4",
+          "jsearch-9b54275955"
+        ]
+      },
+      {
+        "label": "onsite",
+        "count": 1,
+        "share": 0.045454545454545456,
+        "evidence_ids": [
+          "jsearch-be4bc17e40"
+        ]
+      },
+      {
+        "label": "remote",
+        "count": 1,
+        "share": 0.045454545454545456,
+        "evidence_ids": [
+          "jsearch-78ebca1b17"
+        ]
+      }
+    ],
+    "market_size": 16,
+    "market_query": "Adzuna search: \"business intelligence analyst\" in Bangalore, India, last 30 days",
+    "dominant_seniority": null
+  },
+  "pay": {
+    "currency": "INR",
+    "period": "annual",
+    "sample_size": 0,
+    "evidence_ids": [],
+    "p25": null,
+    "median": null,
+    "p75": null,
+    "iqr_to_median": null,
+    "minimum": null,
+    "maximum": null,
+    "minimum_ids": [],
+    "maximum_ids": [],
+    "disclosed_count": 0,
+    "disclosed_ids": [],
+    "disclosure_rate": 0.0,
+    "source_split": {},
+    "predicted_excluded_ids": [],
+    "currency_mismatch_ids": [],
+    "outlier_ids": [],
+    "outlier_method": null
+  },
+  "skills": {
+    "basis": "all",
+    "analysed_count": 22,
+    "with_skills_count": 12,
+    "with_skills_ids": [
+      "jsearch-d63907dd91",
+      "jsearch-78ebca1b17",
+      "jsearch-5007bac22b",
+      "jsearch-1aa17445dc",
+      "jsearch-be4bc17e40",
+      "jsearch-74c31eda1b",
+      "jsearch-9359225a08",
+      "jsearch-0c4097d303",
+      "jsearch-49fe986f7a",
+      "jsearch-66509265a8",
+      "jsearch-b2ac6246b4",
+      "jsearch-9b54275955"
+    ],
+    "top_skills": [
+      {
+        "label": "Power BI",
+        "count": 8,
+        "share": 0.6666666666666666,
+        "evidence_ids": [
+          "jsearch-d63907dd91",
+          "jsearch-5007bac22b",
+          "jsearch-1aa17445dc",
+          "jsearch-be4bc17e40",
+          "jsearch-74c31eda1b",
+          "jsearch-49fe986f7a",
+          "jsearch-66509265a8",
+          "jsearch-9b54275955"
+        ]
+      },
+      {
+        "label": "SQL",
+        "count": 8,
+        "share": 0.6666666666666666,
+        "evidence_ids": [
+          "jsearch-d63907dd91",
+          "jsearch-78ebca1b17",
+          "jsearch-5007bac22b",
+          "jsearch-9359225a08",
+          "jsearch-0c4097d303",
+          "jsearch-49fe986f7a",
+          "jsearch-b2ac6246b4",
+          "jsearch-9b54275955"
+        ]
+      },
+      {
+        "label": "Tableau",
+        "count": 7,
+        "share": 0.5833333333333334,
+        "evidence_ids": [
+          "jsearch-d63907dd91",
+          "jsearch-78ebca1b17",
+          "jsearch-5007bac22b",
+          "jsearch-74c31eda1b",
+          "jsearch-9359225a08",
+          "jsearch-66509265a8",
+          "jsearch-b2ac6246b4"
+        ]
+      },
+      {
+        "label": "ETL",
+        "count": 6,
+        "share": 0.5,
+        "evidence_ids": [
+          "jsearch-78ebca1b17",
+          "jsearch-5007bac22b",
+          "jsearch-1aa17445dc",
+          "jsearch-9359225a08",
+          "jsearch-0c4097d303",
+          "jsearch-b2ac6246b4"
+        ]
+      },
+      {
+        "label": "Python",
+        "count": 6,
+        "share": 0.5,
+        "evidence_ids": [
+          "jsearch-5007bac22b",
+          "jsearch-1aa17445dc",
+          "jsearch-74c31eda1b",
+          "jsearch-0c4097d303",
+          "jsearch-66509265a8",
+          "jsearch-b2ac6246b4"
+        ]
+      },
+      {
+        "label": "Databricks",
+        "count": 4,
+        "share": 0.3333333333333333,
+        "evidence_ids": [
+          "jsearch-74c31eda1b",
+          "jsearch-9359225a08",
+          "jsearch-0c4097d303",
+          "jsearch-9b54275955"
+        ]
+      },
+      {
+        "label": "R",
+        "count": 4,
+        "share": 0.3333333333333333,
+        "evidence_ids": [
+          "jsearch-5007bac22b",
+          "jsearch-1aa17445dc",
+          "jsearch-66509265a8",
+          "jsearch-b2ac6246b4"
+        ]
+      },
+      {
+        "label": "Google Cloud Platform",
+        "count": 3,
+        "share": 0.25,
+        "evidence_ids": [
+          "jsearch-78ebca1b17",
+          "jsearch-74c31eda1b",
+          "jsearch-0c4097d303"
+        ]
+      },
+      {
+        "label": "Microsoft Excel",
+        "count": 3,
+        "share": 0.25,
+        "evidence_ids": [
+          "jsearch-5007bac22b",
+          "jsearch-be4bc17e40",
+          "jsearch-66509265a8"
+        ]
+      },
+      {
+        "label": "Amazon Web Services",
+        "count": 2,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-74c31eda1b",
+          "jsearch-0c4097d303"
+        ]
+      },
+      {
+        "label": "ELT",
+        "count": 2,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-0c4097d303",
+          "jsearch-b2ac6246b4"
+        ]
+      },
+      {
+        "label": "Java",
+        "count": 2,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-d63907dd91",
+          "jsearch-66509265a8"
+        ]
+      },
+      {
+        "label": "Microsoft Azure",
+        "count": 2,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-74c31eda1b",
+          "jsearch-0c4097d303"
+        ]
+      },
+      {
+        "label": "Power Query",
+        "count": 2,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-49fe986f7a",
+          "jsearch-9b54275955"
+        ]
+      },
+      {
+        "label": "Quicksight",
+        "count": 2,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-66509265a8",
+          "jsearch-b2ac6246b4"
+        ]
+      }
+    ],
+    "merged_spellings": {
+      "Power BI": [
+        "PowerBI"
+      ],
+      "Google Cloud Platform": [
+        "GCP",
+        "Google Cloud"
+      ],
+      "Microsoft Excel": [
+        "Excel"
+      ],
+      "Amazon Web Services": [
+        "AWS"
+      ],
+      "Microsoft Azure": [
+        "Azure"
+      ],
+      "Quicksight": [
+        "QuickSight"
+      ]
+    }
+  },
+  "confidence": {
+    "demand": {
+      "level": "Medium",
+      "reason": "22 relevant postings"
+    },
+    "compensation": {
+      "level": "Low",
+      "reason": "0 salaries"
+    },
+    "skills": {
+      "level": "Low",
+      "reason": "12 postings list skills, top skill in 8 of 12"
+    }
+  },
+  "outlook": {
+    "score": 0.7987012987012987,
+    "label": "Hard to fill",
+    "lean": null,
+    "confidence": {
+      "level": "Medium",
+      "reason": "3 of 5 signals had enough data"
+    },
+    "signals": [
+      {
+        "name": "market_size",
+        "value": 16.0,
+        "difficulty": 1.0,
+        "weight": 0.3,
+        "direction": "harder",
+        "explanation": "16 ads listed on Adzuna: a small set of comparable openings raises the difficulty estimate."
+      },
+      {
+        "name": "freshness",
+        "value": 0.6818181818181818,
+        "difficulty": 0.6818181818181818,
+        "weight": 0.35,
+        "direction": "harder",
+        "explanation": "68% of postings went up in the last 14 days: many new ads, so employers are competing for candidates right now."
+      },
+      {
+        "name": "skill_specialisation",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.2,
+        "direction": null,
+        "explanation": "Not scored: 12 postings list skills (needs 30)."
+      },
+      {
+        "name": "pay_spread",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.1,
+        "direction": null,
+        "explanation": "Not scored: 0 stated salaries (needs 10)."
+      },
+      {
+        "name": "employer_spread",
+        "value": 0.5909090909090909,
+        "difficulty": 0.40909090909090906,
+        "weight": 0.05,
+        "direction": "neutral",
+        "explanation": "the top 5 employers hold 59% of postings: a mix of large and small hirers."
+      }
+    ],
+    "cutoffs": "Favourable below 0.4, Competitive from 0.4 to 0.6, Hard to fill from 0.6 (0 easy, 1 hard)."
+  },
+  "coverage": {
+    "pay": {
+      "with_data": 0,
+      "base": 22,
+      "share": 0.0,
+      "eligible": false,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": "no usable stated salary in 100% of postings (22 of 22); too few to report"
+    },
+    "skills": {
+      "with_data": 12,
+      "base": 22,
+      "share": 0.5454545454545454,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "seniority": {
+      "with_data": 16,
+      "base": 22,
+      "share": 0.7272727272727273,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "work_mode": {
+      "with_data": 2,
+      "base": 22,
+      "share": 0.09090909090909091,
+      "eligible": false,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": "work mode not stated in 91% of postings (20 of 22); too few to report"
+    },
+    "posting_age": {
+      "with_data": 22,
+      "base": 22,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "employer": {
+      "with_data": 22,
+      "base": 22,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "top_employers": {
+      "with_data": 11,
+      "base": 22,
+      "share": 0.5,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "channels": {
+      "with_data": 14,
+      "base": 22,
+      "share": 0.6363636363636364,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    }
+  },
+  "assumptions": [
+    "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+    "A posting's pay is the midpoint of its stated range.",
+    "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+    "A stated salary with no currency is taken to be in the country's currency.",
+    "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+    "Adzuna returns only a snippet of each description, so skill shares undercount how often a skill is really asked for; they are comparable with each other, not absolute."
+  ],
+  "conversion": null,
+  "channels": {
+    "analysed_count": 22,
+    "named_count": 14,
+    "boards": [
+      {
+        "label": "LinkedIn",
+        "count": 5,
+        "share": 0.35714285714285715,
+        "evidence_ids": [
+          "jsearch-d63907dd91",
+          "jsearch-5007bac22b",
+          "jsearch-1aa17445dc",
+          "jsearch-b2ac6246b4",
+          "jsearch-9b54275955"
+        ]
+      },
+      {
+        "label": "Shine",
+        "count": 3,
+        "share": 0.21428571428571427,
+        "evidence_ids": [
+          "jsearch-78ebca1b17",
+          "jsearch-be4bc17e40",
+          "jsearch-0c4097d303"
+        ]
+      },
+      {
+        "label": "Jobrapido",
+        "count": 2,
+        "share": 0.14285714285714285,
+        "evidence_ids": [
+          "jsearch-5aeac2439f",
+          "jsearch-e24feb01cd"
+        ]
+      },
+      {
+        "label": "JobLeads",
+        "count": 1,
+        "share": 0.07142857142857142,
+        "evidence_ids": [
+          "jsearch-49fe986f7a"
+        ]
+      },
+      {
+        "label": "Jooble",
+        "count": 1,
+        "share": 0.07142857142857142,
+        "evidence_ids": [
+          "jsearch-74c31eda1b"
+        ]
+      },
+      {
+        "label": "NextHire",
+        "count": 1,
+        "share": 0.07142857142857142,
+        "evidence_ids": [
+          "jsearch-9359225a08"
+        ]
+      },
+      {
+        "label": "Talent",
+        "count": 1,
+        "share": 0.07142857142857142,
+        "evidence_ids": [
+          "jsearch-66509265a8"
+        ]
+      }
+    ],
+    "search_engine": {
+      "label": "Adzuna",
+      "count": 8,
+      "share": 0.36363636363636365,
+      "evidence_ids": [
+        "5993036576",
+        "5992088766",
+        "5994074692",
+        "5969569058",
+        "5983568755",
+        "5971227025",
+        "5969966402",
+        "5974797440"
+      ]
+    }
+  }
+}

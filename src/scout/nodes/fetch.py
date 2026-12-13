@@ -32,7 +32,7 @@ from scout.analysis.relevance import relevant_ids
 from scout.config import ConfigError
 from scout.llm import StructuredCallError, tool_turn
 from scout.nodes.broaden import ENOUGH_POSTINGS, MAX_BROADENS, should_broaden
-from scout.nodes.plan import describe_plan
+from scout.nodes.plan import describe_plan, known_scope
 from scout.progress import report
 from scout.prompts.fetch import build_fetch_messages
 from scout.schemas import COUNTRY_SEARCH_NAMES, Country, Posting, SearchPlan, SearchScope
@@ -366,7 +366,9 @@ def market_context(
 def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     """Search every enabled source for the approved plan and add the postings not seen
     before."""
-    plan = state["plan"]
+    plan, corrected = known_scope(state["plan"])
+    if corrected:
+        emit("scope", corrected, location=plan.location, scope=plan.location_scope)
     report("fetch", f"Searching job sources: {describe_plan(plan)}")
     token = preferred.set(tuple(state.get("preferred_sources", [])))
     try:
@@ -379,9 +381,18 @@ def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     everything = [*known.values(), *new.values()]
     relevant = len(relevant_ids(everything, plan.title_variants))
     report("fetch", f"{len(everything)} postings so far, {relevant} with a matching title")
+    emit(
+        "found",
+        f"{len(new)} new, {added.duplicates} duplicates, {relevant}/{len(everything)} relevant",
+        postings=len(new),
+        duplicates=added.duplicates,
+        relevant=relevant,
+        total=len(everything),
+    )
     market, market_notes = market_context(plan, collected.totals, relevant)
     return {
         **market,
+        **({"plan": plan} if corrected else {}),
         "wider_ids": [*state.get("wider_ids", []), *new]
         if plan.location_scope == "country"
         and state.get("approved_scope", plan).location_scope != "country"
@@ -396,6 +407,10 @@ def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
         "queries_run": collected.queries,
         "searches": collected.searches,
         "models_used": models,
-        "tech_notes": list(dict.fromkeys([*collected.warnings, *added.notes, *market_notes])),
+        "tech_notes": list(
+            dict.fromkeys(
+                [*collected.warnings, *added.notes, *market_notes, *filter(None, [corrected])]
+            )
+        ),
         "warnings": _thin_sample_warning(relevant, state, collected.steps),
     }

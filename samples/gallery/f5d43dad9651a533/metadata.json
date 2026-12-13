@@ -1,0 +1,642 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "6000805227",
+        "6002220974",
+        "6001461608",
+        "6002218969",
+        "5995666089",
+        "6000804540",
+        "5996767200",
+        "5996252513",
+        "5997996462",
+        "5994548741",
+        "6000814523",
+        "jsearch-537860eaca",
+        "5993508417",
+        "6001429083",
+        "5996926719",
+        "5993596793",
+        "5993356835",
+        "5996255177",
+        "jsearch-7f2c0b05d0",
+        "jsearch-18b9fefe6e",
+        "jsearch-5fbbdd1e39",
+        "jsearch-8d6816f20c",
+        "jsearch-57939d39ae",
+        "jsearch-a537ae6125",
+        "jsearch-782f667ad5",
+        "jsearch-4bb55b8644",
+        "jsearch-aa514050d4",
+        "jsearch-aa0b1e2c6c",
+        "jsearch-2f6b8200c0",
+        "jsearch-f2df63e73b",
+        "jsearch-1f951489c9"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "5983734064",
+        "5989783492",
+        "5987239980",
+        "5987233012",
+        "5988869393",
+        "5991319463",
+        "5986177203",
+        "5990723811",
+        "5987462482",
+        "5983333533",
+        "5988869388",
+        "5987835937",
+        "5986479610",
+        "5989786317",
+        "5988271203",
+        "5984919007",
+        "5985833675",
+        "jsearch-9dcaff8767",
+        "jsearch-d8cd1c9f1b",
+        "jsearch-2da7580348"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "5982300432",
+        "5979238099",
+        "5975254354",
+        "jsearch-4c9e5045f7",
+        "jsearch-fcc5c877eb",
+        "jsearch-61a7275b97",
+        "jsearch-80cda9fa19",
+        "jsearch-12d179239a"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "5969568911",
+        "5972370915",
+        "5972408749",
+        "5970531286",
+        "5973111570",
+        "5967974292",
+        "5972595057",
+        "5970562569",
+        "jsearch-a3be897d15",
+        "jsearch-c67049f8b2",
+        "jsearch-529c6a850a",
+        "jsearch-145d30e375"
+      ]
+    },
+    {
+      "label": "28–34 days",
+      "ids": [
+        "5964774530",
+        "5964494066",
+        "5964782207",
+        "5965395340"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "5969568911": {
+      "title": "Data Analyst",
+      "company": "Eurofins GSC IT DC",
+      "url": "https://www.adzuna.in/details/5969568911",
+      "source": "adzuna",
+      "age": 25.249918981481482
+    },
+    "5983734064": {
+      "title": "Data Analyst",
+      "company": "Smiths Detection",
+      "url": "https://www.adzuna.in/details/5983734064",
+      "source": "adzuna",
+      "age": 12.238125
+    },
+    "5989783492": {
+      "title": "Data Analyst",
+      "company": "India’s first online school",
+      "url": "https://www.adzuna.in/details/5989783492",
+      "source": "adzuna",
+      "age": 8.611724537037038
+    },
+    "5987239980": {
+      "title": "Data Analyst",
+      "company": "ascendion",
+      "url": "https://www.adzuna.in/details/5987239980",
+      "source": "adzuna",
+      "age": 10.128460648148149
+    },
+    "5972370915": {
+      "title": "Data Analyst",
+      "company": "Gururo",
+      "url": "https://www.adzuna.in/details/5972370915",
+      "source": "adzuna",
+      "age": 23.135324074074074
+    },
+    "5982300432": {
+      "title": "Data Analyst",
+      "company": "IBM",
+      "url": "https://www.adzuna.in/details/5982300432",
+      "source": "adzuna",
+      "age": 14.12976851851852
+    },
+    "5964774530": {
+      "title": "Data Analyst",
+      "company": "Fam",
+      "url": "https://www.adzuna.in/details/5964774530",
+      "source": "adzuna",
+      "age": 29.603090277777778
+    },
+    "6000805227": {
+      "title": "Data Analyst",
+      "company": "Kyndryl",
+      "url": "https://www.adzuna.in/details/6000805227",
+      "source": "adzuna",
+      "age": 1.0016898148148148
+    },
+    "6002220974": {
+      "title": "Data Analyst",
+      "company": "Target",
+      "url": "https://www.adzuna.in/details/6002220974",
+      "source": "adzuna",
+      "age": 0.0
+    },
+    "6001461608": {
+      "title": "Data Analyst",
+      "company": "Cisco",
+      "url": "https://www.adzuna.in/details/6001461608",
+      "source": "adzuna",
+      "age": 0.5935069444444444
+    },
+    "6002218969": {
+      "title": "Data Analyst",
+      "company": "Cisco",
+      "url": "https://www.adzuna.in/details/6002218969",
+      "source": "adzuna",
+      "age": 0.0022569444444444442
+    },
+    "5972408749": {
+      "title": "Data Analyst",
+      "company": "Aditi Tech Consulting Private Limited",
+      "url": "https://www.adzuna.in/details/5972408749",
+      "source": "adzuna",
+      "age": 23.1303125
+    },
+    "5979238099": {
+      "title": "Data Analyst",
+      "company": "Zimmer Biomet",
+      "url": "https://www.adzuna.in/details/5979238099",
+      "source": "adzuna",
+      "age": 17.004236111111112
+    },
+    "5995666089": {
+      "title": "Data Analyst",
+      "company": "Danaher Corporation",
+      "url": "https://www.adzuna.in/details/5995666089",
+      "source": "adzuna",
+      "age": 4.003159722222223
+    },
+    "6000804540": {
+      "title": "Data Analyst",
+      "company": "Insight Global",
+      "url": "https://www.adzuna.in/details/6000804540",
+      "source": "adzuna",
+      "age": 1.0017476851851852
+    },
+    "5996767200": {
+      "title": "Senior Data Analyst",
+      "company": "Smiths Detection",
+      "url": "https://www.adzuna.in/details/5996767200",
+      "source": "adzuna",
+      "age": 3.228009259259259
+    },
+    "5987233012": {
+      "title": "Sr. Data Analyst",
+      "company": "Time Hack Consulting",
+      "url": "https://www.adzuna.in/details/5987233012",
+      "source": "adzuna",
+      "age": 10.130810185185185
+    },
+    "5988869393": {
+      "title": "Senior Data Analyst",
+      "company": "Eurofins GSC IT DC",
+      "url": "https://www.adzuna.in/details/5988869393",
+      "source": "adzuna",
+      "age": 9.225023148148148
+    },
+    "5996252513": {
+      "title": "Data Analyst II",
+      "company": "MiQ",
+      "url": "https://www.adzuna.in/details/5996252513",
+      "source": "adzuna",
+      "age": 3.6074652777777776
+    },
+    "5997996462": {
+      "title": "Senior Data Analyst",
+      "company": "Scripbox",
+      "url": "https://www.adzuna.in/details/5997996462",
+      "source": "adzuna",
+      "age": 2.6657291666666665
+    },
+    "5991319463": {
+      "title": "Data Analyst- Finance",
+      "company": "Paytm",
+      "url": "https://www.adzuna.in/details/5991319463",
+      "source": "adzuna",
+      "age": 7.609282407407408
+    },
+    "5986177203": {
+      "title": "(Senior) Data Analyst",
+      "company": "Euromonitor",
+      "url": "https://www.adzuna.in/details/5986177203",
+      "source": "adzuna",
+      "age": 10.771215277777777
+    },
+    "5970531286": {
+      "title": "Senior Data Analyst",
+      "company": "Noora Health",
+      "url": "https://www.adzuna.in/details/5970531286",
+      "source": "adzuna",
+      "age": 24.609016203703703
+    },
+    "5994548741": {
+      "title": "Senior Data Analyst",
+      "company": "7-Eleven Global Solution Center – India",
+      "url": "https://www.adzuna.in/details/5994548741",
+      "source": "adzuna",
+      "age": 4.76837962962963
+    },
+    "5973111570": {
+      "title": "AI Data Analyst",
+      "company": "Rockwell Automation",
+      "url": "https://www.adzuna.in/details/5973111570",
+      "source": "adzuna",
+      "age": 22.592881944444443
+    },
+    "5990723811": {
+      "title": "Senior Data Analyst",
+      "company": "Epsilon",
+      "url": "https://www.adzuna.in/details/5990723811",
+      "source": "adzuna",
+      "age": 8.005219907407408
+    },
+    "5987462482": {
+      "title": "Senior Data Analyst",
+      "company": "Target",
+      "url": "https://www.adzuna.in/details/5987462482",
+      "source": "adzuna",
+      "age": 10.003414351851852
+    },
+    "5964494066": {
+      "title": "Clinical Data Analyst",
+      "company": "HyrHub",
+      "url": "https://www.adzuna.in/details/5964494066",
+      "source": "adzuna",
+      "age": 29.76071759259259
+    },
+    "5983333533": {
+      "title": "DATA ANALYST L3",
+      "company": "Wipro",
+      "url": "https://www.adzuna.in/details/5983333533",
+      "source": "adzuna",
+      "age": 12.771793981481482
+    },
+    "6000814523": {
+      "title": "Sr. Data Analyst",
+      "company": "Stanley Black and Decker",
+      "url": "https://www.adzuna.in/details/6000814523",
+      "source": "adzuna",
+      "age": 1.0007986111111111
+    },
+    "jsearch-537860eaca": {
+      "title": "Clinical Data Analyst II",
+      "company": "Labcorp",
+      "url": "https://careers.labcorp.com/clinical-data-analyst-ii/job/2636699",
+      "source": "jsearch",
+      "age": 1.0338310185185184
+    },
+    "5975254354": {
+      "title": "Blockchain Reference Data Analyst",
+      "company": "Lukka",
+      "url": "https://www.adzuna.in/details/5975254354",
+      "source": "adzuna",
+      "age": 20.59962962962963
+    },
+    "5964782207": {
+      "title": "Finance and Strategy Data Analyst",
+      "company": "Stripe",
+      "url": "https://www.adzuna.in/details/5964782207",
+      "source": "adzuna",
+      "age": 29.597638888888888
+    },
+    "5988869388": {
+      "title": "BI/Data Analyst - Power Platform",
+      "company": "Eurofins GSC IT DC",
+      "url": "https://www.adzuna.in/details/5988869388",
+      "source": "adzuna",
+      "age": 9.225023148148148
+    },
+    "5993508417": {
+      "title": "Data Analyst-IDI-CSR COE",
+      "company": "Sattva Consulting",
+      "url": "https://www.adzuna.in/details/5993508417",
+      "source": "adzuna",
+      "age": 5.610960648148148
+    },
+    "6001429083": {
+      "title": "Senior Analyst/Associate - Data Analyst",
+      "company": "Future Standard",
+      "url": "https://www.adzuna.in/details/6001429083",
+      "source": "adzuna",
+      "age": 0.61
+    },
+    "5967974292": {
+      "title": "Business Analyst Data Analyst JobID JC0015828",
+      "company": "WLEN WorldJobs LLP",
+      "url": "https://www.adzuna.in/details/5967974292",
+      "source": "adzuna",
+      "age": 26.60582175925926
+    },
+    "5996926719": {
+      "title": "Lead, Digital Governance and IT Data Analyst",
+      "company": "Schneider Electric",
+      "url": "https://www.adzuna.in/details/5996926719",
+      "source": "adzuna",
+      "age": 3.1202199074074075
+    },
+    "5993596793": {
+      "title": "Data Operation Analyst",
+      "company": "Acme Services Private Limited",
+      "url": "https://www.adzuna.in/details/5993596793",
+      "source": "adzuna",
+      "age": 5.5137731481481485
+    },
+    "5972595057": {
+      "title": "Data Analyst and Auditor Support - Environment Health and Safety",
+      "company": "3M",
+      "url": "https://www.adzuna.in/details/5972595057",
+      "source": "adzuna",
+      "age": 23.009074074074075
+    },
+    "5970562569": {
+      "title": "Data Science Analyst",
+      "company": "eBay",
+      "url": "https://www.adzuna.in/details/5970562569",
+      "source": "adzuna",
+      "age": 24.594166666666666
+    },
+    "5987835937": {
+      "title": "Data Management Analyst",
+      "company": "Weekday AI",
+      "url": "https://www.adzuna.in/details/5987835937",
+      "source": "adzuna",
+      "age": 9.770497685185186
+    },
+    "5986479610": {
+      "title": "Data Visualization - Analyst",
+      "company": "JPMorganChase",
+      "url": "https://www.adzuna.in/details/5986479610",
+      "source": "adzuna",
+      "age": 10.599143518518519
+    },
+    "5989786317": {
+      "title": "Data Management Analyst",
+      "company": "Weekday",
+      "url": "https://www.adzuna.in/details/5989786317",
+      "source": "adzuna",
+      "age": 8.610138888888889
+    },
+    "5993356835": {
+      "title": "Senior Data Analyst, Ingredients (6 Months Fixed Contract)",
+      "company": "Euromonitor",
+      "url": "https://www.adzuna.in/details/5993356835",
+      "source": "adzuna",
+      "age": 5.769282407407408
+    },
+    "5996255177": {
+      "title": "Salesforce Data & Reporting Analyst",
+      "company": "Cushman & Wakefield",
+      "url": "https://www.adzuna.in/details/5996255177",
+      "source": "adzuna",
+      "age": 3.6060416666666666
+    },
+    "5988271203": {
+      "title": "Senior Data Governance Analyst",
+      "company": "Finastra Technology",
+      "url": "https://www.adzuna.in/details/5988271203",
+      "source": "adzuna",
+      "age": 9.608229166666666
+    },
+    "5984919007": {
+      "title": "Product Development Data Analyst and Client Reporting Specialist, Assistant Vice President",
+      "company": "State Street",
+      "url": "https://www.adzuna.in/details/5984919007",
+      "source": "adzuna",
+      "age": 11.588472222222222
+    },
+    "5985833675": {
+      "title": "Data Science Analyst - Cigna Healthcare",
+      "company": "The Cigna Group",
+      "url": "https://www.adzuna.in/details/5985833675",
+      "source": "adzuna",
+      "age": 11.002476851851851
+    },
+    "5965395340": {
+      "title": "Sr. Data Research Analyst II",
+      "company": "RELX INC",
+      "url": "https://www.adzuna.in/details/5965395340",
+      "source": "adzuna",
+      "age": 29.011446759259258
+    },
+    "jsearch-7f2c0b05d0": {
+      "title": "Senior Financial Data Analyst | Bangalore, IN",
+      "company": "Moody's",
+      "url": "https://www.efinancialcareers.com/jobs-India-Bangalore-Senior_Financial_Data_Analyst.id25073085",
+      "source": "jsearch",
+      "age": 2.5338310185185184
+    },
+    "jsearch-18b9fefe6e": {
+      "title": "Analyst- MDM Data Steward",
+      "company": "HARMAN India",
+      "url": "https://in.linkedin.com/jobs/view/analyst-mdm-data-steward-at-harman-india-4497423805",
+      "source": "jsearch",
+      "age": 5.533831018518518
+    },
+    "jsearch-5fbbdd1e39": {
+      "title": "Data Analyst | Bangalore, IN",
+      "company": "S&P Global",
+      "url": "https://www.efinancialcareers.com/jobs-India-Bangalore-Data_Analyst.id25063094",
+      "source": "jsearch",
+      "age": 5.533831018518518
+    },
+    "jsearch-8d6816f20c": {
+      "title": "Senior Data Analyst (SQL, Power BI)",
+      "company": "Eurofins",
+      "url": "https://www.shine.com/jobs/senior-data-analyst-sql-power-bi/eurofins/20203925",
+      "source": "jsearch",
+      "age": 5.533831018518518
+    },
+    "jsearch-57939d39ae": {
+      "title": "Data Analyst (Power BI, Python, SQL)- Internal Audit domain, Bangalore",
+      "company": "Talent Leads Consultants",
+      "url": "https://www.shine.com/jobs/data-analyst-power-bi-python-sql-internal-audit-domain-bangalore/talent-leads-consultants/20205932",
+      "source": "jsearch",
+      "age": 5.533831018518518
+    },
+    "jsearch-9dcaff8767": {
+      "title": "Data Analyst – Analytics Engineering & AI",
+      "company": "Thermo Fisher Scientific",
+      "url": "https://jobs.thermofisher.com/global/en/job/R-01369315/Data-Analyst-Analytics-Engineering-AI",
+      "source": "jsearch",
+      "age": 11.53383101851852
+    },
+    "jsearch-4c9e5045f7": {
+      "title": "Business and Data analyst",
+      "company": "NTT DATA  Services",
+      "url": "https://careers-inc.nttdata.com/job/Bangalore-Business-and-Data-analyst-KA/1453688600/",
+      "source": "jsearch",
+      "age": 18.53383101851852
+    },
+    "jsearch-d8cd1c9f1b": {
+      "title": "Lead Data Analyst – Enterprise Data & Analytics",
+      "company": "First Citizens India",
+      "url": "https://in.linkedin.com/jobs/view/lead-data-analyst-%E2%80%93-enterprise-data-analytics-at-first-citizens-india-4497603461",
+      "source": "jsearch",
+      "age": 11.53383101851852
+    },
+    "jsearch-a537ae6125": {
+      "title": "Python Data Analyst",
+      "company": "Danaher",
+      "url": "https://in.jooble.org/rjdp/2866109571248597963",
+      "source": "jsearch",
+      "age": 5.533831018518518
+    },
+    "jsearch-782f667ad5": {
+      "title": "Business Analyst (Data Analysis)",
+      "company": "whitefield careers",
+      "url": "https://www.shine.com/jobs/business-analyst-data-analysis/whitefield-careers/20201413",
+      "source": "jsearch",
+      "age": 6.533831018518518
+    },
+    "jsearch-4bb55b8644": {
+      "title": "Data Analyst – Power BI_106593",
+      "company": "99Interview",
+      "url": "https://www.jobleads.com/in/job/data-analyst-power-bi-106593--bengaluru--e0d3b94cd2fd8c3013a1fa8bc8bea00e5",
+      "source": "jsearch",
+      "age": 4.533831018518518
+    },
+    "jsearch-2da7580348": {
+      "title": "Project Warranty Data Analyst [RS eLOCO]",
+      "company": "Alstom",
+      "url": "https://jobsearch.alstom.com/job/Bangalore-Project-Warranty-Data-Analyst-RS-eLOCO-KA/1445165933/",
+      "source": "jsearch",
+      "age": 9.53383101851852
+    },
+    "jsearch-aa514050d4": {
+      "title": "Data Analyst - Digital Workplace (M/F)",
+      "company": "AIRBUS INDIA PRIVATE LIMITED",
+      "url": "https://www.aerocontact.com/en/aerospace-aviation-jobs/data-analyst-digital-workplace-hf~1218602.html",
+      "source": "jsearch",
+      "age": 6.533831018518518
+    },
+    "jsearch-fcc5c877eb": {
+      "title": "C2H - Cognizant - Data Analyst - F2F 28TH - Bangalore",
+      "company": "Nityo Infotech",
+      "url": "https://www.shine.com/jobs/c2h-cognizant-data-analyst-f2f-th-bangalore/nityo-infotech/20166714?jobtype=cr&position_in_results=1067",
+      "source": "jsearch",
+      "age": 14.53383101851852
+    },
+    "jsearch-aa0b1e2c6c": {
+      "title": "SQL Data Analyst",
+      "company": "Sutherland Global Service Limited",
+      "url": "https://in.linkedin.com/jobs/view/sql-data-analyst-at-sutherland-global-service-limited-4485718309",
+      "source": "jsearch",
+      "age": 5.533831018518518
+    },
+    "jsearch-2f6b8200c0": {
+      "title": "Intern Associate Data Analyst",
+      "company": "Labcorp",
+      "url": "https://in.jooble.org/jdp/-1397440559205426364",
+      "source": "jsearch",
+      "age": 4.533831018518518
+    },
+    "jsearch-61a7275b97": {
+      "title": "Data Analyst - Digital Products",
+      "company": "Honda Digital Innovation, India",
+      "url": "https://in.linkedin.com/jobs/view/data-analyst-digital-products-at-honda-digital-innovation-india-4494792758",
+      "source": "jsearch",
+      "age": 18.53383101851852
+    },
+    "jsearch-80cda9fa19": {
+      "title": "Data Analyst| Infoede| Bangalore|",
+      "company": "Info Edge",
+      "url": "https://www.shine.com/jobs/data-analyst-infoede-bangalore/info-edge/20169313",
+      "source": "jsearch",
+      "age": 14.53383101851852
+    },
+    "jsearch-a3be897d15": {
+      "title": "Sr. Data Analyst - MS Excel",
+      "company": "Yash Technologies",
+      "url": "https://www.simplyhired.co.in/job/MohDY7_UnlBnXL-1YSgictcqmxfCjbqTCqXvtVeEhsCw-BjSeD3pXg",
+      "source": "jsearch",
+      "age": 27.53383101851852
+    },
+    "jsearch-f2df63e73b": {
+      "title": "Clinical Data Analyst",
+      "company": "Labcorp",
+      "url": "https://www.jobhai.com/technician-clinical-data-analyst-job-in-labcorp-malur-bangalore-3-to-6-plus-years-1796650679-8802251-jid",
+      "source": "jsearch",
+      "age": 6.533831018518518
+    },
+    "jsearch-1f951489c9": {
+      "title": "Senior Data Analyst, Ingredients (6 Months Fixed Contract)",
+      "company": "Euromonitor International",
+      "url": "https://in.linkedin.com/jobs/view/senior-data-analyst-ingredients-6-months-fixed-contract-at-euromonitor-international-4498055848",
+      "source": "jsearch",
+      "age": 6.533831018518518
+    },
+    "jsearch-c67049f8b2": {
+      "title": "Data Engineer Lead - Data Analytics - Analytics & Data Engineering",
+      "company": "Google Operations Center",
+      "url": "https://googleoperationscenter.com/jobs/38669/",
+      "source": "jsearch",
+      "age": 25.53383101851852
+    },
+    "jsearch-529c6a850a": {
+      "title": "Reporting and Data Analytics",
+      "company": "Vy Systems",
+      "url": "https://cutshort.io/job/Reporting-and-Data-Analytics-Bengaluru-Bangalore-Vy-Systems-pjDPxgKj",
+      "source": "jsearch",
+      "age": 24.53383101851852
+    },
+    "jsearch-145d30e375": {
+      "title": "Indium Software - Data Analyst - SQL/Python",
+      "company": "INDIUM",
+      "url": "https://www.hirist.com/j/indium-software-data-analyst-sql-python-1684051",
+      "source": "jsearch",
+      "age": 27.53383101851852
+    },
+    "jsearch-12d179239a": {
+      "title": "Manager - Data Analytics (Lead Data Scientist)",
+      "company": "Mahindra & Mahindra Limited",
+      "url": "https://jobs.mahindracareers.com/job/Bangalore-Manager-Data-Analytics-%28Lead-Data-Scientist%29-Bang/1382884800/",
+      "source": "jsearch",
+      "age": 14.53383101851852
+    }
+  },
+  "recording": {
+    "source": "jsearch",
+    "variant": "data analyst",
+    "location": "bangalore",
+    "country": "in",
+    "remote": false,
+    "max_days_old": 30,
+    "pages": 3
+  },
+  "recorded_at": "2026-12-13T09:54:43.562559+00:00"
+}

@@ -1,0 +1,658 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "5996272986",
+        "5996272974",
+        "5996272924",
+        "5996272946",
+        "5998828794",
+        "5994772344",
+        "5994772531",
+        "5994771972",
+        "5996233668",
+        "5996233695",
+        "5996234394",
+        "5994422570",
+        "5996234281",
+        "5998542776",
+        "5998828680",
+        "6002099189",
+        "5992672821",
+        "6000488072",
+        "5998727785",
+        "5996789173",
+        "5994772126",
+        "5994772110",
+        "5994772122",
+        "6002259707",
+        "5996234345",
+        "5998415936",
+        "5998545403",
+        "jsearch-0166248b56",
+        "jsearch-150247dab9",
+        "jsearch-71862306b5",
+        "jsearch-d239a7d44c",
+        "jsearch-ff26e8795c",
+        "jsearch-699cb9cb96",
+        "jsearch-5fcd51e765",
+        "jsearch-713c7a0010",
+        "jsearch-3acc0d85cc",
+        "jsearch-f8d887a265",
+        "jsearch-8bd86d699c",
+        "jsearch-6005582a32",
+        "jsearch-a229d1fa87",
+        "jsearch-48db1dadbb",
+        "jsearch-603cd4b0fe",
+        "jsearch-8d5e4458ba",
+        "jsearch-127567da27",
+        "jsearch-50e2841761",
+        "jsearch-d0c8b14bc4",
+        "jsearch-5bd161ebf5",
+        "jsearch-e4e2251792",
+        "jsearch-41b3cf53d6",
+        "jsearch-778ca28d39",
+        "jsearch-6881f71b0b"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "5984561747",
+        "5989969751",
+        "5989970167",
+        "5989969575",
+        "5991432659",
+        "5989976910",
+        "5988225894",
+        "5989975507",
+        "5989973410",
+        "5989975869",
+        "jsearch-1b1f8268ef"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "5975947797",
+        "5978285826",
+        "5978094675",
+        "5981751202",
+        "5977899503",
+        "5977578645",
+        "5982115249",
+        "5977579997",
+        "5978619355",
+        "5977571764",
+        "jsearch-c14cf7c57f"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "5972180668",
+        "5973258212",
+        "jsearch-c076a63da4"
+      ]
+    },
+    {
+      "label": "28–34 days",
+      "ids": [
+        "5965013914"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "5996272986": {
+      "title": "Confluent - Staff Software Engineer - Infrastructure",
+      "company": "IBM",
+      "url": "https://www.adzuna.com/land/ad/5996272986",
+      "source": "adzuna",
+      "age": 3.649386574074074
+    },
+    "5996272974": {
+      "title": "Confluent - Staff Software Engineer - Infrastructure",
+      "company": "IBM",
+      "url": "https://www.adzuna.com/land/ad/5996272974",
+      "source": "adzuna",
+      "age": 3.649386574074074
+    },
+    "5996272924": {
+      "title": "Confluent Senior Software Engineer II, Secure Compute",
+      "company": "IBM",
+      "url": "https://www.adzuna.com/land/ad/5996272924",
+      "source": "adzuna",
+      "age": 3.649398148148148
+    },
+    "5996272946": {
+      "title": "Confluent Senior Software Engineer II, Secure Compute",
+      "company": "IBM",
+      "url": "https://www.adzuna.com/land/ad/5996272946",
+      "source": "adzuna",
+      "age": 3.649398148148148
+    },
+    "5984561747": {
+      "title": "Software Engineering Supervisor",
+      "company": "Powell Industries",
+      "url": "https://www.adzuna.com/land/ad/5984561747",
+      "source": "adzuna",
+      "age": 11.846805555555555
+    },
+    "5975947797": {
+      "title": "Software Engineer",
+      "company": "Jobot",
+      "url": "https://www.adzuna.com/land/ad/5975947797",
+      "source": "adzuna",
+      "age": 19.98896990740741
+    },
+    "5978285826": {
+      "title": "Full Stack Software Engineer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5978285826",
+      "source": "adzuna",
+      "age": 17.859780092592594
+    },
+    "5978094675": {
+      "title": "Software Engineer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5978094675",
+      "source": "adzuna",
+      "age": 18.022256944444443
+    },
+    "5981751202": {
+      "title": "Software Engineer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5981751202",
+      "source": "adzuna",
+      "age": 14.833043981481481
+    },
+    "5989969751": {
+      "title": "Software Engineer",
+      "company": "Actalent",
+      "url": "https://www.adzuna.com/land/ad/5989969751",
+      "source": "adzuna",
+      "age": 8.518159722222222
+    },
+    "5989970167": {
+      "title": "Software Engineer",
+      "company": "Judge Group, Inc.",
+      "url": "https://www.adzuna.com/land/ad/5989970167",
+      "source": "adzuna",
+      "age": 8.517893518518518
+    },
+    "5998828794": {
+      "title": "Software Engineer",
+      "company": "Judge Group, Inc.",
+      "url": "https://www.adzuna.com/land/ad/5998828794",
+      "source": "adzuna",
+      "age": 2.248854166666667
+    },
+    "5994772344": {
+      "title": "Architect Software Engineer",
+      "company": "Housecall Pro",
+      "url": "https://www.adzuna.com/land/ad/5994772344",
+      "source": "adzuna",
+      "age": 4.683923611111111
+    },
+    "5994772531": {
+      "title": "Architect Software Engineer",
+      "company": "Housecall Pro",
+      "url": "https://www.adzuna.com/land/ad/5994772531",
+      "source": "adzuna",
+      "age": 4.6838194444444445
+    },
+    "5994771972": {
+      "title": "Architect Software Engineer",
+      "company": "Housecall Pro",
+      "url": "https://www.adzuna.com/land/ad/5994771972",
+      "source": "adzuna",
+      "age": 4.684050925925926
+    },
+    "5996233668": {
+      "title": "Staff Software Engineer",
+      "company": "dbt Labs",
+      "url": "https://www.adzuna.com/land/ad/5996233668",
+      "source": "adzuna",
+      "age": 3.6874189814814815
+    },
+    "5996233695": {
+      "title": "Staff Software Engineer",
+      "company": "dbt Labs",
+      "url": "https://www.adzuna.com/land/ad/5996233695",
+      "source": "adzuna",
+      "age": 3.6874189814814815
+    },
+    "5996234394": {
+      "title": "Staff Software Engineer",
+      "company": "dbt Labs",
+      "url": "https://www.adzuna.com/land/ad/5996234394",
+      "source": "adzuna",
+      "age": 3.6871064814814813
+    },
+    "5994422570": {
+      "title": "Principal Software Engineer",
+      "company": "Jobot",
+      "url": "https://www.adzuna.com/land/ad/5994422570",
+      "source": "adzuna",
+      "age": 4.925543981481481
+    },
+    "5996234281": {
+      "title": "Java Software Engineer",
+      "company": "Charles Schwab",
+      "url": "https://www.adzuna.com/land/ad/5996234281",
+      "source": "adzuna",
+      "age": 3.6871296296296294
+    },
+    "5977899503": {
+      "title": "Coder (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5977899503",
+      "source": "adzuna",
+      "age": 18.109189814814815
+    },
+    "5998542776": {
+      "title": "Software Engineer",
+      "company": "Apex Systems",
+      "url": "https://www.adzuna.com/land/ad/5998542776",
+      "source": "adzuna",
+      "age": 2.419259259259259
+    },
+    "5998828680": {
+      "title": "Software Engineer",
+      "company": "Robert Half",
+      "url": "https://www.adzuna.com/land/ad/5998828680",
+      "source": "adzuna",
+      "age": 2.2500810185185185
+    },
+    "5977578645": {
+      "title": "Mobile Software Engineer (part time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5977578645",
+      "source": "adzuna",
+      "age": 18.436006944444443
+    },
+    "6002099189": {
+      "title": "Data Software Engineer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/6002099189",
+      "source": "adzuna",
+      "age": 0.14923611111111112
+    },
+    "5992672821": {
+      "title": "3D Software Engineer",
+      "company": "Peterson Technology Partners",
+      "url": "https://www.adzuna.com/land/ad/5992672821",
+      "source": "adzuna",
+      "age": 6.510925925925926
+    },
+    "5989969575": {
+      "title": "Senior Software Engineer",
+      "company": "Judge Group, Inc.",
+      "url": "https://www.adzuna.com/land/ad/5989969575",
+      "source": "adzuna",
+      "age": 8.518194444444445
+    },
+    "6000488072": {
+      "title": "Senior Software Engineer",
+      "company": "Judge Group, Inc.",
+      "url": "https://www.adzuna.com/land/ad/6000488072",
+      "source": "adzuna",
+      "age": 1.2466435185185185
+    },
+    "5965013914": {
+      "title": "Software Engineer (Starship)",
+      "company": "SpaceX",
+      "url": "https://www.adzuna.com/land/ad/5965013914",
+      "source": "adzuna",
+      "age": 29.413576388888888
+    },
+    "5972180668": {
+      "title": "Software Engineer (Starship)",
+      "company": "SpaceX",
+      "url": "https://www.adzuna.com/land/ad/5972180668",
+      "source": "adzuna",
+      "age": 23.402881944444445
+    },
+    "5991432659": {
+      "title": "Specialist, Software Engineer",
+      "company": "Harris Corporation",
+      "url": "https://www.adzuna.com/land/ad/5991432659",
+      "source": "adzuna",
+      "age": 7.598113425925926
+    },
+    "5998727785": {
+      "title": "Senior Software Engineer",
+      "company": "Eliassen Group",
+      "url": "https://www.adzuna.com/land/ad/5998727785",
+      "source": "adzuna",
+      "age": 2.3355208333333333
+    },
+    "5996789173": {
+      "title": "Flight Software Engineer",
+      "company": "Actalent",
+      "url": "https://www.adzuna.com/land/ad/5996789173",
+      "source": "adzuna",
+      "age": 3.251875
+    },
+    "5989976910": {
+      "title": "Flight Software Engineer",
+      "company": "Actalent",
+      "url": "https://www.adzuna.com/land/ad/5989976910",
+      "source": "adzuna",
+      "age": 8.516122685185184
+    },
+    "5994772126": {
+      "title": "Senior Staff Software Engineer",
+      "company": "Housecall Pro",
+      "url": "https://www.adzuna.com/land/ad/5994772126",
+      "source": "adzuna",
+      "age": 4.684016203703703
+    },
+    "5994772110": {
+      "title": "Senior Staff Software Engineer",
+      "company": "Housecall Pro",
+      "url": "https://www.adzuna.com/land/ad/5994772110",
+      "source": "adzuna",
+      "age": 4.684016203703703
+    },
+    "5994772122": {
+      "title": "Senior Staff Software Engineer",
+      "company": "Housecall Pro",
+      "url": "https://www.adzuna.com/land/ad/5994772122",
+      "source": "adzuna",
+      "age": 4.684016203703703
+    },
+    "5988225894": {
+      "title": "Senior Software Engineer, Orchestration",
+      "company": "dbt Labs",
+      "url": "https://www.adzuna.com/land/ad/5988225894",
+      "source": "adzuna",
+      "age": 9.691064814814816
+    },
+    "5982115249": {
+      "title": "Full Stack Software Engineer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5982115249",
+      "source": "adzuna",
+      "age": 14.413668981481482
+    },
+    "5977579997": {
+      "title": "Full Stack Software Engineer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5977579997",
+      "source": "adzuna",
+      "age": 18.433333333333334
+    },
+    "5978619355": {
+      "title": "Full Stack Software Engineer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5978619355",
+      "source": "adzuna",
+      "age": 17.67357638888889
+    },
+    "6002259707": {
+      "title": "Full-Stack Software Engineer",
+      "company": "Jobot",
+      "url": "https://www.adzuna.com/land/ad/6002259707",
+      "source": "adzuna",
+      "age": 0.0
+    },
+    "5996234345": {
+      "title": "Software Engineering Technical Lead",
+      "company": "Charles Schwab",
+      "url": "https://www.adzuna.com/land/ad/5996234345",
+      "source": "adzuna",
+      "age": 3.6871180555555556
+    },
+    "5973258212": {
+      "title": "Principal Software Engineer",
+      "company": "Strategic Staffing Solutions",
+      "url": "https://www.adzuna.com/land/ad/5973258212",
+      "source": "adzuna",
+      "age": 22.48545138888889
+    },
+    "5989975507": {
+      "title": "Wireless Software Engineer",
+      "company": "Congensys Corp.",
+      "url": "https://www.adzuna.com/land/ad/5989975507",
+      "source": "adzuna",
+      "age": 8.516585648148148
+    },
+    "5989973410": {
+      "title": "Software Engineer III",
+      "company": "The Intersect Group",
+      "url": "https://www.adzuna.com/land/ad/5989973410",
+      "source": "adzuna",
+      "age": 8.517129629629629
+    },
+    "5989975869": {
+      "title": "Wireless Software Engineer",
+      "company": "Texnere Americas Inc",
+      "url": "https://www.adzuna.com/land/ad/5989975869",
+      "source": "adzuna",
+      "age": 8.516481481481481
+    },
+    "5977571764": {
+      "title": "Software Engineer Lead",
+      "company": "AGM Tech Solutions, LLC",
+      "url": "https://www.adzuna.com/land/ad/5977571764",
+      "source": "adzuna",
+      "age": 18.46849537037037
+    },
+    "5998415936": {
+      "title": "Lead Software Engineer",
+      "company": "Apex Systems",
+      "url": "https://www.adzuna.com/land/ad/5998415936",
+      "source": "adzuna",
+      "age": 2.5007175925925926
+    },
+    "5998545403": {
+      "title": "LabVIEW Software Engineer",
+      "company": "Apex Systems",
+      "url": "https://www.adzuna.com/land/ad/5998545403",
+      "source": "adzuna",
+      "age": 2.417835648148148
+    },
+    "jsearch-0166248b56": {
+      "title": "Lead Software Engineer (Direct Hire)",
+      "company": "TEKsystems",
+      "url": "https://careers.teksystems.com/us/en/job/JP-006472998/Lead-Software-Engineer-Direct-Hire",
+      "source": "jsearch",
+      "age": 1.1533796296296297
+    },
+    "jsearch-150247dab9": {
+      "title": "Software Engineer, Applications (Software-as-a-Service / SaaS)",
+      "company": "Fujitsu",
+      "url": "https://www.indeed.com/viewjob?jk=e95b4abcb90f21f3",
+      "source": "jsearch",
+      "age": 1.1533796296296297
+    },
+    "jsearch-71862306b5": {
+      "title": "Software Developer- New Graduate",
+      "company": "Quantiq",
+      "url": "https://www.indeed.com/viewjob?jk=b7db2378c7f946a6",
+      "source": "jsearch",
+      "age": 3.1533796296296295
+    },
+    "jsearch-d239a7d44c": {
+      "title": "Remote Software Developer",
+      "company": "Turing",
+      "url": "https://www.careerbuilder.com/job-details/remote-software-developer-fort-worth-tx--42014b0c-e711-417a-bdae-7c495c24f1e0",
+      "source": "jsearch",
+      "age": 3.1533796296296295
+    },
+    "jsearch-ff26e8795c": {
+      "title": "Software Developer/NC Program",
+      "company": "The Ranger Group",
+      "url": "https://www.indeed.com/viewjob?jk=147b124afe4d366a",
+      "source": "jsearch",
+      "age": 2.1533796296296295
+    },
+    "jsearch-699cb9cb96": {
+      "title": "Technical Staff, Software Engineer IT- Incentive Compensation",
+      "company": "Dell Technologies",
+      "url": "https://www.linkedin.com/jobs/view/technical-staff-software-engineer-it-incentive-compensation-at-dell-technologies-4500113678",
+      "source": "jsearch",
+      "age": 2.1533796296296295
+    },
+    "jsearch-5fcd51e765": {
+      "title": "Software Development Engineer II",
+      "company": "CLEAR - Corporate",
+      "url": "https://www.indeed.com/viewjob?jk=165c115eaa5ca19c",
+      "source": "jsearch",
+      "age": 4.1533796296296295
+    },
+    "jsearch-713c7a0010": {
+      "title": "Senior Software Engineer – Distributed Systems in Irving, Texas.",
+      "company": "US Bank",
+      "url": "https://builtin.com/job/senior-software-engineer-distributed-systems-irving-texas/12932511",
+      "source": "jsearch",
+      "age": 6.1533796296296295
+    },
+    "jsearch-3acc0d85cc": {
+      "title": "Lead Software Engineer Developer - DevSecOps",
+      "company": "Boeing",
+      "url": "https://jobs.boeing.com/job/richardson/lead-software-engineer-developer-devsecops/185/104397567088",
+      "source": "jsearch",
+      "age": 4.1533796296296295
+    },
+    "jsearch-f8d887a265": {
+      "title": "Senior Software Engineer - Full-time",
+      "company": "Futurex",
+      "url": "https://www.snagajob.com/jobs/1070532413",
+      "source": "jsearch",
+      "age": 2.1533796296296295
+    },
+    "jsearch-8bd86d699c": {
+      "title": "Lead Software Engineer/Software Engineer (Python/Go, AI & Cloud)",
+      "company": "State Farm",
+      "url": "https://jobs.statefarm.com/main/jobs/54248?lang=en-us",
+      "source": "jsearch",
+      "age": 3.1533796296296295
+    },
+    "jsearch-6005582a32": {
+      "title": "Staff Software Engineer",
+      "company": "Procore",
+      "url": "https://careers.procore.com/jobs/staff-software-engineer-austin-texas-united-states-a7336ec6-0291-437e-bae3-02c16f8a1ae1",
+      "source": "jsearch",
+      "age": 4.1533796296296295
+    },
+    "jsearch-a229d1fa87": {
+      "title": "Senior Software Engineer",
+      "company": "4500 Marathon Petroleum Company LP",
+      "url": "https://mpc.wd1.myworkdayjobs.com/en-US/MPCCareers/job/San-Antonio-Texas/Senior-Software-Engineer_00025605",
+      "source": "jsearch",
+      "age": 2.1533796296296295
+    },
+    "jsearch-48db1dadbb": {
+      "title": "Remote Sr. Software Engineer-1 (REMOTE)",
+      "company": "Instructure",
+      "url": "https://www.talent.com/view?id=649023349249545915",
+      "source": "jsearch",
+      "age": 6.1533796296296295
+    },
+    "jsearch-603cd4b0fe": {
+      "title": "Lead Forward Deployed Engineer - AI Software - up to $200,000 Salary",
+      "company": "Saragossa",
+      "url": "https://www.linkedin.com/jobs/view/lead-forward-deployed-engineer-ai-software-up-to-%24200-000-salary-at-saragossa-4498764155",
+      "source": "jsearch",
+      "age": 3.1533796296296295
+    },
+    "jsearch-c076a63da4": {
+      "title": "Senior Backend Software Engineer- GM Energy",
+      "company": "General Motors",
+      "url": "https://search-careers.gm.com/en/jobs/jr-202623489/senior-backend-software-engineer-gm-energy/",
+      "source": "jsearch",
+      "age": 23.15337962962963
+    },
+    "jsearch-8d5e4458ba": {
+      "title": "Digital Software Engineer Lead Analyst",
+      "company": "CITI",
+      "url": "https://jobs.citi.com/job/irving/digital-software-engineer-lead-analyst/287/104390361600",
+      "source": "jsearch",
+      "age": 4.1533796296296295
+    },
+    "jsearch-1b1f8268ef": {
+      "title": "Sr Software Engineer",
+      "company": "Tailored Brands",
+      "url": "https://www.tailoredbrands.com/gfj/sr-software-engineer-kemah-tx-6a6c9603a2d4f8037a7ebeac",
+      "source": "jsearch",
+      "age": 13.15337962962963
+    },
+    "jsearch-127567da27": {
+      "title": "Senior Software Engineer – Distributed Systems in Irving, Texas.",
+      "company": "US Bank",
+      "url": "https://builtin.com/job/senior-software-engineer-distributed-systems-irving-texas/12932511",
+      "source": "jsearch",
+      "age": 6.1533796296296295
+    },
+    "jsearch-50e2841761": {
+      "title": "Software Development Engineer II",
+      "company": "CLEAR - Corporate",
+      "url": "https://www.indeed.com/viewjob?jk=165c115eaa5ca19c",
+      "source": "jsearch",
+      "age": 4.1533796296296295
+    },
+    "jsearch-c14cf7c57f": {
+      "title": "Software Engineer, Senior",
+      "company": "Toyota",
+      "url": "https://careers.toyota.com/us/en/job/10332622/Software-Engineer-Senior",
+      "source": "jsearch",
+      "age": 20.15337962962963
+    },
+    "jsearch-d0c8b14bc4": {
+      "title": "Senior Specialist - Software Engineering",
+      "company": "Baker Hughes",
+      "url": "https://careers.bakerhughes.com/br/pt/job/R172718/Senior-Specialist-Software-Engineering",
+      "source": "jsearch",
+      "age": 3.1533796296296295
+    },
+    "jsearch-5bd161ebf5": {
+      "title": "Software Engineer (Autonomy Services)",
+      "company": "Caterpillar",
+      "url": "https://careers.caterpillar.com/fr/emplois/r0000380992/software-engineer-autonomy-services/",
+      "source": "jsearch",
+      "age": 5.1533796296296295
+    },
+    "jsearch-e4e2251792": {
+      "title": "Software Engineer II – Digital Services",
+      "company": "Frost Bank",
+      "url": "https://careers.frostbank.com/us/en/job/R262438/Software-Engineer-II-Digital-Services",
+      "source": "jsearch",
+      "age": 2.1533796296296295
+    },
+    "jsearch-41b3cf53d6": {
+      "title": "Software Developer",
+      "company": "Charles Schwab",
+      "url": "https://www.schwabjobs.com/job/southlake/software-developer/33727/100363971072",
+      "source": "jsearch",
+      "age": 6.1533796296296295
+    },
+    "jsearch-778ca28d39": {
+      "title": "Engineer/Sr Engineer, IT Software",
+      "company": "American Airlines",
+      "url": "https://www.indeed.com/viewjob?jk=9a9aa628d5136ffa",
+      "source": "jsearch",
+      "age": 3.1533796296296295
+    },
+    "jsearch-6881f71b0b": {
+      "title": "Senior Software Engineer - Full-time",
+      "company": "Futurex",
+      "url": "https://www.snagajob.com/jobs/1070532413",
+      "source": "jsearch",
+      "age": 2.1533796296296295
+    }
+  },
+  "recording": {
+    "source": "jsearch",
+    "variant": "software engineer",
+    "location": "texas",
+    "country": "us",
+    "remote": false,
+    "max_days_old": 30,
+    "pages": 3
+  },
+  "recorded_at": "2026-12-13T09:58:33.493739+00:00"
+}

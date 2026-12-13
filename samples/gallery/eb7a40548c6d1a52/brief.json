@@ -1,0 +1,318 @@
+{
+  "role": "AI Engineer Intern",
+  "location": "India (country-wide, remote)",
+  "generated_at": "2026-12-13T08:59:14.851250Z",
+  "summary": "18 AI Engineer Intern postings in India (country-wide, remote) were found, and 10 of the 18 analysed (56%) went up in the last 14 days. Directional, based on 5 stated salaries, the median monthly stipend is ₹8,000/month, and Python is the most requested skill appearing in 14 of 15 postings that list skills. To stand out, show the salary range, make the level explicit in the title, and post soon while refreshing the ad weekly.",
+  "insights": [
+    {
+      "dimension": "demand",
+      "statement": "The relevant postings count is 18 postings analysed.",
+      "confidence": "Medium",
+      "confidence_reason": "18 relevant postings",
+      "posting_count": 18,
+      "evidence_ids": [
+        "jsearch-51b0dfe51b",
+        "jsearch-e224a76899",
+        "jsearch-442ee7baa2",
+        "jsearch-b63b76fb66",
+        "jsearch-264982b3dd",
+        "jsearch-78ba03d78c",
+        "jsearch-ff132e08d8",
+        "jsearch-1919a722b7",
+        "jsearch-d4b943268e",
+        "jsearch-a42f490adf",
+        "jsearch-a7d19afcee",
+        "jsearch-74ec4e7309",
+        "jsearch-f627ad2464",
+        "jsearch-9f5b6bf051",
+        "jsearch-e917b34b6a",
+        "jsearch-60cba9f904",
+        "jsearch-c41d00c1ed",
+        "jsearch-394f2b5739"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "How recent the postings are: 10 of 18 (56%) posted in the last 14 days.",
+      "confidence": "Medium",
+      "confidence_reason": "18 dated postings",
+      "posting_count": 10,
+      "evidence_ids": [
+        "jsearch-51b0dfe51b",
+        "jsearch-e224a76899",
+        "jsearch-442ee7baa2",
+        "jsearch-b63b76fb66",
+        "jsearch-1919a722b7",
+        "jsearch-74ec4e7309",
+        "jsearch-f627ad2464",
+        "jsearch-e917b34b6a",
+        "jsearch-60cba9f904",
+        "jsearch-394f2b5739"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "compensation",
+      "statement": "The median pay is ₹8,000/month and the middle 50% of pay runs from ₹7,500/month to ₹15,000/month, from 5 stated salaries, directional.",
+      "confidence": "Low",
+      "confidence_reason": "5 salaries, IQR/median 0.94; directional: based on 5 of 18 postings; skewed toward intern roles (18 of 18 that state a level)",
+      "posting_count": 5,
+      "evidence_ids": [
+        "jsearch-264982b3dd",
+        "jsearch-1919a722b7",
+        "jsearch-f627ad2464",
+        "jsearch-e917b34b6a",
+        "jsearch-60cba9f904"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "compensation",
+      "statement": "The pay disclosure share is 5 of 18 (28%) state pay.",
+      "confidence": "Medium",
+      "confidence_reason": "18 postings checked for pay",
+      "posting_count": 5,
+      "evidence_ids": [
+        "jsearch-264982b3dd",
+        "jsearch-1919a722b7",
+        "jsearch-f627ad2464",
+        "jsearch-e917b34b6a",
+        "jsearch-60cba9f904"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "skills",
+      "statement": "The most requested skills are Python in 14 of 15 postings that list skills (93%), Git in 4 of 15 postings that list skills (27%), and pandas in 4 of 15 postings that list skills (27%).",
+      "confidence": "Low",
+      "confidence_reason": "15 postings list skills, Git in 4 of 15",
+      "posting_count": 15,
+      "evidence_ids": [
+        "jsearch-e224a76899",
+        "jsearch-442ee7baa2",
+        "jsearch-264982b3dd",
+        "jsearch-78ba03d78c",
+        "jsearch-ff132e08d8",
+        "jsearch-1919a722b7",
+        "jsearch-d4b943268e",
+        "jsearch-a42f490adf",
+        "jsearch-a7d19afcee",
+        "jsearch-74ec4e7309",
+        "jsearch-f627ad2464",
+        "jsearch-e917b34b6a",
+        "jsearch-60cba9f904",
+        "jsearch-c41d00c1ed",
+        "jsearch-51b0dfe51b"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "How many postings mention a PPO or full-time conversion: 3 of 18 postings (17%).",
+      "confidence": "Medium",
+      "confidence_reason": "18 postings checked for a PPO",
+      "posting_count": 3,
+      "evidence_ids": [
+        "jsearch-a42f490adf",
+        "jsearch-9f5b6bf051",
+        "jsearch-c41d00c1ed"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    }
+  ],
+  "recommendations": {
+    "skill_categories": {
+      "Python": "Programming"
+    },
+    "suggested_title": "AI Engineer Intern",
+    "title_note": "",
+    "salary_band": {
+      "currency": "INR",
+      "period": "monthly",
+      "p25": 90000.0,
+      "median": 96000.0,
+      "p75": 180000.0,
+      "sample_size": 5,
+      "disclosure_rate": 0.2777777777777778,
+      "confidence": "Low",
+      "confidence_reason": "5 salaries, IQR/median 0.94; directional: based on 5 of 18 postings; skewed toward intern roles (18 of 18 that state a level)"
+    },
+    "lead_skills": [
+      "Python",
+      "Git",
+      "pandas",
+      "PyTorch",
+      "LangChain"
+    ],
+    "lead_skills_confidence": "Medium",
+    "lead_skills_reason": "15 postings list skills, top skill in 14 of 15",
+    "ad_tips": [
+      {
+        "key": "tip.show_salary",
+        "text": "Show the salary range in the ad: 72% of competing postings (13 of 18) don't, so a stated range stands out.",
+        "posting_count": 13,
+        "evidence_ids": [
+          "jsearch-51b0dfe51b",
+          "jsearch-e224a76899",
+          "jsearch-442ee7baa2",
+          "jsearch-b63b76fb66",
+          "jsearch-78ba03d78c",
+          "jsearch-ff132e08d8",
+          "jsearch-d4b943268e",
+          "jsearch-a42f490adf",
+          "jsearch-a7d19afcee",
+          "jsearch-74ec4e7309",
+          "jsearch-9f5b6bf051",
+          "jsearch-c41d00c1ed",
+          "jsearch-394f2b5739"
+        ]
+      },
+      {
+        "key": "tip.level_in_title",
+        "text": "Make the level explicit in the title (e.g. 'AI Engineer Intern'); 100% of postings that state a level are intern (18 of 18), so an ad without a level competes with them.",
+        "posting_count": 18,
+        "evidence_ids": [
+          "jsearch-51b0dfe51b",
+          "jsearch-e224a76899",
+          "jsearch-442ee7baa2",
+          "jsearch-b63b76fb66",
+          "jsearch-264982b3dd",
+          "jsearch-78ba03d78c",
+          "jsearch-ff132e08d8",
+          "jsearch-1919a722b7",
+          "jsearch-d4b943268e",
+          "jsearch-a42f490adf",
+          "jsearch-a7d19afcee",
+          "jsearch-74ec4e7309",
+          "jsearch-f627ad2464",
+          "jsearch-9f5b6bf051",
+          "jsearch-e917b34b6a",
+          "jsearch-60cba9f904",
+          "jsearch-c41d00c1ed",
+          "jsearch-394f2b5739"
+        ]
+      },
+      {
+        "key": "tip.post_soon",
+        "text": "Post soon and refresh the ad weekly: 56% of postings (10 of 18) went up in the last 14 days, so newer ads quickly push older ones down.",
+        "posting_count": 10,
+        "evidence_ids": [
+          "jsearch-51b0dfe51b",
+          "jsearch-e224a76899",
+          "jsearch-442ee7baa2",
+          "jsearch-b63b76fb66",
+          "jsearch-1919a722b7",
+          "jsearch-74ec4e7309",
+          "jsearch-f627ad2464",
+          "jsearch-e917b34b6a",
+          "jsearch-60cba9f904",
+          "jsearch-394f2b5739"
+        ]
+      }
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "lean": "hard to fill",
+    "reason": "The top 5 employers hold 28% of postings, meaning demand is spread over many firms, each competing with many rivals, which makes hiring harder. Market size is unknown without an API total. Only available signals count.",
+    "score": 0.576388888888889,
+    "confidence": "Low",
+    "confidence_reason": "2 of 5 signals had enough data",
+    "caveat": "Outlook reflects employer demand and competition; candidate supply isn't observable from job postings."
+  },
+  "run_notes": {
+    "display_currency": null,
+    "questions_asked": [],
+    "plan_edits": [
+      "title_variants: ['ai engineer intern', 'machine learning engineer intern'] -> ['ai engineer intern']",
+      "max_days_old: 60 -> 30"
+    ],
+    "postings_fetched": 19,
+    "postings_after_dedupe": 19,
+    "postings_relevant_by_title": 19,
+    "postings_analysed": 18,
+    "market_total": null,
+    "data_gaps": [
+      "no employer posted more than one of the 18 postings; no top employers to name"
+    ],
+    "broaden_attempts": 1,
+    "source_split": {
+      "JSearch": 19
+    },
+    "duplicates_removed": 0,
+    "publishers": {
+      "JobLeads": 3,
+      "Internshala": 3,
+      "Jooble": 2,
+      "Monday Marketing Company": 1,
+      "DevsUnite": 1,
+      "Instahyre": 1,
+      "Jobgether": 1,
+      "InsiderOne": 1,
+      "Careerfit": 1,
+      "Remote Rocketship": 1,
+      "Proficed": 1,
+      "Carrerlift": 1,
+      "Sanfoundry": 1,
+      "Glassdoor": 1
+    },
+    "searches": [
+      "'ai engineer intern' in all of India (remote), posted in the last 30 days: 19 postings (Adzuna 0, JSearch 19)",
+      "'ai engineer intern' in all of India (remote), posted in the last 90 days: no results available"
+    ],
+    "assumptions": [
+      "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+      "A posting's pay is the midpoint of its stated range.",
+      "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+      "A stated salary with no currency is taken to be in the country's currency.",
+      "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+      "Location analysed: India (country-wide, remote)."
+    ],
+    "warnings": [
+      "Only 19 relevant postings (target 30): widened to postings from the last 90 days (was 30).",
+      "Only 19 relevant postings after 1 of 2 broadening step(s) (target 30); figures from this sample carry lower confidence.",
+      "1 posting(s) judged to be a different role were excluded (postings jsearch-060ef133d9)."
+    ],
+    "technical": {
+      "notes": [
+        "Skipped 'ai engineer intern in india' (in, month, remote) page 3: JSEARCH_MODE=replay never calls the API.",
+        "Adzuna's total (0) is below the 19 relevant postings found, so it was not used as the market size.",
+        "No replay fixture for Adzuna 'ai engineer intern remote' country-wide (in) page 1 (fixtures/live/adzuna/aff990697a0baee7.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'ai engineer intern in india' (in, all, remote) page 1 (fixtures/live/jsearch/8ccdca3c373c3438.json). Record it once with JSEARCH_MODE=live.",
+        "Dropped stated salary for posting jsearch-ff132e08d8: the quote '‹p50324275500510223590193840,000 to \\u2009‹p50324275500510223590193860,000 a month' is not in the posting text."
+      ],
+      "queries_run": [
+        "Model call 1: search_jobs(title_variants=['ai engineer intern'], location='India', country='in', max_days_old=30, target_postings=100, scope='country', remote=True)",
+        "Adzuna 'ai engineer intern remote' country-wide (in) page 1: 0 postings [fixture]",
+        "JSearch 'ai engineer intern in india' (in, month, remote) page 1: 10 postings [fixture]",
+        "JSearch 'ai engineer intern in india' (in, month, remote) page 2: 9 postings [fixture]",
+        "Model call 2: search_jobs(title_variants=['ai engineer intern'], location='India', country='in', max_days_old=90, target_postings=100, scope='country', remote=True)",
+        "Adzuna 'ai engineer intern remote' country-wide (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'ai engineer intern in india' (in, all, remote) page 1: 0 postings [unrecorded]"
+      ],
+      "models_used": [
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite"
+      ],
+      "models_out_of_quota": [
+        "google:gemini-3.8-flash: quota used up until 14 Dec 2026 08:00 UTC (daily quota)"
+      ],
+      "extraction_cache_hits": 19
+    }
+  }
+}

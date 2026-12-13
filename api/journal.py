@@ -10,6 +10,9 @@ from typing import Any
 
 from fastapi import HTTPException
 
+LONGEST_WINDOW_S = 3600
+"""Visits older than the longest window any limit uses are never counted again."""
+
 
 class Journal:
     def __init__(self, path: Path, clock: Callable[[], float] = time.time):
@@ -42,23 +45,26 @@ class Journal:
         finally:
             conn.close()
 
-    def ping(self) -> None:
-        """Raise sqlite3.Error when the journal cannot be opened (the health check)."""
-        with self.db() as db:
-            db.execute("SELECT 1")
-
-    def limit(self, ip: str, limit: int = 30) -> None:
-        """Sliding minute, with an atomic count and insertion across competing threads."""
+    def limit(self, ip: str, limit: int = 30, window: float = 60) -> None:
+        """Sliding window, with an atomic count and insertion across competing threads."""
         now = self.clock()
         with self.db() as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("DELETE FROM visits WHERE at<=?", (now - 60,))
-            if (
-                db.execute("SELECT COUNT(*) FROM visits WHERE visitor=?", (ip,)).fetchone()[0]
-                >= limit
-            ):
+            db.execute("DELETE FROM visits WHERE at<=?", (now - LONGEST_WINDOW_S,))
+            seen = db.execute(
+                "SELECT COUNT(*) FROM visits WHERE visitor=? AND at>?", (ip, now - window)
+            ).fetchone()[0]
+            if seen >= limit:
                 raise HTTPException(429, "Please wait a minute or open a recorded sample.")
             db.execute("INSERT INTO visits VALUES (?,?)", (ip, now))
+
+    def forgive(self, ip: str) -> None:
+        """Take back the visit limit() just counted: only failures count toward some limits."""
+        with self.db() as db:
+            db.execute(
+                "DELETE FROM visits WHERE rowid=(SELECT MAX(rowid) FROM visits WHERE visitor=?)",
+                (ip,),
+            )
 
     def create(self, key: str, owner: str, mode: str, text: str) -> None:
         with self.db() as db:

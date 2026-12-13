@@ -1,0 +1,400 @@
+[
+  {
+    "node": "intake",
+    "event": "start",
+    "message": "intake started",
+    "invocation": "479414d362ca4f58ab3994e15632f29b",
+    "at": "2026-12-13T08:59:12.458098+00:00"
+  },
+  {
+    "node": "intake",
+    "event": "cache",
+    "message": "Intake hit",
+    "invocation": "479414d362ca4f58ab3994e15632f29b",
+    "at": "2026-12-13T08:59:12.461272+00:00",
+    "cache": "intake",
+    "hit": true
+  },
+  {
+    "node": "intake",
+    "event": "finish",
+    "message": "intake done (3.3 ms)",
+    "invocation": "479414d362ca4f58ab3994e15632f29b",
+    "at": "2026-12-13T08:59:12.461407+00:00",
+    "status": "done",
+    "latency_ms": 3.3
+  },
+  {
+    "node": "plan",
+    "event": "start",
+    "message": "plan started",
+    "invocation": "3008a603d8c3445da9ce7b8feadf05e1",
+    "at": "2026-12-13T08:59:12.461961+00:00"
+  },
+  {
+    "node": "plan",
+    "event": "model",
+    "message": "google:gemini-3.5-flash-lite",
+    "invocation": "3008a603d8c3445da9ce7b8feadf05e1",
+    "at": "2026-12-13T08:59:13.680546+00:00",
+    "ok": true,
+    "latency_ms": 1217.94,
+    "model": "google:gemini-3.5-flash-lite"
+  },
+  {
+    "node": "plan",
+    "event": "finish",
+    "message": "plan done (1219.1 ms)",
+    "invocation": "3008a603d8c3445da9ce7b8feadf05e1",
+    "at": "2026-12-13T08:59:13.681063+00:00",
+    "status": "done",
+    "latency_ms": 1219.1
+  },
+  {
+    "node": "approve_plan",
+    "event": "start",
+    "message": "approve_plan started",
+    "invocation": "6271eeb996f447b18b2e6f6dac358e1e",
+    "at": "2026-12-13T08:59:13.681582+00:00"
+  },
+  {
+    "node": "approve_plan",
+    "event": "finish",
+    "message": "approve_plan paused (4.25 ms)",
+    "invocation": "6271eeb996f447b18b2e6f6dac358e1e",
+    "at": "2026-12-13T08:59:13.685832+00:00",
+    "status": "paused",
+    "latency_ms": 4.25
+  },
+  {
+    "node": "approve_plan",
+    "event": "start",
+    "message": "approve_plan started",
+    "invocation": "b7d87ce1b5944219932294f490d6a557",
+    "at": "2026-12-13T08:59:13.686790+00:00"
+  },
+  {
+    "node": "approve_plan",
+    "event": "finish",
+    "message": "approve_plan done (4.41 ms)",
+    "invocation": "b7d87ce1b5944219932294f490d6a557",
+    "at": "2026-12-13T08:59:13.691206+00:00",
+    "status": "done",
+    "latency_ms": 4.41
+  },
+  {
+    "node": "fetch",
+    "event": "start",
+    "message": "fetch started",
+    "invocation": "82e719d21aab453c8a88fc25a1fa1e97",
+    "at": "2026-12-13T08:59:13.691773+00:00"
+  },
+  {
+    "node": "fetch",
+    "event": "model",
+    "message": "google:gemini-3.5-flash-lite",
+    "invocation": "82e719d21aab453c8a88fc25a1fa1e97",
+    "at": "2026-12-13T08:59:14.413592+00:00",
+    "ok": true,
+    "latency_ms": 719.82,
+    "model": "google:gemini-3.5-flash-lite"
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "Adzuna page 1: fixture",
+    "invocation": "82e719d21aab453c8a88fc25a1fa1e97",
+    "at": "2026-12-13T08:59:14.414513+00:00",
+    "cache": "adzuna",
+    "served": "fixture",
+    "key": "be88976da0d84b0a",
+    "hit": true
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "JSearch page 1: fixture",
+    "invocation": "82e719d21aab453c8a88fc25a1fa1e97",
+    "at": "2026-12-13T08:59:14.414978+00:00",
+    "cache": "jsearch",
+    "served": "fixture",
+    "key": "ecf77c58312d0779",
+    "hit": true
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "JSearch page 2: fixture",
+    "invocation": "82e719d21aab453c8a88fc25a1fa1e97",
+    "at": "2026-12-13T08:59:14.415307+00:00",
+    "cache": "jsearch",
+    "served": "fixture",
+    "key": "91434d1116822077",
+    "hit": true
+  },
+  {
+    "node": "fetch",
+    "event": "tool_latency",
+    "message": "search_jobs",
+    "invocation": "82e719d21aab453c8a88fc25a1fa1e97",
+    "at": "2026-12-13T08:59:14.415602+00:00",
+    "ok": true,
+    "latency_ms": 1.8
+  },
+  {
+    "node": "fetch",
+    "event": "tool",
+    "message": "search_jobs: 19 postings",
+    "invocation": "82e719d21aab453c8a88fc25a1fa1e97",
+    "at": "2026-12-13T08:59:14.415660+00:00",
+    "tool": "search_jobs",
+    "args": {
+      "title_variants": [
+        "ai engineer intern"
+      ],
+      "location": "India",
+      "country": "in",
+      "max_days_old": 30,
+      "target_postings": 100,
+      "location_scope": "country",
+      "remote": true
+    },
+    "result": {
+      "postings": 19,
+      "warnings": 1
+    }
+  },
+  {
+    "node": "fetch",
+    "event": "finish",
+    "message": "fetch done (726.19 ms)",
+    "invocation": "82e719d21aab453c8a88fc25a1fa1e97",
+    "at": "2026-12-13T08:59:14.417961+00:00",
+    "status": "done",
+    "latency_ms": 726.19
+  },
+  {
+    "node": "broaden",
+    "event": "start",
+    "message": "broaden started",
+    "invocation": "9b96c21100694ccb80b3d8cf70a6a830",
+    "at": "2026-12-13T08:59:14.418818+00:00"
+  },
+  {
+    "node": "broaden",
+    "event": "finish",
+    "message": "broaden done (0.17 ms)",
+    "invocation": "9b96c21100694ccb80b3d8cf70a6a830",
+    "at": "2026-12-13T08:59:14.418986+00:00",
+    "status": "done",
+    "latency_ms": 0.17
+  },
+  {
+    "node": "fetch",
+    "event": "start",
+    "message": "fetch started",
+    "invocation": "44d269f6943a4c80a9a4ec0fe9a944ea",
+    "at": "2026-12-13T08:59:14.419500+00:00"
+  },
+  {
+    "node": "fetch",
+    "event": "model",
+    "message": "google:gemini-3.5-flash-lite",
+    "invocation": "44d269f6943a4c80a9a4ec0fe9a944ea",
+    "at": "2026-12-13T08:59:14.826598+00:00",
+    "ok": true,
+    "latency_ms": 405.3,
+    "model": "google:gemini-3.5-flash-lite"
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "Adzuna page 1: unrecorded",
+    "invocation": "44d269f6943a4c80a9a4ec0fe9a944ea",
+    "at": "2026-12-13T08:59:14.827372+00:00",
+    "cache": "adzuna",
+    "served": "unrecorded",
+    "key": "aff990697a0baee7",
+    "hit": false
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "JSearch page 1: unrecorded",
+    "invocation": "44d269f6943a4c80a9a4ec0fe9a944ea",
+    "at": "2026-12-13T08:59:14.827761+00:00",
+    "cache": "jsearch",
+    "served": "unrecorded",
+    "key": "8ccdca3c373c3438",
+    "hit": false
+  },
+  {
+    "node": "fetch",
+    "event": "tool_latency",
+    "message": "search_jobs",
+    "invocation": "44d269f6943a4c80a9a4ec0fe9a944ea",
+    "at": "2026-12-13T08:59:14.827937+00:00",
+    "ok": true,
+    "latency_ms": 1.14
+  },
+  {
+    "node": "fetch",
+    "event": "tool",
+    "message": "search_jobs: 0 postings",
+    "invocation": "44d269f6943a4c80a9a4ec0fe9a944ea",
+    "at": "2026-12-13T08:59:14.827994+00:00",
+    "tool": "search_jobs",
+    "args": {
+      "title_variants": [
+        "ai engineer intern"
+      ],
+      "location": "India",
+      "country": "in",
+      "max_days_old": 90,
+      "target_postings": 100,
+      "location_scope": "country",
+      "remote": true
+    },
+    "result": {
+      "postings": 0,
+      "warnings": 2
+    }
+  },
+  {
+    "node": "fetch",
+    "event": "finish",
+    "message": "fetch done (408.67 ms)",
+    "invocation": "44d269f6943a4c80a9a4ec0fe9a944ea",
+    "at": "2026-12-13T08:59:14.828175+00:00",
+    "status": "done",
+    "latency_ms": 408.67
+  },
+  {
+    "node": "analyse_batch",
+    "event": "start",
+    "message": "analyse_batch started",
+    "invocation": "1a2d7766f1584a709b412407a1c034a8",
+    "at": "2026-12-13T08:59:14.829031+00:00"
+  },
+  {
+    "node": "analyse_batch",
+    "event": "cache",
+    "message": "Extraction: 19 hits, 0 misses",
+    "invocation": "1a2d7766f1584a709b412407a1c034a8",
+    "at": "2026-12-13T08:59:14.831281+00:00",
+    "cache": "extraction",
+    "hits": [
+      "jsearch-51b0dfe51b",
+      "jsearch-e224a76899",
+      "jsearch-442ee7baa2",
+      "jsearch-b63b76fb66",
+      "jsearch-264982b3dd",
+      "jsearch-78ba03d78c",
+      "jsearch-ff132e08d8",
+      "jsearch-1919a722b7",
+      "jsearch-060ef133d9",
+      "jsearch-d4b943268e",
+      "jsearch-a42f490adf",
+      "jsearch-a7d19afcee",
+      "jsearch-74ec4e7309",
+      "jsearch-f627ad2464",
+      "jsearch-9f5b6bf051",
+      "jsearch-e917b34b6a",
+      "jsearch-60cba9f904",
+      "jsearch-c41d00c1ed",
+      "jsearch-394f2b5739"
+    ],
+    "misses": []
+  },
+  {
+    "node": "analyse_batch",
+    "event": "finish",
+    "message": "analyse_batch done (10.24 ms)",
+    "invocation": "1a2d7766f1584a709b412407a1c034a8",
+    "at": "2026-12-13T08:59:14.839273+00:00",
+    "status": "done",
+    "latency_ms": 10.24
+  },
+  {
+    "node": "merge",
+    "event": "start",
+    "message": "merge started",
+    "invocation": "0ff4abd3c727479889563fe0786bcbe0",
+    "at": "2026-12-13T08:59:14.839814+00:00"
+  },
+  {
+    "node": "merge",
+    "event": "finish",
+    "message": "merge done (0.11 ms)",
+    "invocation": "0ff4abd3c727479889563fe0786bcbe0",
+    "at": "2026-12-13T08:59:14.839931+00:00",
+    "status": "done",
+    "latency_ms": 0.11
+  },
+  {
+    "node": "compute_metrics",
+    "event": "start",
+    "message": "compute_metrics started",
+    "invocation": "21232c977dee4a12ac567e30c350bae4",
+    "at": "2026-12-13T08:59:14.840434+00:00"
+  },
+  {
+    "node": "compute_metrics",
+    "event": "finish",
+    "message": "compute_metrics done (10.07 ms)",
+    "invocation": "21232c977dee4a12ac567e30c350bae4",
+    "at": "2026-12-13T08:59:14.850503+00:00",
+    "status": "done",
+    "latency_ms": 10.07
+  },
+  {
+    "node": "write_brief",
+    "event": "start",
+    "message": "write_brief started",
+    "invocation": "a69b02c171d84acb941dea3922761208",
+    "at": "2026-12-13T08:59:14.851037+00:00"
+  },
+  {
+    "node": "write_brief",
+    "event": "model_skip",
+    "message": "Skipping google:gemini-3.8-flash: quota",
+    "invocation": "a69b02c171d84acb941dea3922761208",
+    "at": "2026-12-13T08:59:14.851968+00:00",
+    "model": "google:gemini-3.8-flash"
+  },
+  {
+    "node": "write_brief",
+    "event": "model",
+    "message": "google:gemini-3.5-flash-lite",
+    "invocation": "a69b02c171d84acb941dea3922761208",
+    "at": "2026-12-13T08:59:17.636455+00:00",
+    "ok": true,
+    "latency_ms": 2784.24,
+    "model": "google:gemini-3.5-flash-lite"
+  },
+  {
+    "node": "write_brief",
+    "event": "finish",
+    "message": "write_brief done (2787.62 ms)",
+    "invocation": "a69b02c171d84acb941dea3922761208",
+    "at": "2026-12-13T08:59:17.638658+00:00",
+    "status": "done",
+    "latency_ms": 2787.62
+  },
+  {
+    "node": "render",
+    "event": "start",
+    "message": "render started",
+    "invocation": "c12566ce5892401795a4b44601ac8c0c",
+    "at": "2026-12-13T08:59:17.640314+00:00"
+  },
+  {
+    "node": "render",
+    "event": "finish",
+    "message": "render done (2.47 ms)",
+    "invocation": "c12566ce5892401795a4b44601ac8c0c",
+    "at": "2026-12-13T08:59:17.642794+00:00",
+    "status": "done",
+    "latency_ms": 2.47
+  }
+]

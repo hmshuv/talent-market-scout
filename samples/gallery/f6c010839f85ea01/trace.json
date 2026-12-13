@@ -1,0 +1,495 @@
+[
+  {
+    "node": "intake",
+    "event": "start",
+    "message": "intake started",
+    "invocation": "389abede37b24d0eae36c804496e3024",
+    "at": "2026-12-13T12:23:17.797300+00:00"
+  },
+  {
+    "node": "intake",
+    "event": "cache",
+    "message": "Intake miss",
+    "invocation": "389abede37b24d0eae36c804496e3024",
+    "at": "2026-12-13T12:23:17.798473+00:00",
+    "cache": "intake",
+    "hit": false
+  },
+  {
+    "node": "intake",
+    "event": "model",
+    "message": "google:gemini-3.5-flash-lite",
+    "invocation": "389abede37b24d0eae36c804496e3024",
+    "at": "2026-12-13T12:23:18.816057+00:00",
+    "ok": true,
+    "latency_ms": 1017.09,
+    "model": "google:gemini-3.5-flash-lite"
+  },
+  {
+    "node": "intake",
+    "event": "finish",
+    "message": "intake done (1021.7 ms)",
+    "invocation": "389abede37b24d0eae36c804496e3024",
+    "at": "2026-12-13T12:23:18.819009+00:00",
+    "status": "done",
+    "latency_ms": 1021.7
+  },
+  {
+    "node": "clarify",
+    "event": "start",
+    "message": "clarify started",
+    "invocation": "a8533071aca746fbbe8c147a7ffabc2e",
+    "at": "2026-12-13T12:23:18.820809+00:00"
+  },
+  {
+    "node": "clarify",
+    "event": "finish",
+    "message": "clarify paused (0.33 ms)",
+    "invocation": "a8533071aca746fbbe8c147a7ffabc2e",
+    "at": "2026-12-13T12:23:18.821145+00:00",
+    "status": "paused",
+    "latency_ms": 0.33
+  },
+  {
+    "node": "clarify",
+    "event": "start",
+    "message": "clarify started",
+    "invocation": "e6cdd749ae6a4465865df15db399db47",
+    "at": "2026-12-13T12:23:18.823382+00:00"
+  },
+  {
+    "node": "clarify",
+    "event": "finish",
+    "message": "clarify done (0.52 ms)",
+    "invocation": "e6cdd749ae6a4465865df15db399db47",
+    "at": "2026-12-13T12:23:18.823909+00:00",
+    "status": "done",
+    "latency_ms": 0.52
+  },
+  {
+    "node": "intake",
+    "event": "start",
+    "message": "intake started",
+    "invocation": "773350362d92432882defbe3e30f1c41",
+    "at": "2026-12-13T12:23:18.825112+00:00"
+  },
+  {
+    "node": "intake",
+    "event": "cache",
+    "message": "Intake miss",
+    "invocation": "773350362d92432882defbe3e30f1c41",
+    "at": "2026-12-13T12:23:18.826642+00:00",
+    "cache": "intake",
+    "hit": false
+  },
+  {
+    "node": "intake",
+    "event": "model",
+    "message": "google:gemini-3.5-flash-lite",
+    "invocation": "773350362d92432882defbe3e30f1c41",
+    "at": "2026-12-13T12:23:19.840105+00:00",
+    "ok": true,
+    "latency_ms": 1012.76,
+    "model": "google:gemini-3.5-flash-lite"
+  },
+  {
+    "node": "intake",
+    "event": "finish",
+    "message": "intake done (1017.84 ms)",
+    "invocation": "773350362d92432882defbe3e30f1c41",
+    "at": "2026-12-13T12:23:19.842961+00:00",
+    "status": "done",
+    "latency_ms": 1017.84
+  },
+  {
+    "node": "plan",
+    "event": "start",
+    "message": "plan started",
+    "invocation": "8976c7f43e2e444c8329029ce1200c9f",
+    "at": "2026-12-13T12:23:19.844791+00:00"
+  },
+  {
+    "node": "plan",
+    "event": "model",
+    "message": "google:gemini-3.5-flash-lite",
+    "invocation": "8976c7f43e2e444c8329029ce1200c9f",
+    "at": "2026-12-13T12:23:49.849157+00:00",
+    "ok": false,
+    "latency_ms": 30003.12,
+    "model": "google:gemini-3.5-flash-lite"
+  },
+  {
+    "node": "plan",
+    "event": "model_failure",
+    "message": "StalledError",
+    "invocation": "8976c7f43e2e444c8329029ce1200c9f",
+    "at": "2026-12-13T12:23:49.851439+00:00",
+    "model": "google:gemini-3.5-flash-lite"
+  },
+  {
+    "node": "plan",
+    "event": "model",
+    "message": "groq:openai/gpt-oss-120b",
+    "invocation": "8976c7f43e2e444c8329029ce1200c9f",
+    "at": "2026-12-13T12:23:50.660970+00:00",
+    "ok": true,
+    "latency_ms": 808.08,
+    "model": "groq:openai/gpt-oss-120b"
+  },
+  {
+    "node": "plan",
+    "event": "finish",
+    "message": "plan done (30817.2 ms)",
+    "invocation": "8976c7f43e2e444c8329029ce1200c9f",
+    "at": "2026-12-13T12:23:50.661920+00:00",
+    "status": "done",
+    "latency_ms": 30817.21
+  },
+  {
+    "node": "approve_plan",
+    "event": "start",
+    "message": "approve_plan started",
+    "invocation": "f38cd5387e104479aa7c346ef75e14a4",
+    "at": "2026-12-13T12:23:50.664031+00:00"
+  },
+  {
+    "node": "approve_plan",
+    "event": "finish",
+    "message": "approve_plan paused (1.23 ms)",
+    "invocation": "f38cd5387e104479aa7c346ef75e14a4",
+    "at": "2026-12-13T12:23:50.665267+00:00",
+    "status": "paused",
+    "latency_ms": 1.23
+  },
+  {
+    "node": "approve_plan",
+    "event": "start",
+    "message": "approve_plan started",
+    "invocation": "6c3178feaf9841c7a0b7e6cd50281d26",
+    "at": "2026-12-13T12:23:50.668481+00:00"
+  },
+  {
+    "node": "approve_plan",
+    "event": "finish",
+    "message": "approve_plan done (0.56 ms)",
+    "invocation": "6c3178feaf9841c7a0b7e6cd50281d26",
+    "at": "2026-12-13T12:23:50.669050+00:00",
+    "status": "done",
+    "latency_ms": 0.56
+  },
+  {
+    "node": "fetch",
+    "event": "start",
+    "message": "fetch started",
+    "invocation": "d535f04c6f6d4aa4b73ca0bc368bb26f",
+    "at": "2026-12-13T12:23:50.670325+00:00"
+  },
+  {
+    "node": "fetch",
+    "event": "model",
+    "message": "google:gemini-3.5-flash-lite",
+    "invocation": "d535f04c6f6d4aa4b73ca0bc368bb26f",
+    "at": "2026-12-13T12:24:00.135056+00:00",
+    "ok": true,
+    "latency_ms": 9455.59,
+    "model": "google:gemini-3.5-flash-lite"
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "Adzuna page 1: fixture",
+    "invocation": "d535f04c6f6d4aa4b73ca0bc368bb26f",
+    "at": "2026-12-13T12:24:00.139639+00:00",
+    "cache": "adzuna",
+    "served": "fixture",
+    "key": "61b8ac0b606a9687",
+    "hit": true
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "JSearch page 1: fixture",
+    "invocation": "d535f04c6f6d4aa4b73ca0bc368bb26f",
+    "at": "2026-12-13T12:24:00.143814+00:00",
+    "cache": "jsearch",
+    "served": "fixture",
+    "key": "a7a965f58e5ea18c",
+    "hit": true
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "JSearch page 2: fixture",
+    "invocation": "d535f04c6f6d4aa4b73ca0bc368bb26f",
+    "at": "2026-12-13T12:24:00.145106+00:00",
+    "cache": "jsearch",
+    "served": "fixture",
+    "key": "52c89ee5839d6937",
+    "hit": true
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "JSearch page 3: fixture",
+    "invocation": "d535f04c6f6d4aa4b73ca0bc368bb26f",
+    "at": "2026-12-13T12:24:00.146405+00:00",
+    "cache": "jsearch",
+    "served": "fixture",
+    "key": "75863152d64f5a93",
+    "hit": true
+  },
+  {
+    "node": "fetch",
+    "event": "tool_latency",
+    "message": "search_jobs",
+    "invocation": "d535f04c6f6d4aa4b73ca0bc368bb26f",
+    "at": "2026-12-13T12:24:00.147559+00:00",
+    "ok": true,
+    "latency_ms": 11.66
+  },
+  {
+    "node": "fetch",
+    "event": "tool",
+    "message": "search_jobs: 77 postings",
+    "invocation": "d535f04c6f6d4aa4b73ca0bc368bb26f",
+    "at": "2026-12-13T12:24:00.147920+00:00",
+    "tool": "search_jobs",
+    "args": {
+      "title_variants": [
+        "software engineer"
+      ],
+      "location": "Texas",
+      "country": "us",
+      "max_days_old": 30,
+      "target_postings": 100,
+      "location_scope": "city",
+      "remote": false
+    },
+    "result": {
+      "postings": 77,
+      "warnings": 2
+    }
+  },
+  {
+    "node": "fetch",
+    "event": "finish",
+    "message": "fetch done (9596.31 ms)",
+    "invocation": "d535f04c6f6d4aa4b73ca0bc368bb26f",
+    "at": "2026-12-13T12:24:00.266613+00:00",
+    "status": "done",
+    "latency_ms": 9596.31
+  },
+  {
+    "node": "analyse_batch",
+    "event": "start",
+    "message": "analyse_batch started",
+    "invocation": "39906db4e22a4f1ea3c2559da3ad41c9",
+    "at": "2026-12-13T12:24:00.268696+00:00"
+  },
+  {
+    "node": "analyse_batch",
+    "event": "start",
+    "message": "analyse_batch started",
+    "invocation": "3c54be3562134759b37bc6b76343fdcb",
+    "at": "2026-12-13T12:24:00.268780+00:00"
+  },
+  {
+    "node": "analyse_batch",
+    "event": "cache",
+    "message": "Extraction: 50 hits, 0 misses",
+    "invocation": "39906db4e22a4f1ea3c2559da3ad41c9",
+    "at": "2026-12-13T12:24:00.272491+00:00",
+    "cache": "extraction",
+    "hits": [
+      "5996272986",
+      "5996272974",
+      "5996272924",
+      "5996272946",
+      "5984561747",
+      "5975947797",
+      "5978285826",
+      "5978094675",
+      "5981751202",
+      "5989969751",
+      "5989970167",
+      "5998828794",
+      "5994772344",
+      "5994772531",
+      "5994771972",
+      "5996233668",
+      "5996233695",
+      "5996234394",
+      "5994422570",
+      "5996234281",
+      "5977899503",
+      "5998542776",
+      "5998828680",
+      "5977578645",
+      "6002099189",
+      "5992672821",
+      "5989969575",
+      "6000488072",
+      "5965013914",
+      "5972180668",
+      "5991432659",
+      "5998727785",
+      "5996789173",
+      "5989976910",
+      "5994772126",
+      "5994772110",
+      "5994772122",
+      "5988225894",
+      "5982115249",
+      "5977579997",
+      "5978619355",
+      "6002259707",
+      "5996234345",
+      "5973258212",
+      "5989975507",
+      "5989973410",
+      "5989975869",
+      "5977571764",
+      "5998415936",
+      "5998545403"
+    ],
+    "misses": []
+  },
+  {
+    "node": "analyse_batch",
+    "event": "finish",
+    "message": "analyse_batch done (5.79 ms)",
+    "invocation": "39906db4e22a4f1ea3c2559da3ad41c9",
+    "at": "2026-12-13T12:24:00.274488+00:00",
+    "status": "done",
+    "latency_ms": 5.79
+  },
+  {
+    "node": "analyse_batch",
+    "event": "cache",
+    "message": "Extraction: 27 hits, 0 misses",
+    "invocation": "3c54be3562134759b37bc6b76343fdcb",
+    "at": "2026-12-13T12:24:00.274775+00:00",
+    "cache": "extraction",
+    "hits": [
+      "jsearch-0166248b56",
+      "jsearch-150247dab9",
+      "jsearch-71862306b5",
+      "jsearch-d239a7d44c",
+      "jsearch-ff26e8795c",
+      "jsearch-699cb9cb96",
+      "jsearch-5fcd51e765",
+      "jsearch-713c7a0010",
+      "jsearch-3acc0d85cc",
+      "jsearch-f8d887a265",
+      "jsearch-8bd86d699c",
+      "jsearch-6005582a32",
+      "jsearch-a229d1fa87",
+      "jsearch-48db1dadbb",
+      "jsearch-603cd4b0fe",
+      "jsearch-c076a63da4",
+      "jsearch-8d5e4458ba",
+      "jsearch-1b1f8268ef",
+      "jsearch-127567da27",
+      "jsearch-50e2841761",
+      "jsearch-c14cf7c57f",
+      "jsearch-d0c8b14bc4",
+      "jsearch-5bd161ebf5",
+      "jsearch-e4e2251792",
+      "jsearch-41b3cf53d6",
+      "jsearch-778ca28d39",
+      "jsearch-6881f71b0b"
+    ],
+    "misses": []
+  },
+  {
+    "node": "analyse_batch",
+    "event": "finish",
+    "message": "analyse_batch done (28.07 ms)",
+    "invocation": "3c54be3562134759b37bc6b76343fdcb",
+    "at": "2026-12-13T12:24:00.296850+00:00",
+    "status": "done",
+    "latency_ms": 28.07
+  },
+  {
+    "node": "merge",
+    "event": "start",
+    "message": "merge started",
+    "invocation": "cf85c47e7f7347479aca49fc44e00289",
+    "at": "2026-12-13T12:24:00.297526+00:00"
+  },
+  {
+    "node": "merge",
+    "event": "finish",
+    "message": "merge done (0.12 ms)",
+    "invocation": "cf85c47e7f7347479aca49fc44e00289",
+    "at": "2026-12-13T12:24:00.297649+00:00",
+    "status": "done",
+    "latency_ms": 0.12
+  },
+  {
+    "node": "compute_metrics",
+    "event": "start",
+    "message": "compute_metrics started",
+    "invocation": "f93e632df46f493a95fb9fde494f1617",
+    "at": "2026-12-13T12:24:00.298235+00:00"
+  },
+  {
+    "node": "compute_metrics",
+    "event": "finish",
+    "message": "compute_metrics done (7.37 ms)",
+    "invocation": "f93e632df46f493a95fb9fde494f1617",
+    "at": "2026-12-13T12:24:00.305611+00:00",
+    "status": "done",
+    "latency_ms": 7.37
+  },
+  {
+    "node": "write_brief",
+    "event": "start",
+    "message": "write_brief started",
+    "invocation": "21025bede45d437da68e9a0f6f18d207",
+    "at": "2026-12-13T12:24:00.306208+00:00"
+  },
+  {
+    "node": "write_brief",
+    "event": "model_skip",
+    "message": "Skipping google:gemini-3.8-flash: quota",
+    "invocation": "21025bede45d437da68e9a0f6f18d207",
+    "at": "2026-12-13T12:24:00.307333+00:00",
+    "model": "google:gemini-3.8-flash"
+  },
+  {
+    "node": "write_brief",
+    "event": "model",
+    "message": "google:gemini-3.5-flash-lite",
+    "invocation": "21025bede45d437da68e9a0f6f18d207",
+    "at": "2026-12-13T12:24:04.285855+00:00",
+    "ok": true,
+    "latency_ms": 3978.22,
+    "model": "google:gemini-3.5-flash-lite"
+  },
+  {
+    "node": "write_brief",
+    "event": "finish",
+    "message": "write_brief done (3981.62 ms)",
+    "invocation": "21025bede45d437da68e9a0f6f18d207",
+    "at": "2026-12-13T12:24:04.287826+00:00",
+    "status": "done",
+    "latency_ms": 3981.62
+  },
+  {
+    "node": "render",
+    "event": "start",
+    "message": "render started",
+    "invocation": "139f3a80a787423986d0a5d950085977",
+    "at": "2026-12-13T12:24:04.289713+00:00"
+  },
+  {
+    "node": "render",
+    "event": "finish",
+    "message": "render done (3.91 ms)",
+    "invocation": "139f3a80a787423986d0a5d950085977",
+    "at": "2026-12-13T12:24:04.293632+00:00",
+    "status": "done",
+    "latency_ms": 3.91
+  }
+]

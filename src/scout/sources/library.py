@@ -21,6 +21,7 @@ from rapidfuzz.utils import default_process
 
 from scout.analysis.hiring_terms import names_intern_level
 from scout.config import ConfigError, SourceMode, SourceName, get_source_settings
+from scout.knowledge import place_scope
 from scout.schemas import COUNTRY_SEARCH_NAMES, Country, SearchPlan
 from scout.sources import adzuna, jsearch
 from scout.sources.base import SearchQuery
@@ -74,7 +75,9 @@ class RecordedSearch:
         return {
             "title_variants": [self.variant],
             "location": COUNTRY_SEARCH_NAMES[self.country] if self.country_wide else self.location,
-            "location_scope": "country" if self.country_wide else "city",
+            "location_scope": "country"
+            if self.country_wide
+            else place_scope(self.location, self.country) or "city",
             "country_code": self.country,
             "remote": self.remote,
             "max_days_old": self.max_days_old,

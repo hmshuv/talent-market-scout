@@ -1,0 +1,752 @@
+{
+  "location_label": "London",
+  "elsewhere_ids": [],
+  "unspecified_location_ids": [],
+  "previous": null,
+  "demand": {
+    "relevant_count": 29,
+    "evidence_ids": [
+      "jsearch-916ddde9fc",
+      "jsearch-92dd31f02a",
+      "jsearch-7096e69bc1",
+      "jsearch-555fde06bb",
+      "jsearch-e09cb2198f",
+      "jsearch-b558044675",
+      "jsearch-ee9fe8b14f",
+      "jsearch-818e1023a8",
+      "jsearch-0684acac55",
+      "jsearch-fdc337e344",
+      "jsearch-f62041edf9",
+      "jsearch-09374d7041",
+      "jsearch-c12ab69c41",
+      "jsearch-33e4c073e5",
+      "jsearch-90a75e12b4",
+      "jsearch-a37660fa48",
+      "jsearch-d7eb5abbc9",
+      "jsearch-5a45e344f2",
+      "jsearch-8ff7723929",
+      "jsearch-cb582dd037",
+      "jsearch-d0a98864e8",
+      "jsearch-b7db7c92a0",
+      "jsearch-fc5f5f5f7e",
+      "jsearch-ce6f1d55c7",
+      "jsearch-e5d4977762",
+      "jsearch-dec9b363f9",
+      "jsearch-3d3a23b1d6",
+      "jsearch-b312d2f855",
+      "jsearch-36d06bb227"
+    ],
+    "as_of": "2026-12-12T09:00:00Z",
+    "dated_count": 29,
+    "posted_within": [
+      {
+        "label": "last 7 days",
+        "count": 15,
+        "share": 0.5172413793103449,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-92dd31f02a",
+          "jsearch-7096e69bc1",
+          "jsearch-555fde06bb",
+          "jsearch-e09cb2198f",
+          "jsearch-0684acac55",
+          "jsearch-fdc337e344",
+          "jsearch-f62041edf9",
+          "jsearch-90a75e12b4",
+          "jsearch-a37660fa48",
+          "jsearch-d7eb5abbc9",
+          "jsearch-5a45e344f2",
+          "jsearch-cb582dd037",
+          "jsearch-d0a98864e8",
+          "jsearch-fc5f5f5f7e"
+        ]
+      },
+      {
+        "label": "last 14 days",
+        "count": 19,
+        "share": 0.6551724137931034,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-92dd31f02a",
+          "jsearch-7096e69bc1",
+          "jsearch-555fde06bb",
+          "jsearch-e09cb2198f",
+          "jsearch-b558044675",
+          "jsearch-818e1023a8",
+          "jsearch-0684acac55",
+          "jsearch-fdc337e344",
+          "jsearch-f62041edf9",
+          "jsearch-90a75e12b4",
+          "jsearch-a37660fa48",
+          "jsearch-d7eb5abbc9",
+          "jsearch-5a45e344f2",
+          "jsearch-cb582dd037",
+          "jsearch-d0a98864e8",
+          "jsearch-fc5f5f5f7e",
+          "jsearch-dec9b363f9",
+          "jsearch-3d3a23b1d6"
+        ]
+      },
+      {
+        "label": "last 30 days",
+        "count": 29,
+        "share": 1.0,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-92dd31f02a",
+          "jsearch-7096e69bc1",
+          "jsearch-555fde06bb",
+          "jsearch-e09cb2198f",
+          "jsearch-b558044675",
+          "jsearch-ee9fe8b14f",
+          "jsearch-818e1023a8",
+          "jsearch-0684acac55",
+          "jsearch-fdc337e344",
+          "jsearch-f62041edf9",
+          "jsearch-09374d7041",
+          "jsearch-c12ab69c41",
+          "jsearch-33e4c073e5",
+          "jsearch-90a75e12b4",
+          "jsearch-a37660fa48",
+          "jsearch-d7eb5abbc9",
+          "jsearch-5a45e344f2",
+          "jsearch-8ff7723929",
+          "jsearch-cb582dd037",
+          "jsearch-d0a98864e8",
+          "jsearch-b7db7c92a0",
+          "jsearch-fc5f5f5f7e",
+          "jsearch-ce6f1d55c7",
+          "jsearch-e5d4977762",
+          "jsearch-dec9b363f9",
+          "jsearch-3d3a23b1d6",
+          "jsearch-b312d2f855",
+          "jsearch-36d06bb227"
+        ]
+      }
+    ],
+    "median_age_days": 5.375,
+    "unique_employers": 25,
+    "unknown_employer_count": 0,
+    "top_employers": [
+      {
+        "label": "ITOL Recruit",
+        "count": 4,
+        "share": 0.13793103448275862,
+        "evidence_ids": [
+          "jsearch-e09cb2198f",
+          "jsearch-5a45e344f2",
+          "jsearch-cb582dd037",
+          "jsearch-fc5f5f5f7e"
+        ]
+      },
+      {
+        "label": "Hays",
+        "count": 2,
+        "share": 0.06896551724137931,
+        "evidence_ids": [
+          "jsearch-33e4c073e5",
+          "jsearch-b312d2f855"
+        ]
+      },
+      {
+        "label": "Ashdown Group",
+        "count": 1,
+        "share": 0.034482758620689655,
+        "evidence_ids": [
+          "jsearch-818e1023a8"
+        ]
+      },
+      {
+        "label": "Atom Learning",
+        "count": 1,
+        "share": 0.034482758620689655,
+        "evidence_ids": [
+          "jsearch-b7db7c92a0"
+        ]
+      },
+      {
+        "label": "AWD online",
+        "count": 1,
+        "share": 0.034482758620689655,
+        "evidence_ids": [
+          "jsearch-36d06bb227"
+        ]
+      }
+    ],
+    "top5_employer_share": 0.3103448275862069,
+    "seniority_mix": [
+      {
+        "label": "any",
+        "count": 13,
+        "share": 0.4482758620689655,
+        "evidence_ids": [
+          "jsearch-92dd31f02a",
+          "jsearch-b558044675",
+          "jsearch-ee9fe8b14f",
+          "jsearch-818e1023a8",
+          "jsearch-0684acac55",
+          "jsearch-09374d7041",
+          "jsearch-c12ab69c41",
+          "jsearch-33e4c073e5",
+          "jsearch-a37660fa48",
+          "jsearch-8ff7723929",
+          "jsearch-b7db7c92a0",
+          "jsearch-ce6f1d55c7",
+          "jsearch-b312d2f855"
+        ]
+      },
+      {
+        "label": "intern",
+        "count": 7,
+        "share": 0.2413793103448276,
+        "evidence_ids": [
+          "jsearch-7096e69bc1",
+          "jsearch-fdc337e344",
+          "jsearch-5a45e344f2",
+          "jsearch-cb582dd037",
+          "jsearch-d0a98864e8",
+          "jsearch-fc5f5f5f7e",
+          "jsearch-e5d4977762"
+        ]
+      },
+      {
+        "label": "senior",
+        "count": 5,
+        "share": 0.1724137931034483,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-555fde06bb",
+          "jsearch-d7eb5abbc9",
+          "jsearch-dec9b363f9",
+          "jsearch-3d3a23b1d6"
+        ]
+      },
+      {
+        "label": "junior",
+        "count": 2,
+        "share": 0.06896551724137931,
+        "evidence_ids": [
+          "jsearch-e09cb2198f",
+          "jsearch-f62041edf9"
+        ]
+      },
+      {
+        "label": "lead",
+        "count": 2,
+        "share": 0.06896551724137931,
+        "evidence_ids": [
+          "jsearch-90a75e12b4",
+          "jsearch-36d06bb227"
+        ]
+      }
+    ],
+    "work_mode_mix": [
+      {
+        "label": "hybrid",
+        "count": 13,
+        "share": 0.4482758620689655,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-92dd31f02a",
+          "jsearch-b558044675",
+          "jsearch-818e1023a8",
+          "jsearch-0684acac55",
+          "jsearch-fdc337e344",
+          "jsearch-09374d7041",
+          "jsearch-c12ab69c41",
+          "jsearch-90a75e12b4",
+          "jsearch-a37660fa48",
+          "jsearch-e5d4977762",
+          "jsearch-dec9b363f9",
+          "jsearch-36d06bb227"
+        ]
+      },
+      {
+        "label": "any",
+        "count": 7,
+        "share": 0.2413793103448276,
+        "evidence_ids": [
+          "jsearch-ee9fe8b14f",
+          "jsearch-f62041edf9",
+          "jsearch-33e4c073e5",
+          "jsearch-d7eb5abbc9",
+          "jsearch-8ff7723929",
+          "jsearch-cb582dd037",
+          "jsearch-3d3a23b1d6"
+        ]
+      },
+      {
+        "label": "remote",
+        "count": 7,
+        "share": 0.2413793103448276,
+        "evidence_ids": [
+          "jsearch-555fde06bb",
+          "jsearch-e09cb2198f",
+          "jsearch-5a45e344f2",
+          "jsearch-d0a98864e8",
+          "jsearch-b7db7c92a0",
+          "jsearch-fc5f5f5f7e",
+          "jsearch-b312d2f855"
+        ]
+      },
+      {
+        "label": "onsite",
+        "count": 2,
+        "share": 0.06896551724137931,
+        "evidence_ids": [
+          "jsearch-7096e69bc1",
+          "jsearch-ce6f1d55c7"
+        ]
+      }
+    ],
+    "market_size": null,
+    "market_query": null,
+    "dominant_seniority": null
+  },
+  "pay": {
+    "currency": "GBP",
+    "period": "annual",
+    "sample_size": 7,
+    "evidence_ids": [
+      "jsearch-555fde06bb",
+      "jsearch-818e1023a8",
+      "jsearch-fdc337e344",
+      "jsearch-09374d7041",
+      "jsearch-90a75e12b4",
+      "jsearch-cb582dd037",
+      "jsearch-36d06bb227"
+    ],
+    "p25": 48740.0,
+    "median": 53000.0,
+    "p75": 58973.5,
+    "iqr_to_median": 0.19308490566037737,
+    "minimum": 27690.0,
+    "maximum": 72500.0,
+    "minimum_ids": [
+      "jsearch-fdc337e344"
+    ],
+    "maximum_ids": [
+      "jsearch-555fde06bb"
+    ],
+    "disclosed_count": 9,
+    "disclosed_ids": [
+      "jsearch-555fde06bb",
+      "jsearch-818e1023a8",
+      "jsearch-0684acac55",
+      "jsearch-fdc337e344",
+      "jsearch-09374d7041",
+      "jsearch-90a75e12b4",
+      "jsearch-cb582dd037",
+      "jsearch-b312d2f855",
+      "jsearch-36d06bb227"
+    ],
+    "disclosure_rate": 0.3103448275862069,
+    "source_split": {
+      "stated": 7
+    },
+    "predicted_excluded_ids": [],
+    "currency_mismatch_ids": [],
+    "outlier_ids": [
+      "jsearch-0684acac55",
+      "jsearch-b312d2f855"
+    ],
+    "outlier_method": "iqr"
+  },
+  "skills": {
+    "basis": "full_text",
+    "analysed_count": 29,
+    "with_skills_count": 28,
+    "with_skills_ids": [
+      "jsearch-916ddde9fc",
+      "jsearch-92dd31f02a",
+      "jsearch-7096e69bc1",
+      "jsearch-555fde06bb",
+      "jsearch-e09cb2198f",
+      "jsearch-b558044675",
+      "jsearch-ee9fe8b14f",
+      "jsearch-818e1023a8",
+      "jsearch-0684acac55",
+      "jsearch-fdc337e344",
+      "jsearch-09374d7041",
+      "jsearch-c12ab69c41",
+      "jsearch-33e4c073e5",
+      "jsearch-90a75e12b4",
+      "jsearch-a37660fa48",
+      "jsearch-d7eb5abbc9",
+      "jsearch-5a45e344f2",
+      "jsearch-8ff7723929",
+      "jsearch-cb582dd037",
+      "jsearch-d0a98864e8",
+      "jsearch-b7db7c92a0",
+      "jsearch-fc5f5f5f7e",
+      "jsearch-ce6f1d55c7",
+      "jsearch-e5d4977762",
+      "jsearch-dec9b363f9",
+      "jsearch-3d3a23b1d6",
+      "jsearch-b312d2f855",
+      "jsearch-36d06bb227"
+    ],
+    "top_skills": [
+      {
+        "label": "SQL",
+        "count": 21,
+        "share": 0.75,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-7096e69bc1",
+          "jsearch-555fde06bb",
+          "jsearch-e09cb2198f",
+          "jsearch-ee9fe8b14f",
+          "jsearch-818e1023a8",
+          "jsearch-0684acac55",
+          "jsearch-fdc337e344",
+          "jsearch-c12ab69c41",
+          "jsearch-33e4c073e5",
+          "jsearch-90a75e12b4",
+          "jsearch-d7eb5abbc9",
+          "jsearch-5a45e344f2",
+          "jsearch-8ff7723929",
+          "jsearch-cb582dd037",
+          "jsearch-d0a98864e8",
+          "jsearch-b7db7c92a0",
+          "jsearch-fc5f5f5f7e",
+          "jsearch-dec9b363f9",
+          "jsearch-b312d2f855",
+          "jsearch-36d06bb227"
+        ]
+      },
+      {
+        "label": "Python",
+        "count": 17,
+        "share": 0.6071428571428571,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-92dd31f02a",
+          "jsearch-7096e69bc1",
+          "jsearch-555fde06bb",
+          "jsearch-e09cb2198f",
+          "jsearch-ee9fe8b14f",
+          "jsearch-818e1023a8",
+          "jsearch-0684acac55",
+          "jsearch-fdc337e344",
+          "jsearch-d7eb5abbc9",
+          "jsearch-5a45e344f2",
+          "jsearch-8ff7723929",
+          "jsearch-d0a98864e8",
+          "jsearch-b7db7c92a0",
+          "jsearch-fc5f5f5f7e",
+          "jsearch-e5d4977762",
+          "jsearch-36d06bb227"
+        ]
+      },
+      {
+        "label": "Power BI",
+        "count": 14,
+        "share": 0.5,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-e09cb2198f",
+          "jsearch-b558044675",
+          "jsearch-818e1023a8",
+          "jsearch-0684acac55",
+          "jsearch-fdc337e344",
+          "jsearch-09374d7041",
+          "jsearch-90a75e12b4",
+          "jsearch-5a45e344f2",
+          "jsearch-8ff7723929",
+          "jsearch-d0a98864e8",
+          "jsearch-fc5f5f5f7e",
+          "jsearch-e5d4977762",
+          "jsearch-dec9b363f9"
+        ]
+      },
+      {
+        "label": "Microsoft Excel",
+        "count": 13,
+        "share": 0.4642857142857143,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-92dd31f02a",
+          "jsearch-7096e69bc1",
+          "jsearch-e09cb2198f",
+          "jsearch-fdc337e344",
+          "jsearch-a37660fa48",
+          "jsearch-5a45e344f2",
+          "jsearch-cb582dd037",
+          "jsearch-d0a98864e8",
+          "jsearch-fc5f5f5f7e",
+          "jsearch-ce6f1d55c7",
+          "jsearch-dec9b363f9",
+          "jsearch-3d3a23b1d6"
+        ]
+      },
+      {
+        "label": "Tableau",
+        "count": 9,
+        "share": 0.32142857142857145,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-e09cb2198f",
+          "jsearch-0684acac55",
+          "jsearch-09374d7041",
+          "jsearch-5a45e344f2",
+          "jsearch-cb582dd037",
+          "jsearch-d0a98864e8",
+          "jsearch-b7db7c92a0",
+          "jsearch-fc5f5f5f7e"
+        ]
+      },
+      {
+        "label": "ETL",
+        "count": 5,
+        "share": 0.17857142857142858,
+        "evidence_ids": [
+          "jsearch-33e4c073e5",
+          "jsearch-d7eb5abbc9",
+          "jsearch-8ff7723929",
+          "jsearch-ce6f1d55c7",
+          "jsearch-b312d2f855"
+        ]
+      },
+      {
+        "label": "Git",
+        "count": 5,
+        "share": 0.17857142857142858,
+        "evidence_ids": [
+          "jsearch-555fde06bb",
+          "jsearch-0684acac55",
+          "jsearch-d7eb5abbc9",
+          "jsearch-8ff7723929",
+          "jsearch-b7db7c92a0"
+        ]
+      },
+      {
+        "label": "dbt",
+        "count": 4,
+        "share": 0.14285714285714285,
+        "evidence_ids": [
+          "jsearch-555fde06bb",
+          "jsearch-ee9fe8b14f",
+          "jsearch-0684acac55",
+          "jsearch-b7db7c92a0"
+        ]
+      },
+      {
+        "label": "R",
+        "count": 3,
+        "share": 0.10714285714285714,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-818e1023a8",
+          "jsearch-36d06bb227"
+        ]
+      },
+      {
+        "label": "Airflow",
+        "count": 2,
+        "share": 0.07142857142857142,
+        "evidence_ids": [
+          "jsearch-555fde06bb",
+          "jsearch-b7db7c92a0"
+        ]
+      },
+      {
+        "label": "Amazon Web Services",
+        "count": 2,
+        "share": 0.07142857142857142,
+        "evidence_ids": [
+          "jsearch-0684acac55",
+          "jsearch-d7eb5abbc9"
+        ]
+      },
+      {
+        "label": "BigQuery",
+        "count": 2,
+        "share": 0.07142857142857142,
+        "evidence_ids": [
+          "jsearch-d7eb5abbc9",
+          "jsearch-b7db7c92a0"
+        ]
+      },
+      {
+        "label": "Databricks",
+        "count": 2,
+        "share": 0.07142857142857142,
+        "evidence_ids": [
+          "jsearch-ee9fe8b14f",
+          "jsearch-90a75e12b4"
+        ]
+      },
+      {
+        "label": "DAX",
+        "count": 2,
+        "share": 0.07142857142857142,
+        "evidence_ids": [
+          "jsearch-818e1023a8",
+          "jsearch-0684acac55"
+        ]
+      },
+      {
+        "label": "ELT",
+        "count": 2,
+        "share": 0.07142857142857142,
+        "evidence_ids": [
+          "jsearch-d7eb5abbc9",
+          "jsearch-8ff7723929"
+        ]
+      }
+    ],
+    "merged_spellings": {
+      "Power BI": [
+        "PowerBI"
+      ],
+      "Microsoft Excel": [
+        "Excel",
+        "MS Excel"
+      ],
+      "Amazon Web Services": [
+        "AWS"
+      ]
+    }
+  },
+  "confidence": {
+    "demand": {
+      "level": "Medium",
+      "reason": "29 relevant postings"
+    },
+    "compensation": {
+      "level": "Low",
+      "reason": "7 salaries, IQR/median 0.19; directional: based on 7 of 29 postings"
+    },
+    "skills": {
+      "level": "Medium",
+      "reason": "28 postings list skills, top skill in 21 of 28; from 29 full-text postings"
+    }
+  },
+  "outlook": {
+    "score": 0.6594827586206896,
+    "label": "Competitive",
+    "lean": "hard to fill",
+    "confidence": {
+      "level": "Low",
+      "reason": "2 of 5 signals had enough data"
+    },
+    "signals": [
+      {
+        "name": "market_size",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.3,
+        "direction": null,
+        "explanation": "Market size unknown. No API total. Remaining signals are reweighted."
+      },
+      {
+        "name": "freshness",
+        "value": 0.6551724137931034,
+        "difficulty": 0.6551724137931034,
+        "weight": 0.35,
+        "direction": "harder",
+        "explanation": "66% of postings went up in the last 14 days: many new ads, so employers are competing for candidates right now."
+      },
+      {
+        "name": "skill_specialisation",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.2,
+        "direction": null,
+        "explanation": "Not scored: 28 postings list skills (needs 30)."
+      },
+      {
+        "name": "pay_spread",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.1,
+        "direction": null,
+        "explanation": "Not scored: 7 stated salaries (needs 10)."
+      },
+      {
+        "name": "employer_spread",
+        "value": 0.3103448275862069,
+        "difficulty": 0.6896551724137931,
+        "weight": 0.05,
+        "direction": "harder",
+        "explanation": "the top 5 employers hold 31% of postings: demand is spread over many firms, each competing with many rivals."
+      }
+    ],
+    "cutoffs": "Favourable below 0.4, Competitive from 0.4 to 0.6, Hard to fill from 0.6 (0 easy, 1 hard)."
+  },
+  "coverage": {
+    "pay": {
+      "with_data": 7,
+      "base": 29,
+      "share": 0.2413793103448276,
+      "eligible": true,
+      "demoted": true,
+      "caveat": "directional: based on 7 of 29 postings",
+      "gap_note": null
+    },
+    "skills": {
+      "with_data": 28,
+      "base": 29,
+      "share": 0.9655172413793104,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "seniority": {
+      "with_data": 16,
+      "base": 29,
+      "share": 0.5517241379310345,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "work_mode": {
+      "with_data": 22,
+      "base": 29,
+      "share": 0.7586206896551724,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "posting_age": {
+      "with_data": 29,
+      "base": 29,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "employer": {
+      "with_data": 29,
+      "base": 29,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "top_employers": {
+      "with_data": 6,
+      "base": 29,
+      "share": 0.20689655172413793,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    }
+  },
+  "assumptions": [
+    "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+    "A posting's pay is the midpoint of its stated range.",
+    "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+    "A stated salary with no currency is taken to be in the country's currency.",
+    "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+    "Skill shares are counted over the 29 postings with the full ad text (JSearch); Adzuna's snippets name too few skills to count alongside them."
+  ],
+  "conversion": null
+}

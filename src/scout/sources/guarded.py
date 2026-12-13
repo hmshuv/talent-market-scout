@@ -30,7 +30,7 @@ from scout.sources.base import (
     SourceResult,
     TransientSourceError,
 )
-from scout.sources.public import PublicLive
+from scout.sources.public import PublicLive, owner_run
 from scout.sources.store import BudgetExceededError, FixtureError, FixtureStore, ResponseCache
 from scout.trace import emit, timed
 
@@ -167,8 +167,7 @@ class GuardedClient(ABC, Generic[Q]):
         self.guard = guard
         self.cache = cache
         self.fixtures = fixtures
-        self.public = public
-        """Visitor caps (sources/public.py); None means the owner's limits only."""
+        self._public = public
         self._http = http or httpx.Client(timeout=guard.timeout_s)
         self._wait = wait or wait_exponential(multiplier=1, max=8)
         _redact_http_logs(guard.secrets)
@@ -252,6 +251,12 @@ class GuardedClient(ABC, Generic[Q]):
         if self.public is None:
             return None
         return self.public.blocker(self.guard.source, self.guard.label, run_id)
+
+    @property
+    def public(self) -> PublicLive | None:
+        """Visitor caps (sources/public.py); None means the owner's limits only: in
+        OWNER_MODE, or for a run the web app started from the owner's browser."""
+        return None if owner_run.get() else self._public
 
     @property
     def budget(self) -> int:

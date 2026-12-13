@@ -6,7 +6,10 @@ import {
   planSummary,
   plural,
   stages,
-  stepName,
+  liveNarration,
+  traceRows,
+  type AgentState,
+  type TraceRow,
   type Recordings,
   type Pause,
   type Line,
@@ -27,22 +30,83 @@ export function Steps({ lines, pause, ended }: { lines: Line[]; pause?: Pause; e
 
 const time = (ms: number) =>
   new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(ms / 1000) + 's'
+const STATE_WORDS: Record<TraceRow['state'], string> = {
+  running: 'Running…',
+  waiting: 'Waiting for you',
+  done: 'Done',
+  failed: 'Failed',
+}
+
+/** The logo's bars as the agent's presence: still, a gentle pulse while thinking, a sweep
+ * while searching, settling into a chart when done. Transform and opacity only; the CSS gives
+ * a static mark under prefers-reduced-motion. */
+export function AgentMark({ state, size = 22 }: { state: AgentState; size?: number }) {
+  return (
+    <svg
+      className="agent-mark"
+      data-state={state}
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+    >
+      <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="1.6" />
+      {['M7 21v-6', 'M12 23V9', 'M17 26V13', 'M22 20v-8'].map((d, i) => (
+        <path key={d} className="bar" style={{ '--i': i } as React.CSSProperties} d={d} />
+      ))}
+      <path d="M17 13l9-8m-5 0h5v5" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
+/** What the agent is doing right now, in its own words, beside its mark. */
+export function Narration({ lines, state }: { lines: Line[]; state: AgentState }) {
+  const said = liveNarration(lines)
+  if (!said.length) return null
+  return (
+    <div className="agent-say" aria-live="polite">
+      <AgentMark state={state} />
+      <ol>
+        {said.map((s, i) => (
+          <li key={i} className={s.reasoning ? 'reasoning' : undefined}>
+            {s.text}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+function Technical({ items }: { items: Line[] }) {
+  if (!items.length) return null
+  return (
+    <details className="technical">
+      <summary>Technical details</summary>
+      {items.map((x, i) => (
+        <div key={i} className="trace-detail">
+          {x.event.replaceAll('_', ' ')}: {x.message}
+          {x.latency_ms !== undefined && ' · ' + time(x.latency_ms)}
+          {x.args != null && <pre>{JSON.stringify(x.args, null, 2)}</pre>}
+        </div>
+      ))}
+    </details>
+  )
+}
+
 export function Trace({
   lines,
+  answers,
   working,
   count,
   sources,
 }: {
   lines: Line[]
+  answers: string[]
   working: boolean
   count: number
   sources: number
 }) {
-  const groups = new Map<string, Line[]>()
-  for (const line of lines) {
-    if (!groups.has(line.invocation)) groups.set(line.invocation, [])
-    groups.get(line.invocation)!.push(line)
-  }
   const elapsed = Date.parse(lines.at(-1)?.at ?? '') - Date.parse(lines[0]?.at ?? '')
   const credits = lines.reduce((sum, item) => sum + (item.credits ?? 0), 0)
   return (
@@ -53,31 +117,21 @@ export function Trace({
         {count > 0 && ' · ' + plural(count, 'posting')} · {plural(credits, 'job API call')}
       </summary>
       <ol>
-        {[...groups].map(([id, items]) => {
-          const end = items.find((i) => i.event === 'finish')
-          return (
-            <li key={id}>
-              <div className="flex justify-between">
-                <strong>{stepName(items[0].node)}</strong>
-                <span>
-                  {end?.status === 'paused'
-                    ? 'Waiting for input'
-                    : end
-                      ? time(end.latency_ms!)
-                      : 'Running…'}
-                </span>
-              </div>
-              {items
-                .filter((x) => !['start', 'finish', 'tool_latency'].includes(x.event))
-                .map((x, i) => (
-                  <div key={i} className={x.model ? 'tag' : 'trace-detail'}>
-                    {x.message} {x.latency_ms !== undefined && time(x.latency_ms)}
-                    {x.args != null && <pre>{JSON.stringify(x.args, null, 2)}</pre>}
-                  </div>
-                ))}
-            </li>
-          )
-        })}
+        {traceRows(lines, answers).map((row) => (
+          <li key={row.id} data-state={row.state}>
+            <div className="flex justify-between">
+              <strong>{row.label}</strong>
+              <span>{row.ms !== undefined ? time(row.ms) : STATE_WORDS[row.state]}</span>
+            </div>
+            {row.says.map((s, i) => (
+              <p key={i} className={s.reasoning ? 'reasoning' : undefined}>
+                {s.text}
+              </p>
+            ))}
+            {row.answer && <p className="answered">You answered: {row.answer}</p>}
+            <Technical items={row.details} />
+          </li>
+        ))}
       </ol>
     </details>
   )

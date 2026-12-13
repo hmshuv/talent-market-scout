@@ -32,6 +32,7 @@ from pydantic import BaseModel
 
 from scout.config import (
     ATTEMPT_TIMEOUT_S,
+    INTAKE_ATTEMPT_TIMEOUT_S,
     NODE_DEADLINE_S,
     RUN_DEADLINE_S,
     ModelSpec,
@@ -100,19 +101,32 @@ def node_deadline(state: object, now: float | None = None) -> float:
     return deadline
 
 
-def bounded(node: NodeT) -> NodeT:
-    """Give a graph node its model deadline. Applied in graph.py, so every node has one and
-    no node can forget it; routing and the node's own contract are unchanged."""
+_attempt_cap: contextvars.ContextVar[float | None] = contextvars.ContextVar(
+    "llm_attempt_cap", default=None
+)
+"""A node's tighter limit per model attempt (intake: INTAKE_ATTEMPT_TIMEOUT_S), or None."""
+
+
+def bounded(node: NodeT, attempt_s: float | None = None) -> NodeT:
+    """Give a graph node its model deadline, and optionally a tighter per-attempt limit than
+    its purpose's. Applied in graph.py, so every node has one and no node can forget it;
+    routing and the node's own contract are unchanged."""
 
     @wraps(node)
     def run(state: Any, *args: Any, **kwargs: Any) -> Any:
-        token = _deadline.set(node_deadline(state))
+        token, cap = _deadline.set(node_deadline(state)), _attempt_cap.set(attempt_s)
         try:
             return node(state, *args, **kwargs)
         finally:
+            _attempt_cap.reset(cap)
             _deadline.reset(token)
 
     return cast(NodeT, run)
+
+
+def intake_bounded(node: NodeT) -> NodeT:
+    """bounded() with intake's short attempt limit: a person is waiting on this step."""
+    return bounded(node, INTAKE_ATTEMPT_TIMEOUT_S)
 
 
 def _time_left() -> float:
@@ -157,8 +171,13 @@ def _out_of_time(model: _Model, attempts: _Attempts) -> bool:
     return True
 
 
+def _attempt_s(model: _Model) -> float:
+    """The attempt limit: the purpose's, or the running node's tighter one."""
+    return min(ATTEMPT_TIMEOUT_S[model.purpose], _attempt_cap.get() or math.inf)
+
+
 def _limit(model: _Model) -> float:
-    return min(ATTEMPT_TIMEOUT_S[model.purpose], _time_left())
+    return min(_attempt_s(model), _time_left())
 
 
 # ---------------------------------------------------------------------------
@@ -439,7 +458,7 @@ def _attempt(
     logged and recorded, never raised."""
     if _out_of_time(model, attempts) or _over_budget(model, attempts):
         return None
-    llm = get_llm(model.spec, ATTEMPT_TIMEOUT_S[model.purpose], model.purpose)
+    llm = get_llm(model.spec, _attempt_s(model), model.purpose)
 
     def call() -> SchemaT:
         with get_pacer().slot(model.label):
@@ -502,8 +521,28 @@ def structured_call(
     for model in _models(purpose, attempts):
         result = _with_repair(model, model_cls, prompt, attempts, check)
         if result is not None:
+            _took_over(model, attempts)
             return result, model.label
     raise StructuredCallError(model_cls.__name__, attempts.failures) from attempts.last_error
+
+
+FALLBACK_REASONS = ("slow", "quota", "busy", "invalid")
+"""Why the first model gave way, as the trace's narration names it."""
+
+
+def _fallback_reason(line: str) -> str:
+    if "StalledError" in line:
+        return "slow"
+    if "skipped, quota" in line:
+        return "quota"
+    return "busy" if is_capacity_failure(line) else "invalid"
+
+
+def _took_over(model: _Model, attempts: _Attempts) -> None:
+    """Record that a later model answered, and why the first gave way (for the narration)."""
+    if attempts.failures:
+        reason = _fallback_reason(attempts.failures[0])
+        emit("fallback", f"{model.label} took over", model=model.label, reason=reason)
 
 
 CAPACITY_FAILURE = re.compile(
@@ -570,6 +609,7 @@ def batched_structured_call(
         if not pending:
             break
         failed: list[ItemT] = []
+        earlier = bool(attempts.failures)
         for chunk in _requests(model, pending, build_messages, schema):
             out_of_quota = bool(failed) and _blocked(model.spec) is not None
             result = (
@@ -582,6 +622,8 @@ def batched_structured_call(
             else:
                 results.append(result)
                 labels.append(model.label)
+        if earlier and len(failed) < len(pending):
+            _took_over(model, attempts)
         pending = failed
     return BatchOutcome(results, labels, attempts.failures, len(pending))
 
@@ -599,7 +641,7 @@ def tool_turn(
     for model in _models(purpose, attempts):
         if _out_of_time(model, attempts) or _over_budget(model, attempts):
             continue
-        llm = get_llm(model.spec, ATTEMPT_TIMEOUT_S[model.purpose], model.purpose)
+        llm = get_llm(model.spec, _attempt_s(model), model.purpose)
         bound = llm.bind_tools(list(tools))
 
         def call(runnable: Any = bound, label: str = model.label) -> Any:
@@ -617,6 +659,7 @@ def tool_turn(
             _note_quota(model.spec, exc)
             continue
         if isinstance(reply, AIMessage):
+            _took_over(model, attempts)
             return reply, model.label
         attempts.failures.append(f"{model.label}: reply was {type(reply).__name__}, not AIMessage")
     raise StructuredCallError("tool call", attempts.failures)

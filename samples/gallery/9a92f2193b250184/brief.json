@@ -1,0 +1,247 @@
+{
+  "role": "Machine Learning Engineer Intern",
+  "location": "India (country-wide, remote)",
+  "generated_at": "2026-12-13T09:01:19.908084Z",
+  "summary": "11 Machine Learning Engineer Intern postings in India (country-wide, remote) were found, and 6 of the 11 analysed (55%) went up in the last 14 days. Python is the most requested skill, appearing in 9 of 11 postings that list skills, based on 11 postings list skills, Python in 9 of 11. To improve reach, show the salary range in the ad since 64% of competing postings do not.",
+  "insights": [
+    {
+      "dimension": "demand",
+      "statement": "The relevant postings count is 11 postings analysed.",
+      "confidence": "Medium",
+      "confidence_reason": "11 relevant postings",
+      "posting_count": 11,
+      "evidence_ids": [
+        "5994603467",
+        "jsearch-72998a877d",
+        "jsearch-02e5ea1a33",
+        "jsearch-f5bdf8234b",
+        "jsearch-1cb9e814a0",
+        "jsearch-aaef8cdf6c",
+        "jsearch-9c5a2f23b7",
+        "jsearch-d043d86ac0",
+        "jsearch-347edc057b",
+        "jsearch-316d94878f",
+        "jsearch-f5f6560498"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "6 of 11 postings (55%) were posted in the last 14 days.",
+      "confidence": "Medium",
+      "confidence_reason": "11 dated postings",
+      "posting_count": 6,
+      "evidence_ids": [
+        "5994603467",
+        "jsearch-02e5ea1a33",
+        "jsearch-f5bdf8234b",
+        "jsearch-1cb9e814a0",
+        "jsearch-316d94878f",
+        "jsearch-f5f6560498"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "compensation",
+      "statement": "4 of 11 postings (36%) state pay.",
+      "confidence": "Medium",
+      "confidence_reason": "11 postings checked for pay",
+      "posting_count": 4,
+      "evidence_ids": [
+        "jsearch-f5bdf8234b",
+        "jsearch-aaef8cdf6c",
+        "jsearch-9c5a2f23b7",
+        "jsearch-d043d86ac0"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "skills",
+      "statement": "The most requested skills are Python in 9 of 11 postings, NumPy in 4 of 11 postings, and pandas in 4 of 11 postings, based on 11 postings list skills.",
+      "confidence": "Low",
+      "confidence_reason": "11 postings list skills, Python in 9 of 11",
+      "posting_count": 9,
+      "evidence_ids": [
+        "5994603467",
+        "jsearch-72998a877d",
+        "jsearch-02e5ea1a33",
+        "jsearch-1cb9e814a0",
+        "jsearch-aaef8cdf6c",
+        "jsearch-9c5a2f23b7",
+        "jsearch-d043d86ac0",
+        "jsearch-347edc057b",
+        "jsearch-316d94878f"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "1 of 11 postings (9%) mention a PPO or full-time conversion.",
+      "confidence": "Medium",
+      "confidence_reason": "11 postings checked for a PPO",
+      "posting_count": 1,
+      "evidence_ids": [
+        "jsearch-d043d86ac0"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    }
+  ],
+  "recommendations": {
+    "skill_categories": {
+      "Python": "Programming"
+    },
+    "suggested_title": "Machine Learning Intern",
+    "title_note": "",
+    "salary_band": null,
+    "lead_skills": [
+      "Python",
+      "NumPy",
+      "pandas",
+      "PyTorch",
+      "Git"
+    ],
+    "lead_skills_confidence": "Low",
+    "lead_skills_reason": "11 postings list skills, top skill in 9 of 11",
+    "ad_tips": [
+      {
+        "key": "tip.show_salary",
+        "text": "Show the salary range in the ad: 64% of competing postings (7 of 11) don't, so a stated range stands out.",
+        "posting_count": 7,
+        "evidence_ids": [
+          "5994603467",
+          "jsearch-72998a877d",
+          "jsearch-02e5ea1a33",
+          "jsearch-1cb9e814a0",
+          "jsearch-347edc057b",
+          "jsearch-316d94878f",
+          "jsearch-f5f6560498"
+        ]
+      },
+      {
+        "key": "tip.level_in_title",
+        "text": "Make the level explicit in the title (e.g. 'Machine Learning Engineer Intern'); 100% of postings that state a level are intern (11 of 11), so an ad without a level competes with them.",
+        "posting_count": 11,
+        "evidence_ids": [
+          "5994603467",
+          "jsearch-72998a877d",
+          "jsearch-02e5ea1a33",
+          "jsearch-f5bdf8234b",
+          "jsearch-1cb9e814a0",
+          "jsearch-aaef8cdf6c",
+          "jsearch-9c5a2f23b7",
+          "jsearch-d043d86ac0",
+          "jsearch-347edc057b",
+          "jsearch-316d94878f",
+          "jsearch-f5f6560498"
+        ]
+      },
+      {
+        "key": "tip.post_soon",
+        "text": "Post soon and refresh the ad weekly: 55% of postings (6 of 11) went up in the last 14 days, so newer ads quickly push older ones down.",
+        "posting_count": 6,
+        "evidence_ids": [
+          "5994603467",
+          "jsearch-02e5ea1a33",
+          "jsearch-f5bdf8234b",
+          "jsearch-1cb9e814a0",
+          "jsearch-316d94878f",
+          "jsearch-f5f6560498"
+        ]
+      }
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "lean": "hard to fill",
+    "reason": "Freshness is neutral with 55% of postings going up in the last 14 days, indicating a steady flow of new ads, and employer spread is neutral with the top 5 employers holding 45% of postings, making hiring harder. Market size is unknown without an API total. Only available signals count.",
+    "score": 0.5454545454545455,
+    "confidence": "Low",
+    "confidence_reason": "2 of 5 signals had enough data",
+    "caveat": "Outlook reflects employer demand and competition; candidate supply isn't observable from job postings."
+  },
+  "run_notes": {
+    "display_currency": null,
+    "questions_asked": [],
+    "plan_edits": [
+      "title_variants: ['machine learning engineer intern', 'ai engineer intern'] -> ['machine learning intern']"
+    ],
+    "postings_fetched": 11,
+    "postings_after_dedupe": 11,
+    "postings_relevant_by_title": 10,
+    "postings_analysed": 11,
+    "market_total": null,
+    "data_gaps": [
+      "no usable stated salary in 64% of postings (7 of 11); too few to report",
+      "no employer posted more than one of the 11 postings; no top employers to name"
+    ],
+    "broaden_attempts": 1,
+    "source_split": {
+      "JSearch": 10,
+      "Adzuna": 1
+    },
+    "duplicates_removed": 0,
+    "publishers": {
+      "UpNxtWork": 2,
+      "DevsUnite": 2,
+      "Internshala": 2,
+      "Adzuna": 1,
+      "InsiderOne": 1,
+      "Proficed": 1,
+      "JobLeads": 1,
+      "DBERT": 1
+    },
+    "searches": [
+      "'machine learning intern' in all of India (remote), posted in the last 30 days: 11 postings (Adzuna 1, JSearch 10)",
+      "'machine learning intern' in all of India (remote), posted in the last 90 days: no results available"
+    ],
+    "assumptions": [
+      "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+      "A posting's pay is the midpoint of its stated range.",
+      "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+      "A stated salary with no currency is taken to be in the country's currency.",
+      "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+      "Adzuna returns only a snippet of each description, so skill shares undercount how often a skill is really asked for; they are comparable with each other, not absolute.",
+      "PPO mentions are read from Adzuna's description snippets too, which can cut the line that mentions one, so the count is a floor.",
+      "Location analysed: India (country-wide, remote)."
+    ],
+    "warnings": [
+      "Only 10 relevant postings (target 30): widened to postings from the last 90 days (was 30).",
+      "Only 10 relevant postings after 1 of 2 broadening step(s) (target 30); figures from this sample carry lower confidence."
+    ],
+    "technical": {
+      "notes": [
+        "Adzuna's total (1) is below the 10 relevant postings found, so it was not used as the market size.",
+        "No replay fixture for Adzuna 'machine learning intern remote' country-wide (in) page 1 (fixtures/live/adzuna/4114bbb4319824bc.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'machine learning intern in india' (in, all, remote) page 1 (fixtures/live/jsearch/7436d048b8300c11.json). Record it once with JSEARCH_MODE=live."
+      ],
+      "queries_run": [
+        "Model call 1: search_jobs(title_variants=['machine learning intern'], location='India', country='in', max_days_old=30, target_postings=100, scope='country', remote=True)",
+        "Adzuna 'machine learning intern remote' country-wide (in) page 1: 1 postings [fixture]",
+        "JSearch 'machine learning intern in india' (in, month, remote) page 1: 10 postings [fixture]",
+        "Model call 2: search_jobs(title_variants=['machine learning intern'], location='India', country='in', max_days_old=90, target_postings=100, scope='country', remote=True)",
+        "Adzuna 'machine learning intern remote' country-wide (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'machine learning intern in india' (in, all, remote) page 1: 0 postings [unrecorded]"
+      ],
+      "models_used": [
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite"
+      ],
+      "models_out_of_quota": [
+        "google:gemini-3.8-flash: quota used up until 14 Dec 2026 08:00 UTC (daily quota)"
+      ],
+      "extraction_cache_hits": 11
+    }
+  }
+}

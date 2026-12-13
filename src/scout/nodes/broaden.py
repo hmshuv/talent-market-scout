@@ -19,6 +19,7 @@ from scout.knowledge import normal, variants
 from scout.progress import report
 from scout.schemas import COUNTRY_SEARCH_NAMES, SearchPlan
 from scout.state import ScoutState
+from scout.trace import emit
 
 ENOUGH_POSTINGS = 30
 """Below 30 postings a median moves a lot with each posting; 30 is also the High-confidence
@@ -93,4 +94,5 @@ def broaden(state: ScoutState) -> dict[str, Any]:
     step = step._replace(plan=step.plan.model_copy(update={"title_variants": ordered}))
     message = f"Only {count} relevant postings (target {ENOUGH_POSTINGS}): {step.note}."
     report("broaden", f"Broadening {attempts}/{MAX_BROADENS}: {step.note}")
+    emit("broaden", step.note, attempt=attempts)
     return {"plan": step.plan, "broaden_attempts": attempts, "warnings": [message]}

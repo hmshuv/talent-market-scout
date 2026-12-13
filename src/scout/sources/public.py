@@ -16,6 +16,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
@@ -24,6 +25,9 @@ from pathlib import Path
 from scout.config import PublicLiveSettings, SourceName, get_public_live_settings
 
 LEDGER_PATH = Path(".cache/public_live.sqlite")
+owner_run: ContextVar[bool] = ContextVar("owner_run", default=False)
+"""True while the web app runs a search for the owner's browser (api/owner.py): OWNER_MODE
+for that run only, since the environment switch would lift the caps for every visitor."""
 HOUR = timedelta(hours=1)
 Clock = Callable[[], datetime]
 

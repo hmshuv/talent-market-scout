@@ -25,7 +25,7 @@ from pydantic import BaseModel
 
 from scout import schemas
 from scout.config import get_settings
-from scout.llm import bounded
+from scout.llm import bounded, intake_bounded
 from scout.nodes.analyse_batch import BatchTask, analyse_batch
 from scout.nodes.analysis_failed import analysis_failed
 from scout.nodes.approve_plan import approve_plan
@@ -165,7 +165,7 @@ def build_graph(
     """
     size = batch_size or get_settings().extract_batch_size
     graph = StateGraph(ScoutState)
-    graph.add_node("intake", traced(bounded(intake)))
+    graph.add_node("intake", traced(intake_bounded(intake)))
     graph.add_node("clarify", traced(bounded(clarify)))
     graph.add_node("stop", traced(bounded(stop)))
     graph.add_node("plan", traced(bounded(plan)))

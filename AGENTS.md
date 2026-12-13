@@ -334,6 +334,11 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
   extraction prompt and Python skill verification against the posting text address this.
 - Intake: Flash took 22-74s per turn and Flash-Lite 1.2-10s, with identical decisions on 4 tricky
   inputs (clear request, ambiguous "Cambridge", remote/senior qualifiers, unsupported country).
+  Groq gpt-oss-120b on 13 Dec 2026 (10 calls, the first robustness cases, 20s apart): median
+  1.04s, p95 1.49s, 7 of 7 cases parsed as expected; back to back, its free tier refused the
+  5th call (tokens per minute). Flash-Lite was out of daily quota, so the paired comparison is
+  pending and the chain order is unchanged. Intake's attempt limit is 8s
+  (INTAKE_ATTEMPT_TIMEOUT_S): a person waits on it.
 - write_brief A/B (13 Dec 2026, 9 recorded searches, same state per pair): Flash-Lite passed every
   check first time in 9 of 9 (2.4-6.1s); Flash failed both attempts in 5 of 5 (the sample-size
   rule), 63-92s each, then ran out of daily quota. Flash-Lite leads the quality chain.
@@ -353,7 +358,15 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
 ## Web UI (app/streamlit_app.py)
 - One compiled graph per process (`st.cache_resource`); each browser session keeps its own thread
   id, pause and state in `session_state`. Pauses render as forms (clarify, approve_plan).
-- Live mode is off unless `ALLOW_LIVE_MODE=true` (default false): a deployed link must not be able
+- Web app (api/owner.py): live search only in a browser holding the owner cookie, whatever
+  ALLOW_LIVE_MODE says. OWNER_TOKEN (20+ chars) is checked in constant time; wrong attempts are
+  limited to 5 per address per 15 min with one refusal whether or not a token is set; success
+  sets an HMAC-signed HttpOnly, Secure, SameSite=Strict cookie for 12h. A live run sets
+  `owner_run` (request-local OWNER_MODE: no visitor caps). admit() rechecks it on every resume.
+- The hosted gallery reads `samples/gallery` (committed by `python -m api.gallery --bake`):
+  brief, metrics, trace and posting title/employer/link/age only, never ad text or raw
+  responses. /health makes no model or database call (uptime monitors ping it).
+- Streamlit: live mode is off unless `ALLOW_LIVE_MODE=true` (default false): a deployed link must not be able
   to spend the job-API budgets. The switch only touches enabled sources.
 - A run folder holds brief.md, brief.json, metrics.json, evidence.json and transcript.json; the UI
   shows a finished run and a saved one through the same `RunRecord`.

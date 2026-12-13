@@ -1,0 +1,643 @@
+{
+  "location_label": "Bangalore",
+  "elsewhere_ids": [],
+  "unspecified_location_ids": [],
+  "previous": null,
+  "demand": {
+    "relevant_count": 26,
+    "evidence_ids": [
+      "jsearch-f140bd5382",
+      "jsearch-06b430f9bf",
+      "jsearch-d392b98606",
+      "jsearch-01a945c0e6",
+      "jsearch-273be73c7b",
+      "jsearch-04d3a83aff",
+      "jsearch-52f6e2d68e",
+      "jsearch-685bd6a73b",
+      "jsearch-0d28d45d1f",
+      "jsearch-4b7049888e",
+      "jsearch-26b4a1675d",
+      "jsearch-518c13bd4c",
+      "jsearch-dea0aa482b",
+      "jsearch-2af7bff006",
+      "jsearch-b4a73c21c2",
+      "jsearch-8e8e182a28",
+      "jsearch-112ce973f4",
+      "jsearch-7f5f003b4a",
+      "jsearch-a4be83998f",
+      "jsearch-4d91b5b388",
+      "jsearch-36e89acb28",
+      "jsearch-b582ab2bc2",
+      "jsearch-cdf6ee33e0",
+      "jsearch-42f0c41755",
+      "jsearch-d64dbb344e",
+      "jsearch-6a2db63bbd"
+    ],
+    "as_of": "2026-12-11T00:00:00Z",
+    "dated_count": 26,
+    "posted_within": [
+      {
+        "label": "last 7 days",
+        "count": 16,
+        "share": 0.6153846153846154,
+        "evidence_ids": [
+          "jsearch-f140bd5382",
+          "jsearch-06b430f9bf",
+          "jsearch-d392b98606",
+          "jsearch-01a945c0e6",
+          "jsearch-273be73c7b",
+          "jsearch-52f6e2d68e",
+          "jsearch-685bd6a73b",
+          "jsearch-0d28d45d1f",
+          "jsearch-4b7049888e",
+          "jsearch-26b4a1675d",
+          "jsearch-518c13bd4c",
+          "jsearch-dea0aa482b",
+          "jsearch-b4a73c21c2",
+          "jsearch-112ce973f4",
+          "jsearch-7f5f003b4a",
+          "jsearch-cdf6ee33e0"
+        ]
+      },
+      {
+        "label": "last 14 days",
+        "count": 20,
+        "share": 0.7692307692307693,
+        "evidence_ids": [
+          "jsearch-f140bd5382",
+          "jsearch-06b430f9bf",
+          "jsearch-d392b98606",
+          "jsearch-01a945c0e6",
+          "jsearch-273be73c7b",
+          "jsearch-04d3a83aff",
+          "jsearch-52f6e2d68e",
+          "jsearch-685bd6a73b",
+          "jsearch-0d28d45d1f",
+          "jsearch-4b7049888e",
+          "jsearch-26b4a1675d",
+          "jsearch-518c13bd4c",
+          "jsearch-dea0aa482b",
+          "jsearch-b4a73c21c2",
+          "jsearch-8e8e182a28",
+          "jsearch-112ce973f4",
+          "jsearch-7f5f003b4a",
+          "jsearch-a4be83998f",
+          "jsearch-cdf6ee33e0",
+          "jsearch-42f0c41755"
+        ]
+      },
+      {
+        "label": "last 30 days",
+        "count": 26,
+        "share": 1.0,
+        "evidence_ids": [
+          "jsearch-f140bd5382",
+          "jsearch-06b430f9bf",
+          "jsearch-d392b98606",
+          "jsearch-01a945c0e6",
+          "jsearch-273be73c7b",
+          "jsearch-04d3a83aff",
+          "jsearch-52f6e2d68e",
+          "jsearch-685bd6a73b",
+          "jsearch-0d28d45d1f",
+          "jsearch-4b7049888e",
+          "jsearch-26b4a1675d",
+          "jsearch-518c13bd4c",
+          "jsearch-dea0aa482b",
+          "jsearch-2af7bff006",
+          "jsearch-b4a73c21c2",
+          "jsearch-8e8e182a28",
+          "jsearch-112ce973f4",
+          "jsearch-7f5f003b4a",
+          "jsearch-a4be83998f",
+          "jsearch-4d91b5b388",
+          "jsearch-36e89acb28",
+          "jsearch-b582ab2bc2",
+          "jsearch-cdf6ee33e0",
+          "jsearch-42f0c41755",
+          "jsearch-d64dbb344e",
+          "jsearch-6a2db63bbd"
+        ]
+      }
+    ],
+    "median_age_days": 4.0,
+    "unique_employers": 24,
+    "unknown_employer_count": 0,
+    "top_employers": [
+      {
+        "label": "Booking.com",
+        "count": 2,
+        "share": 0.07692307692307693,
+        "evidence_ids": [
+          "jsearch-0d28d45d1f",
+          "jsearch-cdf6ee33e0"
+        ]
+      },
+      {
+        "label": "TARGET",
+        "count": 2,
+        "share": 0.07692307692307693,
+        "evidence_ids": [
+          "jsearch-4b7049888e",
+          "jsearch-4d91b5b388"
+        ]
+      },
+      {
+        "label": "Adria Business & Technology",
+        "count": 1,
+        "share": 0.038461538461538464,
+        "evidence_ids": [
+          "jsearch-b4a73c21c2"
+        ]
+      },
+      {
+        "label": "AIRBUS INDIA PRIVATE LIMITED",
+        "count": 1,
+        "share": 0.038461538461538464,
+        "evidence_ids": [
+          "jsearch-d64dbb344e"
+        ]
+      },
+      {
+        "label": "Avvanz Pte Ltd",
+        "count": 1,
+        "share": 0.038461538461538464,
+        "evidence_ids": [
+          "jsearch-518c13bd4c"
+        ]
+      }
+    ],
+    "top5_employer_share": 0.2692307692307692,
+    "seniority_mix": [
+      {
+        "label": "any",
+        "count": 15,
+        "share": 0.5769230769230769,
+        "evidence_ids": [
+          "jsearch-d392b98606",
+          "jsearch-01a945c0e6",
+          "jsearch-273be73c7b",
+          "jsearch-04d3a83aff",
+          "jsearch-26b4a1675d",
+          "jsearch-518c13bd4c",
+          "jsearch-dea0aa482b",
+          "jsearch-b4a73c21c2",
+          "jsearch-8e8e182a28",
+          "jsearch-7f5f003b4a",
+          "jsearch-a4be83998f",
+          "jsearch-4d91b5b388",
+          "jsearch-36e89acb28",
+          "jsearch-d64dbb344e",
+          "jsearch-6a2db63bbd"
+        ]
+      },
+      {
+        "label": "senior",
+        "count": 9,
+        "share": 0.34615384615384615,
+        "evidence_ids": [
+          "jsearch-f140bd5382",
+          "jsearch-06b430f9bf",
+          "jsearch-52f6e2d68e",
+          "jsearch-685bd6a73b",
+          "jsearch-4b7049888e",
+          "jsearch-112ce973f4",
+          "jsearch-b582ab2bc2",
+          "jsearch-cdf6ee33e0",
+          "jsearch-42f0c41755"
+        ]
+      },
+      {
+        "label": "mid",
+        "count": 2,
+        "share": 0.07692307692307693,
+        "evidence_ids": [
+          "jsearch-0d28d45d1f",
+          "jsearch-2af7bff006"
+        ]
+      }
+    ],
+    "work_mode_mix": [
+      {
+        "label": "any",
+        "count": 18,
+        "share": 0.6923076923076923,
+        "evidence_ids": [
+          "jsearch-01a945c0e6",
+          "jsearch-273be73c7b",
+          "jsearch-52f6e2d68e",
+          "jsearch-685bd6a73b",
+          "jsearch-0d28d45d1f",
+          "jsearch-4b7049888e",
+          "jsearch-26b4a1675d",
+          "jsearch-dea0aa482b",
+          "jsearch-2af7bff006",
+          "jsearch-b4a73c21c2",
+          "jsearch-8e8e182a28",
+          "jsearch-112ce973f4",
+          "jsearch-7f5f003b4a",
+          "jsearch-4d91b5b388",
+          "jsearch-36e89acb28",
+          "jsearch-b582ab2bc2",
+          "jsearch-cdf6ee33e0",
+          "jsearch-d64dbb344e"
+        ]
+      },
+      {
+        "label": "hybrid",
+        "count": 5,
+        "share": 0.19230769230769232,
+        "evidence_ids": [
+          "jsearch-f140bd5382",
+          "jsearch-06b430f9bf",
+          "jsearch-d392b98606",
+          "jsearch-518c13bd4c",
+          "jsearch-a4be83998f"
+        ]
+      },
+      {
+        "label": "onsite",
+        "count": 2,
+        "share": 0.07692307692307693,
+        "evidence_ids": [
+          "jsearch-04d3a83aff",
+          "jsearch-6a2db63bbd"
+        ]
+      },
+      {
+        "label": "remote",
+        "count": 1,
+        "share": 0.038461538461538464,
+        "evidence_ids": [
+          "jsearch-42f0c41755"
+        ]
+      }
+    ],
+    "market_size": null,
+    "market_query": null,
+    "dominant_seniority": {
+      "label": "senior",
+      "count": 9,
+      "share": 0.8181818181818182,
+      "evidence_ids": [
+        "jsearch-f140bd5382",
+        "jsearch-06b430f9bf",
+        "jsearch-52f6e2d68e",
+        "jsearch-685bd6a73b",
+        "jsearch-4b7049888e",
+        "jsearch-112ce973f4",
+        "jsearch-b582ab2bc2",
+        "jsearch-cdf6ee33e0",
+        "jsearch-42f0c41755"
+      ]
+    }
+  },
+  "pay": {
+    "currency": "INR",
+    "period": "annual",
+    "sample_size": 2,
+    "evidence_ids": [
+      "jsearch-518c13bd4c",
+      "jsearch-a4be83998f"
+    ],
+    "p25": 1798000.0,
+    "median": 2032000.0,
+    "p75": 2266000.0,
+    "iqr_to_median": 0.23031496062992127,
+    "minimum": 1564000.0,
+    "maximum": 2500000.0,
+    "minimum_ids": [
+      "jsearch-518c13bd4c"
+    ],
+    "maximum_ids": [
+      "jsearch-a4be83998f"
+    ],
+    "disclosed_count": 2,
+    "disclosed_ids": [
+      "jsearch-518c13bd4c",
+      "jsearch-a4be83998f"
+    ],
+    "disclosure_rate": 0.07692307692307693,
+    "source_split": {
+      "stated": 2
+    },
+    "predicted_excluded_ids": [],
+    "currency_mismatch_ids": [],
+    "outlier_ids": [],
+    "outlier_method": "sanity_bounds"
+  },
+  "skills": {
+    "basis": "full_text",
+    "analysed_count": 26,
+    "with_skills_count": 18,
+    "with_skills_ids": [
+      "jsearch-f140bd5382",
+      "jsearch-06b430f9bf",
+      "jsearch-d392b98606",
+      "jsearch-01a945c0e6",
+      "jsearch-273be73c7b",
+      "jsearch-04d3a83aff",
+      "jsearch-685bd6a73b",
+      "jsearch-0d28d45d1f",
+      "jsearch-518c13bd4c",
+      "jsearch-dea0aa482b",
+      "jsearch-b4a73c21c2",
+      "jsearch-112ce973f4",
+      "jsearch-a4be83998f",
+      "jsearch-4d91b5b388",
+      "jsearch-36e89acb28",
+      "jsearch-b582ab2bc2",
+      "jsearch-42f0c41755",
+      "jsearch-d64dbb344e"
+    ],
+    "top_skills": [
+      {
+        "label": "Artificial Intelligence",
+        "count": 6,
+        "share": 0.3333333333333333,
+        "evidence_ids": [
+          "jsearch-06b430f9bf",
+          "jsearch-273be73c7b",
+          "jsearch-112ce973f4",
+          "jsearch-b582ab2bc2",
+          "jsearch-42f0c41755",
+          "jsearch-d64dbb344e"
+        ]
+      },
+      {
+        "label": "Machine Learning",
+        "count": 4,
+        "share": 0.2222222222222222,
+        "evidence_ids": [
+          "jsearch-685bd6a73b",
+          "jsearch-112ce973f4",
+          "jsearch-42f0c41755",
+          "jsearch-d64dbb344e"
+        ]
+      },
+      {
+        "label": "AI/ML",
+        "count": 3,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-685bd6a73b",
+          "jsearch-b582ab2bc2",
+          "jsearch-d64dbb344e"
+        ]
+      },
+      {
+        "label": "LLM",
+        "count": 3,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-f140bd5382",
+          "jsearch-06b430f9bf",
+          "jsearch-685bd6a73b"
+        ]
+      },
+      {
+        "label": "Amazon Web Services",
+        "count": 2,
+        "share": 0.1111111111111111,
+        "evidence_ids": [
+          "jsearch-518c13bd4c",
+          "jsearch-d64dbb344e"
+        ]
+      },
+      {
+        "label": "Generative AI",
+        "count": 2,
+        "share": 0.1111111111111111,
+        "evidence_ids": [
+          "jsearch-685bd6a73b",
+          "jsearch-112ce973f4"
+        ]
+      },
+      {
+        "label": "SQL",
+        "count": 2,
+        "share": 0.1111111111111111,
+        "evidence_ids": [
+          "jsearch-0d28d45d1f",
+          "jsearch-36e89acb28"
+        ]
+      },
+      {
+        "label": "A/B tests",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-04d3a83aff"
+        ]
+      },
+      {
+        "label": "Agentic AI",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-112ce973f4"
+        ]
+      },
+      {
+        "label": "Agile",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-01a945c0e6"
+        ]
+      },
+      {
+        "label": "AIOps",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-685bd6a73b"
+        ]
+      },
+      {
+        "label": "Alation",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-112ce973f4"
+        ]
+      },
+      {
+        "label": "Amplitude",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-36e89acb28"
+        ]
+      },
+      {
+        "label": "Analytical Reasoning",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-01a945c0e6"
+        ]
+      },
+      {
+        "label": "API",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-f140bd5382"
+        ]
+      }
+    ],
+    "merged_spellings": {
+      "Artificial Intelligence": [
+        "AI",
+        "artificial intelligence"
+      ],
+      "Machine Learning": [
+        "machine learning"
+      ],
+      "Amazon Web Services": [
+        "AWS"
+      ]
+    }
+  },
+  "confidence": {
+    "demand": {
+      "level": "Medium",
+      "reason": "26 relevant postings"
+    },
+    "compensation": {
+      "level": "Low",
+      "reason": "2 salaries, IQR/median 0.23; skewed toward senior roles (9 of 11 that state a level)"
+    },
+    "skills": {
+      "level": "Low",
+      "reason": "18 postings list skills, top skill in 6 of 18; from 26 full-text postings"
+    }
+  },
+  "outlook": {
+    "score": 0.7644230769230769,
+    "label": "Competitive",
+    "lean": "hard to fill",
+    "confidence": {
+      "level": "Low",
+      "reason": "2 of 5 signals had enough data"
+    },
+    "signals": [
+      {
+        "name": "market_size",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.3,
+        "direction": null,
+        "explanation": "Market size unknown. No API total. Remaining signals are reweighted."
+      },
+      {
+        "name": "freshness",
+        "value": 0.7692307692307693,
+        "difficulty": 0.7692307692307693,
+        "weight": 0.35,
+        "direction": "harder",
+        "explanation": "77% of postings went up in the last 14 days: many new ads, so employers are competing for candidates right now."
+      },
+      {
+        "name": "skill_specialisation",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.2,
+        "direction": null,
+        "explanation": "Not scored: 18 postings list skills (needs 30)."
+      },
+      {
+        "name": "pay_spread",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.1,
+        "direction": null,
+        "explanation": "Not scored: 2 stated salaries (needs 10)."
+      },
+      {
+        "name": "employer_spread",
+        "value": 0.2692307692307692,
+        "difficulty": 0.7307692307692308,
+        "weight": 0.05,
+        "direction": "harder",
+        "explanation": "the top 5 employers hold 27% of postings: demand is spread over many firms, each competing with many rivals."
+      }
+    ],
+    "cutoffs": "Favourable below 0.4, Competitive from 0.4 to 0.6, Hard to fill from 0.6 (0 easy, 1 hard)."
+  },
+  "coverage": {
+    "pay": {
+      "with_data": 2,
+      "base": 26,
+      "share": 0.07692307692307693,
+      "eligible": false,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": "no usable stated salary in 92% of postings (24 of 26); too few to report"
+    },
+    "skills": {
+      "with_data": 18,
+      "base": 26,
+      "share": 0.6923076923076923,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "seniority": {
+      "with_data": 11,
+      "base": 26,
+      "share": 0.4230769230769231,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "work_mode": {
+      "with_data": 8,
+      "base": 26,
+      "share": 0.3076923076923077,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "posting_age": {
+      "with_data": 26,
+      "base": 26,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "employer": {
+      "with_data": 26,
+      "base": 26,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "top_employers": {
+      "with_data": 4,
+      "base": 26,
+      "share": 0.15384615384615385,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    }
+  },
+  "assumptions": [
+    "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+    "A posting's pay is the midpoint of its stated range.",
+    "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+    "A stated salary with no currency is taken to be in the country's currency.",
+    "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+    "Skill shares are counted over the 26 postings with the full ad text (JSearch); Adzuna's snippets name too few skills to count alongside them."
+  ],
+  "conversion": null
+}

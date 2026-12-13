@@ -1,0 +1,125 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "5994603467",
+        "jsearch-f5bdf8234b",
+        "jsearch-1cb9e814a0",
+        "jsearch-316d94878f"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "jsearch-02e5ea1a33",
+        "jsearch-f5f6560498"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "jsearch-72998a877d",
+        "jsearch-aaef8cdf6c",
+        "jsearch-d043d86ac0",
+        "jsearch-347edc057b"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "jsearch-9c5a2f23b7"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "5994603467": {
+      "title": "AI and Machine Learning Engineer Intern",
+      "company": "SDM Technology",
+      "url": "https://www.adzuna.in/details/5994603467",
+      "source": "adzuna",
+      "age": 1.215162037037037
+    },
+    "jsearch-72998a877d": {
+      "title": "AI/ML Engineering Intern (Generative AI, Agentic Systems & Cloud)",
+      "company": "Logan Data",
+      "url": "https://upnxtwork.in/jobs/ai-ml-engineering-intern-generative-ai-agentic-systems-cloud-at-logan-f87ea165-017c-4773-ac43-13023648b424",
+      "source": "jsearch",
+      "age": 20.0
+    },
+    "jsearch-02e5ea1a33": {
+      "title": "Machine Learning Intern (Freshers & College Students)",
+      "company": "Inspot IT",
+      "url": "https://devsunite.com/jobs/inspot-it-machine-learning-intern-freshers-college-students-india-dec2026-d126a3",
+      "source": "jsearch",
+      "age": 8.0
+    },
+    "jsearch-f5bdf8234b": {
+      "title": "Artificial Intelligence (AI) - Internship (WFH & Part Time)",
+      "company": "Tripple One Solutions",
+      "url": "https://internshala.com/internship/detail/work-from-home-artificial-intelligence-ai-internship-at-tripple-one-solutions1796795156",
+      "source": "jsearch",
+      "age": 2.0
+    },
+    "jsearch-1cb9e814a0": {
+      "title": "Artificial Intelligence intern Fresher",
+      "company": "Neo Tech AI",
+      "url": "https://devsunite.com/jobs/neo-tech-ai-artificial-intelligence-intern-fresher-india-dec2026-bed684",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-aaef8cdf6c": {
+      "title": "AI/ML Intern",
+      "company": "insiderOne AI",
+      "url": "https://www.insiderone.in/jobs/ai-ml-intern-at-insiderone-ai-kolkata-e113869f-1c8b-432a-ba22-cd8413040657",
+      "source": "jsearch",
+      "age": 16.0
+    },
+    "jsearch-9c5a2f23b7": {
+      "title": "Artificial Intelligence (AI) - Beginner Only - Internship (WFH & Part Time)",
+      "company": "Schoolwhool",
+      "url": "https://internshala.com/internship/detail/work-from-home-part-time-artificial-intelligence-ai-beginner-only-internship-at-schoolwhool1794911842",
+      "source": "jsearch",
+      "age": 24.0
+    },
+    "jsearch-d043d86ac0": {
+      "title": "AI Developer internship",
+      "company": "MAHASHANKH DESIGN AND TECHNOLOGY",
+      "url": "https://upnxtwork.in/jobs/ai-developer-internship-at-mahashankh-design-and-technology-352a69f0-ab5d-4b25-8c9e-d632e5a22426",
+      "source": "jsearch",
+      "age": 19.0
+    },
+    "jsearch-347edc057b": {
+      "title": "Generative AI & ML Engineer",
+      "company": "Proficed",
+      "url": "https://proficed.com/jobs/generative-ai-ml-engineer-fresher",
+      "source": "jsearch",
+      "age": 19.0
+    },
+    "jsearch-316d94878f": {
+      "title": "Fullstack + AI Intern",
+      "company": "MNR Technologies Global Private Limited",
+      "url": "https://www.jobleads.com/in/job/fullstack-ai-intern--hyderabad--e1c0e34821d7157387fccd3d2fe649d30",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-f5f6560498": {
+      "title": "Generative AI & LLM Systems — Remote Internship (Jaipur)",
+      "company": "DBERT Technical Council",
+      "url": "https://dbert.in/remote-internships/generative-ai/jaipur",
+      "source": "jsearch",
+      "age": 10.0
+    }
+  },
+  "recording": {
+    "source": "adzuna",
+    "variant": "machine learning intern",
+    "location": "",
+    "country": "in",
+    "remote": true,
+    "max_days_old": 30,
+    "pages": 1
+  },
+  "recorded_at": "2026-12-12T21:29:44.979047+00:00"
+}

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Literal
 from uuid import uuid4
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -22,10 +22,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from scout import memory
 from scout.config import ConfigError, SourceMode, get_settings, get_ui_settings
 from scout.durable import durable_graph
-from scout.sources.library import library
 from scout.ui import runner
 
-from .gallery import entry, identifier, load
+from . import owner
+from .gallery import catalog, entry, load
 from .journal import Journal
 from .service import admit, check_edits, execute, resume
 from .web import (
@@ -49,6 +49,11 @@ class Start(BaseModel):
     remember: bool = False
 
 
+class Passcode(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    passcode: str = Field(min_length=1, max_length=200)
+
+
 class Reply(BaseModel):
     model_config = ConfigDict(extra="forbid")
     pause_id: str
@@ -60,10 +65,6 @@ def visitor(request: Request) -> str:
     return hashlib.sha256(
         (request.client.host if request.client else "unknown").encode()
     ).hexdigest()
-
-
-def catalog() -> dict[str, Any]:
-    return {identifier(i): i for i in library()}
 
 
 def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> FastAPI:
@@ -100,6 +101,7 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
             return JSONResponse({"detail": "Request is too large."}, 413)
         token = request.cookies.get("scout") or secrets.token_hex(32)
         request.state.user = hashlib.sha256(token.encode()).hexdigest()
+        request.state.owner = owner.verify(request.cookies.get(owner.COOKIE), ui.owner_token)
         match = RUN_PATH.match(request.url.path)
         run = run_id.set(match.group(1) if match else None)
         started = time.perf_counter()
@@ -131,10 +133,33 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
 
     @app.get("/health")
     def health() -> dict[str, str]:
-        """For the container and the host's health checks: the process answers and its
-        journal opens. It never touches a model or a job source."""
-        db.ping()
+        """For the container, the host and an uptime monitor pinging every few minutes: the
+        process answers. No model, job source or database call, so it stays cheap and fast."""
         return {"status": "ok"}
+
+    @app.post("/owner")
+    def unlock(body: Passcode, request: Request, response: Response) -> dict[str, bool]:
+        """Only wrong passcodes count toward the limit; the refusal is the same whether or not
+        OWNER_TOKEN is set, so the page never says if an owner exists."""
+        attempts = visitor(request) + ":owner"
+        db.limit(attempts, owner.ATTEMPTS, owner.WINDOW_S)
+        if ui.owner_token is None or not owner.matches(body.passcode, ui.owner_token):
+            raise HTTPException(401, owner.WRONG)
+        db.forgive(attempts)
+        response.set_cookie(
+            owner.COOKIE,
+            owner.issue(ui.owner_token),
+            max_age=owner.TTL_S,
+            httponly=True,
+            secure=True,
+            samesite="strict",
+        )
+        return {"owner": True}
+
+    @app.delete("/owner")
+    def lock(response: Response) -> dict[str, bool]:
+        response.delete_cookie(owner.COOKIE, httponly=True, secure=True, samesite="strict")
+        return {"owner": False}
 
     @app.exception_handler(ConfigError)
     async def configuration(request: Request, exc: ConfigError) -> JSONResponse:
@@ -148,16 +173,16 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
         return JSONResponse({"detail": "Storage is unavailable. Please try again shortly."}, 503)
 
     @app.get("/samples")
-    def samples() -> dict[str, Any]:
+    def samples(request: Request) -> dict[str, Any]:
         try:
             get_settings()
             configured = True
         except ConfigError:
             configured = False
         return {
-            "live": get_ui_settings().allow_live_mode,
+            "live": request.state.owner,
             "configured": configured,
-            "samples": [entry(i) for i in catalog().values()],
+            "samples": [entry(s) for s in catalog().values()],
         }
 
     @app.get("/samples/{key}")
@@ -201,10 +226,8 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
             if last["state"] != "complete" or not store.get(("followups", user), body.previous):
                 raise HTTPException(409, "Choose a finished brief to refine.")
             payload["parent_run"] = body.previous
-        if body.mode == "live" and not get_ui_settings().allow_live_mode:
-            raise HTTPException(403, "Live mode is off. Open a recorded sample instead.")
+        admit(body.mode, request.state.owner)
         compiled = graph()
-        admit(body.mode, key, ip, start=True)
         db.create(key, user, body.mode, body.request)
         tasks.add_task(execute, compiled, db, key, user, body.mode, payload)
         return {"id": key}
@@ -232,7 +255,7 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
             db.claim(key, body.pause_id)
             db.publish(key, {"type": "cancelled"})
             return {"id": key, "cancelled": True}
-        admit(row["mode"], key, ip, start=False)
+        admit(row["mode"], request.state.owner)
         payload = resume(graph(), key, user, body.pause_id, body.value, row["mode"], body.remember)
         db.claim(key, body.pause_id)
         db.publish(key, {"type": "answer", "value": body.value})

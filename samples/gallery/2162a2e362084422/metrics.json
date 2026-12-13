@@ -1,0 +1,760 @@
+{
+  "location_label": "New York",
+  "elsewhere_ids": [],
+  "unspecified_location_ids": [],
+  "previous": null,
+  "demand": {
+    "relevant_count": 29,
+    "evidence_ids": [
+      "jsearch-651bfa1ff5",
+      "jsearch-13489cadc1",
+      "jsearch-008ef67446",
+      "jsearch-4ab418df88",
+      "jsearch-9d46889d82",
+      "jsearch-1e8de7b0c1",
+      "jsearch-26536b2529",
+      "jsearch-9d9de0117a",
+      "jsearch-97520fd5df",
+      "jsearch-4a17e9619c",
+      "jsearch-6c10b0a851",
+      "jsearch-792d6f942e",
+      "jsearch-262caab507",
+      "jsearch-20f42e159a",
+      "jsearch-2084cf1f96",
+      "jsearch-a1ce9d3dff",
+      "jsearch-b33b06e031",
+      "jsearch-84a429d865",
+      "jsearch-a36c905465",
+      "jsearch-d5d709aa8f",
+      "jsearch-278c6f6245",
+      "jsearch-e02981cc84",
+      "jsearch-084e530cd1",
+      "jsearch-ea1a0ad3d6",
+      "jsearch-482841b0e6",
+      "jsearch-ef78152abb",
+      "jsearch-6221b60750",
+      "jsearch-c815dc17c8",
+      "jsearch-06dba2b248"
+    ],
+    "as_of": "2026-12-11T22:00:00Z",
+    "dated_count": 29,
+    "posted_within": [
+      {
+        "label": "last 7 days",
+        "count": 22,
+        "share": 0.7586206896551724,
+        "evidence_ids": [
+          "jsearch-651bfa1ff5",
+          "jsearch-13489cadc1",
+          "jsearch-008ef67446",
+          "jsearch-4ab418df88",
+          "jsearch-9d46889d82",
+          "jsearch-1e8de7b0c1",
+          "jsearch-26536b2529",
+          "jsearch-9d9de0117a",
+          "jsearch-97520fd5df",
+          "jsearch-4a17e9619c",
+          "jsearch-6c10b0a851",
+          "jsearch-792d6f942e",
+          "jsearch-2084cf1f96",
+          "jsearch-a1ce9d3dff",
+          "jsearch-84a429d865",
+          "jsearch-a36c905465",
+          "jsearch-d5d709aa8f",
+          "jsearch-278c6f6245",
+          "jsearch-084e530cd1",
+          "jsearch-ef78152abb",
+          "jsearch-6221b60750",
+          "jsearch-c815dc17c8"
+        ]
+      },
+      {
+        "label": "last 14 days",
+        "count": 27,
+        "share": 0.9310344827586207,
+        "evidence_ids": [
+          "jsearch-651bfa1ff5",
+          "jsearch-13489cadc1",
+          "jsearch-008ef67446",
+          "jsearch-4ab418df88",
+          "jsearch-9d46889d82",
+          "jsearch-1e8de7b0c1",
+          "jsearch-26536b2529",
+          "jsearch-9d9de0117a",
+          "jsearch-97520fd5df",
+          "jsearch-4a17e9619c",
+          "jsearch-6c10b0a851",
+          "jsearch-792d6f942e",
+          "jsearch-262caab507",
+          "jsearch-20f42e159a",
+          "jsearch-2084cf1f96",
+          "jsearch-a1ce9d3dff",
+          "jsearch-b33b06e031",
+          "jsearch-84a429d865",
+          "jsearch-a36c905465",
+          "jsearch-d5d709aa8f",
+          "jsearch-278c6f6245",
+          "jsearch-e02981cc84",
+          "jsearch-084e530cd1",
+          "jsearch-ef78152abb",
+          "jsearch-6221b60750",
+          "jsearch-c815dc17c8",
+          "jsearch-06dba2b248"
+        ]
+      },
+      {
+        "label": "last 30 days",
+        "count": 29,
+        "share": 1.0,
+        "evidence_ids": [
+          "jsearch-651bfa1ff5",
+          "jsearch-13489cadc1",
+          "jsearch-008ef67446",
+          "jsearch-4ab418df88",
+          "jsearch-9d46889d82",
+          "jsearch-1e8de7b0c1",
+          "jsearch-26536b2529",
+          "jsearch-9d9de0117a",
+          "jsearch-97520fd5df",
+          "jsearch-4a17e9619c",
+          "jsearch-6c10b0a851",
+          "jsearch-792d6f942e",
+          "jsearch-262caab507",
+          "jsearch-20f42e159a",
+          "jsearch-2084cf1f96",
+          "jsearch-a1ce9d3dff",
+          "jsearch-b33b06e031",
+          "jsearch-84a429d865",
+          "jsearch-a36c905465",
+          "jsearch-d5d709aa8f",
+          "jsearch-278c6f6245",
+          "jsearch-e02981cc84",
+          "jsearch-084e530cd1",
+          "jsearch-ea1a0ad3d6",
+          "jsearch-482841b0e6",
+          "jsearch-ef78152abb",
+          "jsearch-6221b60750",
+          "jsearch-c815dc17c8",
+          "jsearch-06dba2b248"
+        ]
+      }
+    ],
+    "median_age_days": 2.9166666666666665,
+    "unique_employers": 29,
+    "unknown_employer_count": 0,
+    "top_employers": [
+      {
+        "label": "3Pillar Global, Inc.",
+        "count": 1,
+        "share": 0.034482758620689655,
+        "evidence_ids": [
+          "jsearch-1e8de7b0c1"
+        ]
+      },
+      {
+        "label": "Amazon.com Services LLC",
+        "count": 1,
+        "share": 0.034482758620689655,
+        "evidence_ids": [
+          "jsearch-ea1a0ad3d6"
+        ]
+      },
+      {
+        "label": "Circana",
+        "count": 1,
+        "share": 0.034482758620689655,
+        "evidence_ids": [
+          "jsearch-13489cadc1"
+        ]
+      },
+      {
+        "label": "CITI",
+        "count": 1,
+        "share": 0.034482758620689655,
+        "evidence_ids": [
+          "jsearch-792d6f942e"
+        ]
+      },
+      {
+        "label": "Contentbuffer",
+        "count": 1,
+        "share": 0.034482758620689655,
+        "evidence_ids": [
+          "jsearch-ef78152abb"
+        ]
+      }
+    ],
+    "top5_employer_share": 0.1724137931034483,
+    "seniority_mix": [
+      {
+        "label": "senior",
+        "count": 13,
+        "share": 0.4482758620689655,
+        "evidence_ids": [
+          "jsearch-651bfa1ff5",
+          "jsearch-008ef67446",
+          "jsearch-9d46889d82",
+          "jsearch-4a17e9619c",
+          "jsearch-2084cf1f96",
+          "jsearch-a1ce9d3dff",
+          "jsearch-d5d709aa8f",
+          "jsearch-278c6f6245",
+          "jsearch-e02981cc84",
+          "jsearch-084e530cd1",
+          "jsearch-482841b0e6",
+          "jsearch-ef78152abb",
+          "jsearch-c815dc17c8"
+        ]
+      },
+      {
+        "label": "any",
+        "count": 11,
+        "share": 0.3793103448275862,
+        "evidence_ids": [
+          "jsearch-4ab418df88",
+          "jsearch-1e8de7b0c1",
+          "jsearch-9d9de0117a",
+          "jsearch-97520fd5df",
+          "jsearch-6c10b0a851",
+          "jsearch-262caab507",
+          "jsearch-b33b06e031",
+          "jsearch-84a429d865",
+          "jsearch-a36c905465",
+          "jsearch-ea1a0ad3d6",
+          "jsearch-06dba2b248"
+        ]
+      },
+      {
+        "label": "lead",
+        "count": 4,
+        "share": 0.13793103448275862,
+        "evidence_ids": [
+          "jsearch-13489cadc1",
+          "jsearch-26536b2529",
+          "jsearch-792d6f942e",
+          "jsearch-20f42e159a"
+        ]
+      },
+      {
+        "label": "mid",
+        "count": 1,
+        "share": 0.034482758620689655,
+        "evidence_ids": [
+          "jsearch-6221b60750"
+        ]
+      }
+    ],
+    "work_mode_mix": [
+      {
+        "label": "any",
+        "count": 14,
+        "share": 0.4827586206896552,
+        "evidence_ids": [
+          "jsearch-008ef67446",
+          "jsearch-4ab418df88",
+          "jsearch-26536b2529",
+          "jsearch-9d9de0117a",
+          "jsearch-792d6f942e",
+          "jsearch-20f42e159a",
+          "jsearch-2084cf1f96",
+          "jsearch-d5d709aa8f",
+          "jsearch-e02981cc84",
+          "jsearch-ea1a0ad3d6",
+          "jsearch-482841b0e6",
+          "jsearch-ef78152abb",
+          "jsearch-c815dc17c8",
+          "jsearch-06dba2b248"
+        ]
+      },
+      {
+        "label": "remote",
+        "count": 7,
+        "share": 0.2413793103448276,
+        "evidence_ids": [
+          "jsearch-1e8de7b0c1",
+          "jsearch-97520fd5df",
+          "jsearch-4a17e9619c",
+          "jsearch-84a429d865",
+          "jsearch-278c6f6245",
+          "jsearch-084e530cd1",
+          "jsearch-6221b60750"
+        ]
+      },
+      {
+        "label": "hybrid",
+        "count": 5,
+        "share": 0.1724137931034483,
+        "evidence_ids": [
+          "jsearch-651bfa1ff5",
+          "jsearch-13489cadc1",
+          "jsearch-6c10b0a851",
+          "jsearch-a1ce9d3dff",
+          "jsearch-b33b06e031"
+        ]
+      },
+      {
+        "label": "onsite",
+        "count": 3,
+        "share": 0.10344827586206896,
+        "evidence_ids": [
+          "jsearch-9d46889d82",
+          "jsearch-262caab507",
+          "jsearch-a36c905465"
+        ]
+      }
+    ],
+    "market_size": null,
+    "market_query": null,
+    "dominant_seniority": {
+      "label": "senior",
+      "count": 13,
+      "share": 0.7222222222222222,
+      "evidence_ids": [
+        "jsearch-651bfa1ff5",
+        "jsearch-008ef67446",
+        "jsearch-9d46889d82",
+        "jsearch-4a17e9619c",
+        "jsearch-2084cf1f96",
+        "jsearch-a1ce9d3dff",
+        "jsearch-d5d709aa8f",
+        "jsearch-278c6f6245",
+        "jsearch-e02981cc84",
+        "jsearch-084e530cd1",
+        "jsearch-482841b0e6",
+        "jsearch-ef78152abb",
+        "jsearch-c815dc17c8"
+      ]
+    }
+  },
+  "pay": {
+    "currency": "USD",
+    "period": "annual",
+    "sample_size": 14,
+    "evidence_ids": [
+      "jsearch-651bfa1ff5",
+      "jsearch-13489cadc1",
+      "jsearch-008ef67446",
+      "jsearch-9d46889d82",
+      "jsearch-9d9de0117a",
+      "jsearch-4a17e9619c",
+      "jsearch-792d6f942e",
+      "jsearch-2084cf1f96",
+      "jsearch-a1ce9d3dff",
+      "jsearch-b33b06e031",
+      "jsearch-a36c905465",
+      "jsearch-e02981cc84",
+      "jsearch-482841b0e6",
+      "jsearch-c815dc17c8"
+    ],
+    "p25": 185789.525,
+    "median": 212750.0,
+    "p75": 239850.0,
+    "iqr_to_median": 0.25410329024676853,
+    "minimum": 153000.0,
+    "maximum": 280000.0,
+    "minimum_ids": [
+      "jsearch-482841b0e6"
+    ],
+    "maximum_ids": [
+      "jsearch-651bfa1ff5"
+    ],
+    "disclosed_count": 15,
+    "disclosed_ids": [
+      "jsearch-651bfa1ff5",
+      "jsearch-13489cadc1",
+      "jsearch-008ef67446",
+      "jsearch-9d46889d82",
+      "jsearch-9d9de0117a",
+      "jsearch-4a17e9619c",
+      "jsearch-792d6f942e",
+      "jsearch-20f42e159a",
+      "jsearch-2084cf1f96",
+      "jsearch-a1ce9d3dff",
+      "jsearch-b33b06e031",
+      "jsearch-a36c905465",
+      "jsearch-e02981cc84",
+      "jsearch-482841b0e6",
+      "jsearch-c815dc17c8"
+    ],
+    "disclosure_rate": 0.5172413793103449,
+    "source_split": {
+      "stated": 14
+    },
+    "predicted_excluded_ids": [],
+    "currency_mismatch_ids": [],
+    "outlier_ids": [
+      "jsearch-20f42e159a"
+    ],
+    "outlier_method": "iqr"
+  },
+  "skills": {
+    "basis": "full_text",
+    "analysed_count": 29,
+    "with_skills_count": 24,
+    "with_skills_ids": [
+      "jsearch-651bfa1ff5",
+      "jsearch-13489cadc1",
+      "jsearch-008ef67446",
+      "jsearch-4ab418df88",
+      "jsearch-9d46889d82",
+      "jsearch-1e8de7b0c1",
+      "jsearch-9d9de0117a",
+      "jsearch-4a17e9619c",
+      "jsearch-6c10b0a851",
+      "jsearch-792d6f942e",
+      "jsearch-262caab507",
+      "jsearch-20f42e159a",
+      "jsearch-2084cf1f96",
+      "jsearch-a1ce9d3dff",
+      "jsearch-b33b06e031",
+      "jsearch-84a429d865",
+      "jsearch-a36c905465",
+      "jsearch-d5d709aa8f",
+      "jsearch-278c6f6245",
+      "jsearch-e02981cc84",
+      "jsearch-084e530cd1",
+      "jsearch-6221b60750",
+      "jsearch-c815dc17c8",
+      "jsearch-06dba2b248"
+    ],
+    "top_skills": [
+      {
+        "label": "Kubernetes",
+        "count": 9,
+        "share": 0.375,
+        "evidence_ids": [
+          "jsearch-651bfa1ff5",
+          "jsearch-1e8de7b0c1",
+          "jsearch-6c10b0a851",
+          "jsearch-792d6f942e",
+          "jsearch-b33b06e031",
+          "jsearch-a36c905465",
+          "jsearch-d5d709aa8f",
+          "jsearch-c815dc17c8",
+          "jsearch-06dba2b248"
+        ]
+      },
+      {
+        "label": "Python",
+        "count": 8,
+        "share": 0.3333333333333333,
+        "evidence_ids": [
+          "jsearch-651bfa1ff5",
+          "jsearch-1e8de7b0c1",
+          "jsearch-9d9de0117a",
+          "jsearch-b33b06e031",
+          "jsearch-a36c905465",
+          "jsearch-084e530cd1",
+          "jsearch-6221b60750",
+          "jsearch-c815dc17c8"
+        ]
+      },
+      {
+        "label": "Amazon Web Services",
+        "count": 7,
+        "share": 0.2916666666666667,
+        "evidence_ids": [
+          "jsearch-9d46889d82",
+          "jsearch-9d9de0117a",
+          "jsearch-4a17e9619c",
+          "jsearch-a1ce9d3dff",
+          "jsearch-b33b06e031",
+          "jsearch-a36c905465",
+          "jsearch-c815dc17c8"
+        ]
+      },
+      {
+        "label": "React",
+        "count": 7,
+        "share": 0.2916666666666667,
+        "evidence_ids": [
+          "jsearch-4ab418df88",
+          "jsearch-1e8de7b0c1",
+          "jsearch-4a17e9619c",
+          "jsearch-262caab507",
+          "jsearch-278c6f6245",
+          "jsearch-c815dc17c8",
+          "jsearch-06dba2b248"
+        ]
+      },
+      {
+        "label": "TypeScript",
+        "count": 7,
+        "share": 0.2916666666666667,
+        "evidence_ids": [
+          "jsearch-1e8de7b0c1",
+          "jsearch-9d9de0117a",
+          "jsearch-4a17e9619c",
+          "jsearch-262caab507",
+          "jsearch-278c6f6245",
+          "jsearch-084e530cd1",
+          "jsearch-6221b60750"
+        ]
+      },
+      {
+        "label": "Java",
+        "count": 6,
+        "share": 0.25,
+        "evidence_ids": [
+          "jsearch-9d9de0117a",
+          "jsearch-6c10b0a851",
+          "jsearch-792d6f942e",
+          "jsearch-d5d709aa8f",
+          "jsearch-084e530cd1",
+          "jsearch-06dba2b248"
+        ]
+      },
+      {
+        "label": "CI/CD",
+        "count": 5,
+        "share": 0.20833333333333334,
+        "evidence_ids": [
+          "jsearch-1e8de7b0c1",
+          "jsearch-4a17e9619c",
+          "jsearch-6c10b0a851",
+          "jsearch-792d6f942e",
+          "jsearch-20f42e159a"
+        ]
+      },
+      {
+        "label": "Node.js",
+        "count": 5,
+        "share": 0.20833333333333334,
+        "evidence_ids": [
+          "jsearch-4ab418df88",
+          "jsearch-4a17e9619c",
+          "jsearch-262caab507",
+          "jsearch-278c6f6245",
+          "jsearch-6221b60750"
+        ]
+      },
+      {
+        "label": "SQL",
+        "count": 5,
+        "share": 0.20833333333333334,
+        "evidence_ids": [
+          "jsearch-1e8de7b0c1",
+          "jsearch-792d6f942e",
+          "jsearch-a1ce9d3dff",
+          "jsearch-a36c905465",
+          "jsearch-06dba2b248"
+        ]
+      },
+      {
+        "label": "C++",
+        "count": 4,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-13489cadc1",
+          "jsearch-008ef67446",
+          "jsearch-e02981cc84",
+          "jsearch-06dba2b248"
+        ]
+      },
+      {
+        "label": "Docker",
+        "count": 4,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-1e8de7b0c1",
+          "jsearch-792d6f942e",
+          "jsearch-a36c905465",
+          "jsearch-6221b60750"
+        ]
+      },
+      {
+        "label": "Git",
+        "count": 4,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-792d6f942e",
+          "jsearch-20f42e159a",
+          "jsearch-a36c905465",
+          "jsearch-6221b60750"
+        ]
+      },
+      {
+        "label": "PostgreSQL",
+        "count": 4,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-a1ce9d3dff",
+          "jsearch-278c6f6245",
+          "jsearch-6221b60750",
+          "jsearch-06dba2b248"
+        ]
+      },
+      {
+        "label": "Kafka",
+        "count": 3,
+        "share": 0.125,
+        "evidence_ids": [
+          "jsearch-6c10b0a851",
+          "jsearch-792d6f942e",
+          "jsearch-a36c905465"
+        ]
+      },
+      {
+        "label": "Redis",
+        "count": 3,
+        "share": 0.125,
+        "evidence_ids": [
+          "jsearch-4ab418df88",
+          "jsearch-1e8de7b0c1",
+          "jsearch-06dba2b248"
+        ]
+      }
+    ],
+    "merged_spellings": {
+      "Kubernetes": [
+        "K8s"
+      ],
+      "Amazon Web Services": [
+        "AWS"
+      ],
+      "React": [
+        "React.js"
+      ]
+    }
+  },
+  "confidence": {
+    "demand": {
+      "level": "Medium",
+      "reason": "29 relevant postings"
+    },
+    "compensation": {
+      "level": "Medium",
+      "reason": "14 salaries, IQR/median 0.25; skewed toward senior roles (13 of 18 that state a level)"
+    },
+    "skills": {
+      "level": "Low",
+      "reason": "24 postings list skills, top skill in 9 of 24; from 29 full-text postings"
+    }
+  },
+  "outlook": {
+    "score": 0.8328414425219822,
+    "label": "Hard to fill",
+    "lean": null,
+    "confidence": {
+      "level": "Medium",
+      "reason": "3 of 5 signals had enough data"
+    },
+    "signals": [
+      {
+        "name": "market_size",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.3,
+        "direction": null,
+        "explanation": "Market size unknown. No API total. Remaining signals are reweighted."
+      },
+      {
+        "name": "freshness",
+        "value": 0.9310344827586207,
+        "difficulty": 0.9310344827586207,
+        "weight": 0.35,
+        "direction": "harder",
+        "explanation": "93% of postings went up in the last 14 days: many new ads, so employers are competing for candidates right now."
+      },
+      {
+        "name": "skill_specialisation",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.2,
+        "direction": null,
+        "explanation": "Not scored: 24 postings list skills (needs 30)."
+      },
+      {
+        "name": "pay_spread",
+        "value": 0.25410329024676853,
+        "difficulty": 0.49179341950646294,
+        "weight": 0.1,
+        "direction": "neutral",
+        "explanation": "the middle 50% of salaries spans 25% of the median: a moderate band, with some room to outbid on salary."
+      },
+      {
+        "name": "employer_spread",
+        "value": 0.1724137931034483,
+        "difficulty": 0.8275862068965517,
+        "weight": 0.05,
+        "direction": "harder",
+        "explanation": "the top 5 employers hold 17% of postings: demand is spread over many firms, each competing with many rivals."
+      }
+    ],
+    "cutoffs": "Favourable below 0.4, Competitive from 0.4 to 0.6, Hard to fill from 0.6 (0 easy, 1 hard)."
+  },
+  "coverage": {
+    "pay": {
+      "with_data": 14,
+      "base": 29,
+      "share": 0.4827586206896552,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "skills": {
+      "with_data": 24,
+      "base": 29,
+      "share": 0.8275862068965517,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "seniority": {
+      "with_data": 18,
+      "base": 29,
+      "share": 0.6206896551724138,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "work_mode": {
+      "with_data": 15,
+      "base": 29,
+      "share": 0.5172413793103449,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "posting_age": {
+      "with_data": 29,
+      "base": 29,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "employer": {
+      "with_data": 29,
+      "base": 29,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "top_employers": {
+      "with_data": 0,
+      "base": 29,
+      "share": 0.0,
+      "eligible": false,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": "no employer posted more than one of the 29 postings; no top employers to name"
+    }
+  },
+  "assumptions": [
+    "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+    "A posting's pay is the midpoint of its stated range.",
+    "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+    "A stated salary with no currency is taken to be in the country's currency.",
+    "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+    "Skill shares are counted over the 29 postings with the full ad text (JSearch); Adzuna's snippets name too few skills to count alongside them."
+  ],
+  "conversion": null
+}

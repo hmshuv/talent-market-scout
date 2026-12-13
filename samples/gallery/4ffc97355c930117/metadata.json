@@ -1,0 +1,290 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "5993036576",
+        "5992088766",
+        "5994074692",
+        "jsearch-d63907dd91",
+        "jsearch-9359225a08",
+        "jsearch-5aeac2439f",
+        "jsearch-66509265a8",
+        "jsearch-e24feb01cd",
+        "jsearch-b2ac6246b4"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "5983568755",
+        "jsearch-78ebca1b17",
+        "jsearch-1aa17445dc",
+        "jsearch-74c31eda1b",
+        "jsearch-49fe986f7a",
+        "jsearch-9b54275955"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "5974797440",
+        "jsearch-0c4097d303"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "5969569058",
+        "5971227025",
+        "5969966402",
+        "jsearch-5007bac22b",
+        "jsearch-be4bc17e40"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "5993036576": {
+      "title": "BUSINESS INTELLIGENCE ANALYST II",
+      "company": "TE Connectivity",
+      "url": "https://www.adzuna.in/details/5993036576",
+      "source": "adzuna",
+      "age": 3.4683333333333333
+    },
+    "5992088766": {
+      "title": "SR BUSINESS INTELLIGENCE ANALYST",
+      "company": "TE Connectivity",
+      "url": "https://www.adzuna.in/details/5992088766",
+      "source": "adzuna",
+      "age": 4.46875
+    },
+    "5994074692": {
+      "title": "SC Business Intelligence Analyst",
+      "company": "ExxonMobil",
+      "url": "https://www.adzuna.in/details/5994074692",
+      "source": "adzuna",
+      "age": 2.5968287037037037
+    },
+    "5969569058": {
+      "title": "Product Owner II (EMEA Shift)- Technology Solutions - SIO, Bengaluru",
+      "company": "Allegis Global Solutions",
+      "url": "https://www.adzuna.in/details/5969569058",
+      "source": "adzuna",
+      "age": 22.716087962962963
+    },
+    "5983568755": {
+      "title": "Product Owner II",
+      "company": "Allegis Global Solutions",
+      "url": "https://www.adzuna.in/details/5983568755",
+      "source": "adzuna",
+      "age": 9.952256944444445
+    },
+    "5986169743": {
+      "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+      "company": "ADCI - Karnataka",
+      "url": "https://www.adzuna.in/details/5986169743",
+      "source": "adzuna",
+      "age": null
+    },
+    "5994791904": {
+      "title": "IND_Manager_Contact Center Ops",
+      "company": "Lowe's Home Centers",
+      "url": "https://www.adzuna.in/details/5994791904",
+      "source": "adzuna",
+      "age": null
+    },
+    "5990725079": {
+      "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+      "company": "Amazon",
+      "url": "https://www.adzuna.in/details/5990725079",
+      "source": "adzuna",
+      "age": null
+    },
+    "5971227025": {
+      "title": "Product Owner II (EMEA Shift)- Technology Solutions - SIO, Bengaluru",
+      "company": "Allegis Global Solutions",
+      "url": "https://www.adzuna.in/details/5971227025",
+      "source": "adzuna",
+      "age": 21.47400462962963
+    },
+    "5969966402": {
+      "title": "Product Owner II",
+      "company": "Allegis Global Solutions",
+      "url": "https://www.adzuna.in/details/5969966402",
+      "source": "adzuna",
+      "age": 22.475636574074073
+    },
+    "5974797440": {
+      "title": "Sr. Business Intel Engineer, Customer Shopping and Delivery Experience",
+      "company": "Amazon",
+      "url": "https://www.adzuna.in/details/5974797440",
+      "source": "adzuna",
+      "age": 18.475231481481483
+    },
+    "5970266385": {
+      "title": "Support Engineer, Global Solutions & Risk Compliance (GSRC)",
+      "company": "ADCI - Karnataka",
+      "url": "https://www.adzuna.in/details/5970266385",
+      "source": "adzuna",
+      "age": null
+    },
+    "5971227393": {
+      "title": "Support Engineer, Global Solutions & Risk Compliance (GSRC)",
+      "company": "Amazon",
+      "url": "https://www.adzuna.in/details/5971227393",
+      "source": "adzuna",
+      "age": null
+    },
+    "5979584405": {
+      "title": "Data Engineer, FinOps FP&A",
+      "company": "ADCI - Karnataka",
+      "url": "https://www.adzuna.in/details/5979584405",
+      "source": "adzuna",
+      "age": null
+    },
+    "5990725171": {
+      "title": "Data Engineer, FinOps FP&A",
+      "company": "Amazon",
+      "url": "https://www.adzuna.in/details/5990725171",
+      "source": "adzuna",
+      "age": null
+    },
+    "5982300432": {
+      "title": "Data Analyst",
+      "company": "IBM",
+      "url": "https://www.adzuna.in/details/5982300432",
+      "source": "adzuna",
+      "age": null
+    },
+    "jsearch-d63907dd91": {
+      "title": "Sigma BI Specialist - R01574504",
+      "company": "Brillio",
+      "url": "https://in.linkedin.com/jobs/view/sigma-bi-specialist-r01574504-at-brillio-4499154210",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-78ebca1b17": {
+      "title": "Business Intelligence Analyst - US shifts (Bengaluru)",
+      "company": "Workplace Options",
+      "url": "https://www.shine.com/jobs/business-intelligence-analyst-us-shifts-bengaluru/workplace-options/20171073",
+      "source": "jsearch",
+      "age": 12.0
+    },
+    "jsearch-5007bac22b": {
+      "title": "Business Intelligence (BI) Analyst – Operational Analytics & Storytelling",
+      "company": "Randstad Enterprise",
+      "url": "https://in.linkedin.com/jobs/view/business-intelligence-bi-analyst-%E2%80%93-operational-analytics-storytelling-at-randstad-enterprise-4491340329",
+      "source": "jsearch",
+      "age": 22.0
+    },
+    "jsearch-1aa17445dc": {
+      "title": "Lead - Business & Data Intelligence",
+      "company": "East-West Seed",
+      "url": "https://in.linkedin.com/jobs/view/lead-business-data-intelligence-at-east-west-seed-4495928306",
+      "source": "jsearch",
+      "age": 11.0
+    },
+    "jsearch-be4bc17e40": {
+      "title": "Walk-in || Sr Business Intelligence Analyst, TPRO (TL& TM - IC Role)",
+      "company": "Cognizant",
+      "url": "https://www.shine.com/jobs/walk-in-sr-business-intelligence-analyst-tpro-tl-tm-ic-role/cognizant/20101531",
+      "source": "jsearch",
+      "age": 21.0
+    },
+    "jsearch-74c31eda1b": {
+      "title": "Experienced Analyst, Business Intelligence",
+      "company": "8080-Johnson & Johnson Private Limited Legal Entity",
+      "url": "https://in.jooble.org/jdp/-2098108513856822377",
+      "source": "jsearch",
+      "age": 10.0
+    },
+    "jsearch-9359225a08": {
+      "title": "Lead Business Intelligence Developer",
+      "company": "Publicis Groupe Holdings B.V",
+      "url": "https://www.nexthireconsulting.com/jobs/view/lead-business-intelligence-developer-at-publicis-groupe-holdings-b-v-bengaluru-gxdmusesah/",
+      "source": "jsearch",
+      "age": 3.0
+    },
+    "jsearch-0c4097d303": {
+      "title": "Data Engineering and Business Intelligence Specialist",
+      "company": "Nasdaq Corporate Solutions India Pvt Ltd",
+      "url": "https://www.shine.com/jobs/data-engineering-and-business-intelligence-specialist/nasdaq-corporate-solutions-india-pvt-ltd/20142302",
+      "source": "jsearch",
+      "age": 16.0
+    },
+    "jsearch-5aeac2439f": {
+      "title": "SR BUSINESS INTELLIGENCE ANALYST (Shivakote)",
+      "company": "TE Connectivity",
+      "url": "https://in.jobrapido.com/jobpreview/5324803989689073664",
+      "source": "jsearch",
+      "age": 5.0
+    },
+    "jsearch-49fe986f7a": {
+      "title": "Business Intelligence Analyst",
+      "company": "wNy Consulting",
+      "url": "https://www.jobleads.com/in/job/business-intelligence-analyst--bengaluru-urban--e24d8af22a4813fc313078edeb8a0f10a",
+      "source": "jsearch",
+      "age": 10.0
+    },
+    "jsearch-f1a1d96109": {
+      "title": "Analyst - CRM and Business Intelligence (Bengaluru)",
+      "company": "Sattva",
+      "url": "https://www.jobleads.com/in/job/analyst-crm-and-business-intelligence-bengaluru--bengaluru--e40b4f5f0e726c011cf794808e02a1cfe",
+      "source": "jsearch",
+      "age": null
+    },
+    "jsearch-3aff1410b7": {
+      "title": "Senior Intelligence Analyst",
+      "company": "ZeroFox",
+      "url": "https://in.linkedin.com/jobs/view/senior-intelligence-analyst-at-zerofox-4469861431",
+      "source": "jsearch",
+      "age": null
+    },
+    "jsearch-66509265a8": {
+      "title": "Business Intelligence Engineer, EU Ad Sales Finance",
+      "company": "Amazon",
+      "url": "https://in.talent.com/view?id=628838511975007233",
+      "source": "jsearch",
+      "age": 2.0
+    },
+    "jsearch-e24feb01cd": {
+      "title": "Business Intelligence Analyst Ii Chikkajala (India)",
+      "company": "TE Connectivity",
+      "url": "https://in.jobrapido.com/jobpreview/9025247756364546048",
+      "source": "jsearch",
+      "age": 5.0
+    },
+    "jsearch-b2ac6246b4": {
+      "title": "Manager III, Business Intelligence, Amazon Now",
+      "company": "Amazon",
+      "url": "https://in.linkedin.com/jobs/view/manager-iii-business-intelligence-amazon-now-at-amazon-4480101998",
+      "source": "jsearch",
+      "age": 2.0
+    },
+    "jsearch-dc5319f7ca": {
+      "title": "Social Media Intelligence Analyst",
+      "company": "ZeroFox",
+      "url": "https://in.linkedin.com/jobs/view/social-media-intelligence-analyst-at-zerofox-4494622273",
+      "source": "jsearch",
+      "age": null
+    },
+    "jsearch-9b54275955": {
+      "title": "Senior BI Engineer",
+      "company": "Quest Global",
+      "url": "https://in.linkedin.com/jobs/view/senior-bi-engineer-at-quest-global-4495699636",
+      "source": "jsearch",
+      "age": 11.0
+    }
+  },
+  "recording": {
+    "source": "jsearch",
+    "variant": "business intelligence analyst",
+    "location": "bangalore",
+    "country": "in",
+    "remote": false,
+    "max_days_old": 30,
+    "pages": 2
+  },
+  "recorded_at": "2026-12-13T09:54:42.174891+00:00"
+}

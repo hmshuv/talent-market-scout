@@ -45,6 +45,11 @@ Measured (Gemini free tier, 13 Dec 2026): Flash-Lite extracts 50 postings in ~10
 brief in 2-6s, so a model still silent at 3x that has stalled. One limit covers the pacing
 wait and the request: a stall costs this long once, never x SDK retries."""
 
+INTAKE_ATTEMPT_TIMEOUT_S = 8.0
+"""Intake (the first parse and every clarify answer) is the step a person waits on with
+nothing on screen, so a model gets 8s there before the next one takes over. Intake's prompt
+and output are small: Flash-Lite answered in 1.2-10s on 4 tricky inputs (13 Dec 2026)."""
+
 NODE_DEADLINE_S = 60.0
 """All of one node's model calls (chain, repair retry, fetch's tool turns) end by then; models
 left in the chain are skipped and the node falls back (direct search, template brief)."""
@@ -424,7 +429,16 @@ class UiSettings(BaseSettings):
         False,
         description="Off by default: anyone who can open a deployed UI could otherwise spend "
         "the job sources' tiny live budgets (Adzuna: 25 calls in total). On a shared UI, "
-        "visitors' live runs are capped by PublicLiveSettings unless OWNER_MODE=true.",
+        "visitors' live runs are capped by PublicLiveSettings unless OWNER_MODE=true. The "
+        "Streamlit app reads it; the web app ignores it and allows live search only in a "
+        "browser holding the owner cookie (OWNER_TOKEN, api/owner.py).",
+    )
+    owner_token: SecretStr | None = Field(
+        None,
+        min_length=20,
+        description="The web app's owner passcode (at least 20 characters): entering it sets a "
+        "signed 12-hour cookie that allows live search, without visitor caps, for that browser "
+        "only. Unset, nobody can unlock live search on the web app.",
     )
     expose_docs: bool = Field(
         False,

@@ -17,7 +17,12 @@ import {
   dataLabel,
   planSummary,
   pauseLine,
+  traceRows,
+  pauseAnswers,
+  agentState,
+  liveNarration,
 } from '../app/model.ts'
+import { readFileSync } from 'node:fs'
 
 test('stopped runs distinguish reached steps from skipped work', () => {
   const trace = ['intake', 'clarify', 'plan', 'approve_plan', 'fetch', 'stop'].map((node) => ({
@@ -181,7 +186,8 @@ test('the plan reads as one sentence before any field is shown', () => {
 })
 
 test('a failed analysis pause reads as its message and sits in the Analysis stage', () => {
-  const message = "Found 21 ads but couldn't analyse them right now (the AI models are at capacity)."
+  const message =
+    "Found 21 ads but couldn't analyse them right now (the AI models are at capacity)."
   const pause = {
     id: 'p',
     title: '',
@@ -194,4 +200,94 @@ test('a failed analysis pause reads as its message and sits in the Analysis stag
   const analysis = stages(trace, pause).find((s) => s.name === 'Analysis')
   assert.equal(analysis.state, 'active')
   assert.equal(stepName('analysis_failed'), 'Could not read the ads')
+})
+
+const ev = (invocation, node, event, extra = {}) => ({
+  invocation,
+  node,
+  event,
+  message: '',
+  at: '2026-12-13T10:00:00Z',
+  ...extra,
+})
+test('a pause and its resume are one trace row that shows the answer given', () => {
+  const lines = [
+    ev('a', 'intake', 'start', { say: 'Reading your request.' }),
+    ev('a', 'intake', 'model', { model: 'groq:x', latency_ms: 900 }),
+    ev('a', 'intake', 'finish', { status: 'done', latency_ms: 950 }),
+    ev('b', 'clarify', 'start'),
+    ev('b', 'clarify', 'finish', { status: 'paused', latency_ms: 1 }),
+    ev('c', 'clarify', 'start'),
+    ev('c', 'clarify', 'finish', { status: 'done', latency_ms: 2 }),
+    ev('i', 'intake', 'start'),
+    ev('i', 'intake', 'finish', { status: 'done', latency_ms: 600 }),
+    ev('d', 'plan', 'start'),
+    ev('d', 'plan', 'reasoning', { say: 'BI analysts do the same work.' }),
+    ev('d', 'plan', 'finish', { status: 'done', latency_ms: 800 }),
+    ev('e', 'approve_plan', 'start'),
+    ev('e', 'approve_plan', 'finish', { status: 'paused', latency_ms: 1 }),
+  ]
+  const rows = traceRows(lines, ['Bangalore'])
+  assert.deepEqual(
+    rows.map((r) => [r.label, r.state, r.answer]),
+    [
+      ['Read your request', 'done', undefined],
+      ['Asked you a question', 'done', 'Bangalore'],
+      ['Read your answer', 'done', undefined],
+      ['Planned the searches', 'done', undefined],
+      ['Waited for your approval', 'waiting', undefined],
+    ],
+  )
+  assert.equal(rows[1].ms, 2, 'the time waiting for you is not counted')
+  assert.deepEqual(rows[3].says, [{ text: 'BI analysts do the same work.', reasoning: true }])
+  assert.deepEqual(
+    rows[0].details.map((d) => d.event),
+    ['model'],
+    'model names and timings go to Technical details',
+  )
+  for (const row of rows) assert.match(row.label, /^[A-Z][a-z ]+$/, 'sentence case')
+})
+test('answers are the user turns that follow an agent question', () => {
+  const turns = [
+    { user: 'Analyst' },
+    { agent: 'Which city?' },
+    { user: 'Pune' },
+    { agent: 'Search plan' },
+    { user: 'Approved search plan' },
+  ]
+  assert.deepEqual(pauseAnswers(turns), ['Pune', 'Approved search plan'])
+})
+test('the mark is still when idle, pulses thinking, sweeps searching, settles when done', () => {
+  const at = (node) => [ev('x', node, 'start')]
+  assert.equal(agentState(at('plan'), false, false), 'idle')
+  assert.equal(agentState(at('plan'), true, false), 'thinking')
+  assert.equal(agentState(at('fetch'), true, false), 'searching')
+  assert.equal(agentState(at('broaden'), true, false), 'searching')
+  assert.equal(agentState(at('render'), false, true), 'done')
+})
+test('live narration starts after the last pause and says each sentence once', () => {
+  const lines = [
+    ev('a', 'intake', 'start', { say: 'Reading your request.' }),
+    ev('b', 'clarify', 'finish', { status: 'paused' }),
+    ev('c', 'fetch', 'fallback', { say: 'A backup took over.' }),
+    ev('c', 'fetch', 'tool', { say: 'Searched for x.' }),
+    ev('c', 'fetch', 'fallback', { say: 'A backup took over.' }),
+    ev('c', 'fetch', 'model', { model: 'groq:x' }),
+  ]
+  assert.deepEqual(liveNarration(lines), [
+    { text: 'A backup took over.', reasoning: false },
+    { text: 'Searched for x.', reasoning: false },
+  ])
+})
+test('the agent mark animates transform and opacity only, under 2s, and is still under reduced motion', () => {
+  const css = readFileSync(new URL('../app/style.css', import.meta.url), 'utf8')
+  const frames = [...css.matchAll(/@keyframes mark-[a-z]+ \{([\s\S]*?)\n\}/g)].map((m) => m[1])
+  assert.equal(frames.length, 3)
+  for (const body of frames)
+    for (const [, prop] of body.matchAll(/([a-z-]+):/g))
+      assert.ok(['transform', 'opacity'].includes(prop), prop + ' is animated')
+  for (const [, seconds] of css.matchAll(/animation: mark-[a-z]+ ([\d.]+)s/g))
+    assert.ok(Number(seconds) < 2, seconds + 's loop')
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
+  assert.match(reduced, /\.agent-mark \.bar \{\s*animation: none !important;/)
 })

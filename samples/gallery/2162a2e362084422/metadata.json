@@ -1,0 +1,269 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "jsearch-651bfa1ff5",
+        "jsearch-13489cadc1",
+        "jsearch-008ef67446",
+        "jsearch-4ab418df88",
+        "jsearch-9d46889d82",
+        "jsearch-1e8de7b0c1",
+        "jsearch-26536b2529",
+        "jsearch-9d9de0117a",
+        "jsearch-97520fd5df",
+        "jsearch-4a17e9619c",
+        "jsearch-6c10b0a851",
+        "jsearch-792d6f942e",
+        "jsearch-2084cf1f96",
+        "jsearch-a1ce9d3dff",
+        "jsearch-84a429d865",
+        "jsearch-a36c905465",
+        "jsearch-d5d709aa8f",
+        "jsearch-278c6f6245",
+        "jsearch-084e530cd1",
+        "jsearch-ef78152abb",
+        "jsearch-6221b60750",
+        "jsearch-c815dc17c8"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "jsearch-262caab507",
+        "jsearch-20f42e159a",
+        "jsearch-b33b06e031",
+        "jsearch-e02981cc84",
+        "jsearch-06dba2b248"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "jsearch-ea1a0ad3d6"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "jsearch-482841b0e6"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "jsearch-651bfa1ff5": {
+      "title": "Staff Software Engineer, Batch Compute",
+      "company": "Stripe",
+      "url": "https://www.linkedin.com/jobs/view/staff-software-engineer-batch-compute-at-stripe-4501541423",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-13489cadc1": {
+      "title": "Principal Software Engineer, C++ Distributed Systems| Remote: US | New York, NY, USA",
+      "company": "Circana",
+      "url": "https://www.efinancialcareers.com/jobs-United_States-NY-New_York-Principal_Software_Engineer_C_Distributed_Systems_Remote_US.id25067196",
+      "source": "jsearch",
+      "age": 3.9166666666666665
+    },
+    "jsearch-008ef67446": {
+      "title": "Senior Software Engineer, Embedded Systems/Firmware, Platforms and Devices",
+      "company": "Google",
+      "url": "https://www.indeed.com/viewjob?jk=5ee0978a0677bec9",
+      "source": "jsearch",
+      "age": 1.9166666666666667
+    },
+    "jsearch-4ab418df88": {
+      "title": "Software Engineer (Front End React)",
+      "company": "NIC.KL, Inc.",
+      "url": "https://www.builtinnyc.com/job/software-engineer-front-end-react/12951295",
+      "source": "jsearch",
+      "age": 4.916666666666667
+    },
+    "jsearch-9d46889d82": {
+      "title": "Software Engineering Technical Project Manager",
+      "company": "Milestone Technologies, Inc.",
+      "url": "https://www.linkedin.com/jobs/view/software-engineering-technical-project-manager-at-milestone-technologies-inc-4500147529",
+      "source": "jsearch",
+      "age": 0.9166666666666666
+    },
+    "jsearch-1e8de7b0c1": {
+      "title": "Software Engineer (React / Python/Go) REQ_85",
+      "company": "3Pillar Global, Inc.",
+      "url": "https://talents.vaia.com/companies/3pillar-global-inc/new-york/software-engineer-react-python-go-req_85-279779522/",
+      "source": "jsearch",
+      "age": 0.9166666666666666
+    },
+    "jsearch-26536b2529": {
+      "title": "Principal Software Engineer, Ads Formats — Scale & Impact",
+      "company": "Snap Inc.",
+      "url": "https://www.mediabistro.com/jobs/3544013671-principal-software-engineer-ads-formats-scale-impact",
+      "source": "jsearch",
+      "age": 0.9166666666666666
+    },
+    "jsearch-9d9de0117a": {
+      "title": "Software Engineering Opportunities | AI & Digital Technology",
+      "company": "Voya Financial",
+      "url": "https://www.builtinnyc.com/job/software-engineering-opportunities-ai-digital-technology/13046443",
+      "source": "jsearch",
+      "age": 3.9166666666666665
+    },
+    "jsearch-97520fd5df": {
+      "title": "Remote AI-First Software Engineer: Build with AI Agents",
+      "company": "Flexera Software LLC",
+      "url": "https://talents.vaia.com/companies/flexera-software-llc/new-york/remote-ai-first-software-engineer-build-with-ai-agents-279800892/",
+      "source": "jsearch",
+      "age": 0.9166666666666666
+    },
+    "jsearch-4a17e9619c": {
+      "title": "Senior Software Engineer (Remote)",
+      "company": "Weedmaps",
+      "url": "https://www.indeed.com/viewjob?jk=c964255d0ad5c32e",
+      "source": "jsearch",
+      "age": 2.9166666666666665
+    },
+    "jsearch-6c10b0a851": {
+      "title": "Core Java Software Engineer - New York, NY(Need locals) - W2",
+      "company": "Logging-In",
+      "url": "https://www.dice.com/job-detail/ed75be90-9654-4bd5-8877-9515039c873b",
+      "source": "jsearch",
+      "age": 4.916666666666667
+    },
+    "jsearch-792d6f942e": {
+      "title": "Lead Java Software Engineer - Prime Finance Risk & Business Intelligence - Vice President",
+      "company": "CITI",
+      "url": "https://jobs.citi.com/job/new-york/lead-java-software-engineer-prime-finance-risk-and-business-intelligence-vice-president/287/104306422592",
+      "source": "jsearch",
+      "age": 5.916666666666667
+    },
+    "jsearch-262caab507": {
+      "title": "Software Engineer (Full-Stack, AI Product)",
+      "company": "Digivance Solutions",
+      "url": "https://www.linkedin.com/jobs/view/software-engineer-full-stack-ai-product-at-digivance-solutions-4498231717",
+      "source": "jsearch",
+      "age": 8.916666666666666
+    },
+    "jsearch-20f42e159a": {
+      "title": "Lead Software Engineer, Technology Development Group",
+      "company": "New York University",
+      "url": "https://main.hercjobs.org/jobs/22794261/lead-software-engineer-technology-development-group",
+      "source": "jsearch",
+      "age": 7.916666666666667
+    },
+    "jsearch-2084cf1f96": {
+      "title": "Staff Software Engineer, Compliance Intelligence",
+      "company": "Gusto",
+      "url": "https://www.monster.com/job-openings/staff-software-engineer-compliance-intelligence-new-york-ny--d6292b32-7183-46ea-851e-7aff99f3b43b",
+      "source": "jsearch",
+      "age": 3.9166666666666665
+    },
+    "jsearch-a1ce9d3dff": {
+      "title": "Software Engineer (.NET)",
+      "company": "Northstar Risk Corp.",
+      "url": "https://www.linkedin.com/jobs/view/software-engineer-net-at-northstar-risk-corp-4343404906",
+      "source": "jsearch",
+      "age": 1.9166666666666667
+    },
+    "jsearch-b33b06e031": {
+      "title": "Software Engineer, Cloud Infrastructure",
+      "company": "DoorDash",
+      "url": "https://careersatdoordash.com/jobs/software-engineer-cloud-infrastructure/8180903/",
+      "source": "jsearch",
+      "age": 11.916666666666666
+    },
+    "jsearch-84a429d865": {
+      "title": "Delphi Software Engineer – Remote & Flexible Hours",
+      "company": "Mesalvo",
+      "url": "https://talents.vaia.com/companies/mesalvo/new-york/delphi-software-engineer-remote-flexible-hours-279830963/",
+      "source": "jsearch",
+      "age": 0.9166666666666666
+    },
+    "jsearch-a36c905465": {
+      "title": "Software Engineer (Trading Automation)",
+      "company": "Flow Traders",
+      "url": "https://www.indeed.com/viewjob?jk=24f7390c43cfaa67",
+      "source": "jsearch",
+      "age": 2.9166666666666665
+    },
+    "jsearch-d5d709aa8f": {
+      "title": "Senior Software Engineer (Applied Machine Learning)",
+      "company": "Current",
+      "url": "https://www.welcometothejungle.com/en/companies/current/jobs/senior-software-engineer-applied-machine-learning_new-york_numh643u",
+      "source": "jsearch",
+      "age": 1.9166666666666667
+    },
+    "jsearch-278c6f6245": {
+      "title": "Senior Software Engineer: Build Impact in a Remote Startup",
+      "company": "STENOS",
+      "url": "https://talents.vaia.com/companies/stenos/new-york/senior-software-engineer-build-impact-in-a-remote-startup-279813686/",
+      "source": "jsearch",
+      "age": 0.9166666666666666
+    },
+    "jsearch-e02981cc84": {
+      "title": "C++ Sr. Software Engineer",
+      "company": "Freewheel",
+      "url": "https://jobs.comcast.com/job/new-york/c-sr-software-engineer/45483/104175197328",
+      "source": "jsearch",
+      "age": 8.916666666666666
+    },
+    "jsearch-084e530cd1": {
+      "title": "Software Engineer 3, Agentic Integrations",
+      "company": "MongoDB",
+      "url": "https://www.indeed.com/viewjob?jk=4553a2c5ba082592",
+      "source": "jsearch",
+      "age": 2.9166666666666665
+    },
+    "jsearch-ea1a0ad3d6": {
+      "title": "Software Development Engineer",
+      "company": "Amazon.com Services LLC",
+      "url": "https://www.amazon.jobs/en/jobs/10614341/software-development-engineer",
+      "source": "jsearch",
+      "age": 16.916666666666668
+    },
+    "jsearch-482841b0e6": {
+      "title": "Software Engineer - Vice President",
+      "company": "MSCI",
+      "url": "https://globalcareers-msci.icims.com/jobs/6078/software-engineer---vice-president/job",
+      "source": "jsearch",
+      "age": 22.916666666666668
+    },
+    "jsearch-ef78152abb": {
+      "title": "Staff Software Engineer, Growth — Shape Customer Journeys",
+      "company": "Contentbuffer",
+      "url": "https://talents.vaia.com/companies/contentbuffer/new-york/staff-software-engineer-growth-shape-customer-journeys-279849559/",
+      "source": "jsearch",
+      "age": 0.9166666666666666
+    },
+    "jsearch-6221b60750": {
+      "title": "Mid-Level Software Engineer (Remote - US only)",
+      "company": "IllTip",
+      "url": "https://talents.vaia.com/companies/illtip/new-york/mid-level-software-engineer-remote-us-only-279869656/",
+      "source": "jsearch",
+      "age": 0.9166666666666666
+    },
+    "jsearch-c815dc17c8": {
+      "title": "Staff Software Engineer - Generalist",
+      "company": "Jobot",
+      "url": "https://www.adzuna.com/details/5999248297",
+      "source": "jsearch",
+      "age": 1.9166666666666667
+    },
+    "jsearch-06dba2b248": {
+      "title": "Software Engineer – Backend (Recommendations)",
+      "company": "General Intuition & Medal",
+      "url": "https://www.builtinnyc.com/job/software-engineer-backend-recommendations/12765072",
+      "source": "jsearch",
+      "age": 9.916666666666666
+    }
+  },
+  "recording": {
+    "source": "jsearch",
+    "variant": "software engineer",
+    "location": "new york",
+    "country": "us",
+    "remote": false,
+    "max_days_old": 30,
+    "pages": 3
+  },
+  "recorded_at": "2026-12-12T21:50:29.905701+00:00"
+}

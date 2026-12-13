@@ -1,0 +1,586 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "6002144321",
+        "5995321940",
+        "5998545427",
+        "5996370825",
+        "6001539492",
+        "6000390895",
+        "6000390937",
+        "5998727977",
+        "5996244663",
+        "5999837494",
+        "5999838270",
+        "5999837476",
+        "5999837475",
+        "5999838768",
+        "5996234033",
+        "5994772061",
+        "5996428654",
+        "5998052256",
+        "5994240755",
+        "6000939609",
+        "6000487392",
+        "5998729150",
+        "jsearch-af2f3803fc",
+        "jsearch-bfdad27e54",
+        "jsearch-f782bf6e23",
+        "jsearch-aa350a22a6",
+        "jsearch-e273d16f70",
+        "jsearch-82bb039cec",
+        "jsearch-8284443dac",
+        "jsearch-885e926c1e",
+        "jsearch-35a8db74ad",
+        "jsearch-f740ee4c3a",
+        "jsearch-114960d12f",
+        "jsearch-cea96a9490",
+        "jsearch-45f31129c6",
+        "jsearch-13d64c3e62",
+        "jsearch-cf27949159"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "5984639575",
+        "5984549137",
+        "5984536231",
+        "5984593432",
+        "5984657068",
+        "5989969604",
+        "5982794111",
+        "5989981270",
+        "5989598975",
+        "5984485639",
+        "jsearch-562f7c92bd"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "5978903780",
+        "5981327292",
+        "5978437247",
+        "5977493084",
+        "5978104565",
+        "5978996928",
+        "5977581936",
+        "5981041986",
+        "jsearch-d4db6ca837"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "5974593087",
+        "5968379032",
+        "5968178587",
+        "5970617214",
+        "5968003958",
+        "5971189319",
+        "5966800299",
+        "5974703648",
+        "5969246939"
+      ]
+    },
+    {
+      "label": "28–34 days",
+      "ids": [
+        "5964399405",
+        "jsearch-94aca21c3d"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "6002144321": {
+      "title": "Software Developer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/6002144321",
+      "source": "adzuna",
+      "age": 0.0
+    },
+    "5984639575": {
+      "title": "Software Development Instructor",
+      "company": "Year Up United",
+      "url": "https://www.adzuna.com/land/ad/5984639575",
+      "source": "adzuna",
+      "age": 11.722164351851852
+    },
+    "5984549137": {
+      "title": "Software Development Instructor",
+      "company": "Year Up United",
+      "url": "https://www.adzuna.com/land/ad/5984549137",
+      "source": "adzuna",
+      "age": 11.756331018518518
+    },
+    "5978903780": {
+      "title": "Software Developer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5978903780",
+      "source": "adzuna",
+      "age": 17.263275462962962
+    },
+    "5984536231": {
+      "title": "Software Development Training Facilitator",
+      "company": "Year Up United",
+      "url": "https://www.adzuna.com/land/ad/5984536231",
+      "source": "adzuna",
+      "age": 11.760509259259258
+    },
+    "5984593432": {
+      "title": "Software Developer (Training Program)",
+      "company": "Year Up United",
+      "url": "https://www.adzuna.com/land/ad/5984593432",
+      "source": "adzuna",
+      "age": 11.734571759259259
+    },
+    "5995321940": {
+      "title": "Software Developer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5995321940",
+      "source": "adzuna",
+      "age": 4.146354166666667
+    },
+    "5981327292": {
+      "title": "Software Developer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5981327292",
+      "source": "adzuna",
+      "age": 15.076030092592593
+    },
+    "5978437247": {
+      "title": "Software Developer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5978437247",
+      "source": "adzuna",
+      "age": 17.665983796296295
+    },
+    "5984657068": {
+      "title": "Software Development Career Training Program",
+      "company": "Year Up United",
+      "url": "https://www.adzuna.com/land/ad/5984657068",
+      "source": "adzuna",
+      "age": 11.71863425925926
+    },
+    "5998545427": {
+      "title": "Software Developers",
+      "company": "RiseIT Solutions",
+      "url": "https://www.adzuna.com/land/ad/5998545427",
+      "source": "adzuna",
+      "age": 2.321701388888889
+    },
+    "5996370825": {
+      "title": "Software Developers",
+      "company": "4 Consulting Inc",
+      "url": "https://www.adzuna.com/land/ad/5996370825",
+      "source": "adzuna",
+      "age": 3.4918171296296294
+    },
+    "5974593087": {
+      "title": "Software Developer",
+      "company": "Robert Half",
+      "url": "https://www.adzuna.com/land/ad/5974593087",
+      "source": "adzuna",
+      "age": 21.130243055555557
+    },
+    "5989969604": {
+      "title": "Software Developer",
+      "company": "Robert Half",
+      "url": "https://www.adzuna.com/land/ad/5989969604",
+      "source": "adzuna",
+      "age": 8.422071759259259
+    },
+    "6001539492": {
+      "title": "Software Developer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/6001539492",
+      "source": "adzuna",
+      "age": 0.46424768518518517
+    },
+    "5968379032": {
+      "title": "Software Developer - Senior",
+      "company": "Randstad Digital",
+      "url": "https://www.adzuna.com/land/ad/5968379032",
+      "source": "adzuna",
+      "age": 26.219131944444445
+    },
+    "6000390895": {
+      "title": "Software Developer 3",
+      "company": "Oracle Corporation",
+      "url": "https://www.adzuna.com/land/ad/6000390895",
+      "source": "adzuna",
+      "age": 1.2362268518518518
+    },
+    "6000390937": {
+      "title": "Software Developer 2",
+      "company": "Oracle Corporation",
+      "url": "https://www.adzuna.com/land/ad/6000390937",
+      "source": "adzuna",
+      "age": 1.2362037037037037
+    },
+    "5998727977": {
+      "title": "Senior Software Developer",
+      "company": "Oracle Corporation",
+      "url": "https://www.adzuna.com/land/ad/5998727977",
+      "source": "adzuna",
+      "age": 2.2378240740740742
+    },
+    "5968178587": {
+      "title": "Software Developer - Senior",
+      "company": "Randstad Digital",
+      "url": "https://www.adzuna.com/land/ad/5968178587",
+      "source": "adzuna",
+      "age": 26.393379629629628
+    },
+    "5970617214": {
+      "title": "Wireless Software Developer",
+      "company": "Cinntra Inc",
+      "url": "https://www.adzuna.com/land/ad/5970617214",
+      "source": "adzuna",
+      "age": 24.540069444444445
+    },
+    "5996244663": {
+      "title": "Senior Software Developer",
+      "company": "Sensiple Inc.",
+      "url": "https://www.adzuna.com/land/ad/5996244663",
+      "source": "adzuna",
+      "age": 3.574710648148148
+    },
+    "5999837494": {
+      "title": "Entry Level Software Developer",
+      "company": "Revature",
+      "url": "https://www.adzuna.com/land/ad/5999837494",
+      "source": "adzuna",
+      "age": 1.6533680555555557
+    },
+    "5999838270": {
+      "title": "Entry Level Software Developer",
+      "company": "Revature",
+      "url": "https://www.adzuna.com/land/ad/5999838270",
+      "source": "adzuna",
+      "age": 1.6519444444444444
+    },
+    "5999837476": {
+      "title": "Entry Level Software Developer",
+      "company": "Revature",
+      "url": "https://www.adzuna.com/land/ad/5999837476",
+      "source": "adzuna",
+      "age": 1.6533912037037037
+    },
+    "5999837475": {
+      "title": "Entry Level Software Developer",
+      "company": "Revature",
+      "url": "https://www.adzuna.com/land/ad/5999837475",
+      "source": "adzuna",
+      "age": 1.6533912037037037
+    },
+    "5999838768": {
+      "title": "Entry Level Software Developer",
+      "company": "Revature",
+      "url": "https://www.adzuna.com/land/ad/5999838768",
+      "source": "adzuna",
+      "age": 1.6505439814814815
+    },
+    "5996234033": {
+      "title": "Senior Manager, Software Development & Engineering",
+      "company": "Charles Schwab",
+      "url": "https://www.adzuna.com/land/ad/5996234033",
+      "source": "adzuna",
+      "age": 3.5911458333333335
+    },
+    "5982794111": {
+      "title": "Full Stack Software Developer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5982794111",
+      "source": "adzuna",
+      "age": 13.505625
+    },
+    "5968003958": {
+      "title": "Software Development Engineer in Test",
+      "company": "Photon",
+      "url": "https://www.adzuna.com/land/ad/5968003958",
+      "source": "adzuna",
+      "age": 26.551875
+    },
+    "5977493084": {
+      "title": "Software Development Engineer in Test (SDET)",
+      "company": "TATA Consultancy Services Limited",
+      "url": "https://www.adzuna.com/land/ad/5977493084",
+      "source": "adzuna",
+      "age": 18.46148148148148
+    },
+    "5978104565": {
+      "title": "Full Stack Software Developer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5978104565",
+      "source": "adzuna",
+      "age": 17.916851851851852
+    },
+    "5994772061": {
+      "title": "Senior Manager, Software Development & Engineering Lead (PL)",
+      "company": "Charles Schwab",
+      "url": "https://www.adzuna.com/land/ad/5994772061",
+      "source": "adzuna",
+      "age": 4.587893518518518
+    },
+    "5996428654": {
+      "title": "Full Stack Software Developer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5996428654",
+      "source": "adzuna",
+      "age": 3.4653935185185185
+    },
+    "5989981270": {
+      "title": "Senior Software Development Engineer in Test (SDET)",
+      "company": "Value Technology Inc",
+      "url": "https://www.adzuna.com/land/ad/5989981270",
+      "source": "adzuna",
+      "age": 8.41894675925926
+    },
+    "5998052256": {
+      "title": "Platform Engineer - Software Developer - Hybrid in TX",
+      "company": "TrustMinds, Inc.",
+      "url": "https://www.adzuna.com/land/ad/5998052256",
+      "source": "adzuna",
+      "age": 2.5739467592592593
+    },
+    "5978996928": {
+      "title": "SDET- Software Developer Engineer Test - Mid-Level",
+      "company": "Judge Group, Inc.",
+      "url": "https://www.adzuna.com/land/ad/5978996928",
+      "source": "adzuna",
+      "age": 17.12320601851852
+    },
+    "5977581936": {
+      "title": "Full Stack Software Developer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "url": "https://www.adzuna.com/land/ad/5977581936",
+      "source": "adzuna",
+      "age": 18.332523148148148
+    },
+    "5994240755": {
+      "title": "Early Career NASA Spacecraft Flight Software Development Engineer",
+      "company": "CACI International, Inc.",
+      "url": "https://www.adzuna.com/land/ad/5994240755",
+      "source": "adzuna",
+      "age": 4.993090277777778
+    },
+    "5971189319": {
+      "title": "Software Developer",
+      "company": "CACI",
+      "url": "https://www.adzuna.com/land/ad/5971189319",
+      "source": "adzuna",
+      "age": 24.00513888888889
+    },
+    "5966800299": {
+      "title": "Software Developer",
+      "company": "Centurion Consulting Group",
+      "url": "https://www.adzuna.com/details/5966800299",
+      "source": "adzuna",
+      "age": 27.773587962962964
+    },
+    "6000939609": {
+      "title": "Software Developer",
+      "company": "US Conec",
+      "url": "https://www.adzuna.com/details/6000939609",
+      "source": "adzuna",
+      "age": 0.8872800925925926
+    },
+    "5981041986": {
+      "title": "Software Developer",
+      "company": "Experis",
+      "url": "https://www.adzuna.com/details/5981041986",
+      "source": "adzuna",
+      "age": 15.459432870370371
+    },
+    "5964399405": {
+      "title": "Software Developer",
+      "company": "Permian Resources",
+      "url": "https://www.adzuna.com/details/5964399405",
+      "source": "adzuna",
+      "age": 29.7984375
+    },
+    "5974703648": {
+      "title": "Software Developer",
+      "company": "Goodwill Industries of Central Texas",
+      "url": "https://www.adzuna.com/details/5974703648",
+      "source": "adzuna",
+      "age": 21.01585648148148
+    },
+    "5989598975": {
+      "title": "Software Developer",
+      "company": "Craftbridge Digital",
+      "url": "https://www.adzuna.com/details/5989598975",
+      "source": "adzuna",
+      "age": 8.713333333333333
+    },
+    "5984485639": {
+      "title": "Software Developer",
+      "company": "TJ Consulting Group",
+      "url": "https://www.adzuna.com/details/5984485639",
+      "source": "adzuna",
+      "age": 11.795914351851852
+    },
+    "6000487392": {
+      "title": "Software/Data Developer",
+      "company": "Robert Half",
+      "url": "https://www.adzuna.com/land/ad/6000487392",
+      "source": "adzuna",
+      "age": 1.152789351851852
+    },
+    "5998729150": {
+      "title": "Senior VoIP Software Developer / Real-Time Communications Engineer",
+      "company": "Systems Integration Solutions, Inc.",
+      "url": "https://www.adzuna.com/land/ad/5998729150",
+      "source": "adzuna",
+      "age": 2.236111111111111
+    },
+    "5969246939": {
+      "title": "Software Development Lead",
+      "company": "UWorld, LLC",
+      "url": "https://www.adzuna.com/details/5969246939",
+      "source": "adzuna",
+      "age": 25.556724537037038
+    },
+    "jsearch-af2f3803fc": {
+      "title": "Software Developer/NC Program",
+      "company": "The Ranger Group",
+      "url": "https://www.indeed.com/viewjob?jk=147b124afe4d366a",
+      "source": "jsearch",
+      "age": 2.0572569444444446
+    },
+    "jsearch-bfdad27e54": {
+      "title": "Lead Software Engineer (Direct Hire)",
+      "company": "TEKsystems",
+      "url": "https://careers.teksystems.com/us/en/job/JP-006472998/Lead-Software-Engineer-Direct-Hire",
+      "source": "jsearch",
+      "age": 1.0572569444444444
+    },
+    "jsearch-f782bf6e23": {
+      "title": "Software Developer- New Graduate",
+      "company": "Quantiq",
+      "url": "https://www.indeed.com/viewjob?jk=b7db2378c7f946a6",
+      "source": "jsearch",
+      "age": 3.0572569444444446
+    },
+    "jsearch-aa350a22a6": {
+      "title": "Software Engineer, Applications (Application Services / AS)",
+      "company": "Fujitsu",
+      "url": "https://www.linkedin.com/jobs/view/software-engineer-applications-application-services-as-at-fujitsu-4501556649",
+      "source": "jsearch",
+      "age": 1.0572569444444444
+    },
+    "jsearch-e273d16f70": {
+      "title": "Software Engineer (AI Training)",
+      "company": "Alignerr",
+      "url": "https://www.linkedin.com/jobs/view/software-engineer-ai-training-at-alignerr-4501094762",
+      "source": "jsearch",
+      "age": 2.0572569444444446
+    },
+    "jsearch-82bb039cec": {
+      "title": "Lead Software Engineer Developer - DevSecOps",
+      "company": "Boeing",
+      "url": "https://jobs.boeing.com/job/richardson/lead-software-engineer-developer-devsecops/185/104397567088",
+      "source": "jsearch",
+      "age": 4.057256944444444
+    },
+    "jsearch-94aca21c3d": {
+      "title": "Staff Software Engineer (Trust & Fraud) - Austin, San Antonio, or Dallas, TX",
+      "company": "HEB",
+      "url": "https://careers.heb.com/jobs/250762?lang=en-us",
+      "source": "jsearch",
+      "age": 30.057256944444443
+    },
+    "jsearch-8284443dac": {
+      "title": "Senior Python Software Developer *Remote*",
+      "company": "BAE Systems, Inc.",
+      "url": "https://www.linkedin.com/jobs/view/senior-python-software-developer-remote-at-bae-systems-inc-4474416445",
+      "source": "jsearch",
+      "age": 2.0572569444444446
+    },
+    "jsearch-885e926c1e": {
+      "title": "Software Developer",
+      "company": "Charles Schwab",
+      "url": "https://www.schwabjobs.com/job/southlake/software-developer/33727/100363971072",
+      "source": "jsearch",
+      "age": 6.057256944444444
+    },
+    "jsearch-35a8db74ad": {
+      "title": "Sr. Software Engineer",
+      "company": "Cisco",
+      "url": "https://careers.cisco.com/global/en/job/CISCISGLOBAL2031058EXTERNALENGLOBAL/Sr-Software-Engineer",
+      "source": "jsearch",
+      "age": 2.0572569444444446
+    },
+    "jsearch-f740ee4c3a": {
+      "title": "Sr. Software Developer – Platform Engineering:: Houston, TX (ONSITE)",
+      "company": "DMS Vision Inc",
+      "url": "https://www.talent.com/view?id=649991092682953745",
+      "source": "jsearch",
+      "age": 2.0572569444444446
+    },
+    "jsearch-114960d12f": {
+      "title": "Senior Software Engineer, Developer Platform",
+      "company": "Chainguard",
+      "url": "https://www.indeed.com/viewjob?jk=e437f0c27760e45c",
+      "source": "jsearch",
+      "age": 3.0572569444444446
+    },
+    "jsearch-562f7c92bd": {
+      "title": "Software Engineer II- Storage",
+      "company": "H-E-B",
+      "url": "https://www.theladders.com/job/software-engineer-ii-storage-h-e-b-san-antonio-tx_89264518",
+      "source": "jsearch",
+      "age": 10.057256944444445
+    },
+    "jsearch-cea96a9490": {
+      "title": "Dot Net Full Stack Developer",
+      "company": "InnoveusIT",
+      "url": "https://www.linkedin.com/jobs/view/dot-net-full-stack-developer-at-innoveusit-4498783546",
+      "source": "jsearch",
+      "age": 3.0572569444444446
+    },
+    "jsearch-d4db6ca837": {
+      "title": "Senior Software Engineer (Java, Microservices, AWS)",
+      "company": "Toyota",
+      "url": "https://careers.toyota.com/us/en/job/10332850/Senior-Software-Engineer-Java-Microservices-AWS",
+      "source": "jsearch",
+      "age": 14.057256944444445
+    },
+    "jsearch-45f31129c6": {
+      "title": "Software Engineer for VS Code & GitHub Projects",
+      "company": "Workada",
+      "url": "https://salutemyjob.com/jobs/software-engineer-for-vs-code-github-projects-college-station-texas/3112120450-2/",
+      "source": "jsearch",
+      "age": 3.0572569444444446
+    },
+    "jsearch-13d64c3e62": {
+      "title": "Staff Software Engineer",
+      "company": "Procore",
+      "url": "https://careers.procore.com/jobs/staff-software-engineer-austin-texas-united-states-a7336ec6-0291-437e-bae3-02c16f8a1ae1",
+      "source": "jsearch",
+      "age": 4.057256944444444
+    },
+    "jsearch-cf27949159": {
+      "title": "Developer (Embedded Systems Engineer)",
+      "company": "Ericsson",
+      "url": "https://jobs.ericsson.com/careers/job/563121777637022-developer-embedded-systems-engineer--plano-texas-united-states",
+      "source": "jsearch",
+      "age": 6.057256944444444
+    }
+  },
+  "recording": {
+    "source": "jsearch",
+    "variant": "software developer",
+    "location": "texas",
+    "country": "us",
+    "remote": false,
+    "max_days_old": 30,
+    "pages": 2
+  },
+  "recorded_at": "2026-12-13T09:58:30.902077+00:00"
+}

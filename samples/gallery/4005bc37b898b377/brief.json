@@ -1,0 +1,367 @@
+{
+  "role": "Data Analyst",
+  "location": "London",
+  "generated_at": "2026-12-13T09:00:18.940616Z",
+  "summary": "There are 29 relevant postings analysed for Data Analyst in London, with 19 posted in the last 14 days showing active recent hiring. Directional median annual pay is £53,000 and the middle 50% runs from £48,740 to £58,974, from 7 stated salaries. Post soon and refresh the ad weekly, and show the salary range to stand out since most competing postings do not.",
+  "insights": [
+    {
+      "dimension": "demand",
+      "statement": "There are 29 relevant postings analysed for Data Analyst in London.",
+      "confidence": "Medium",
+      "confidence_reason": "29 relevant postings",
+      "posting_count": 29,
+      "evidence_ids": [
+        "jsearch-916ddde9fc",
+        "jsearch-92dd31f02a",
+        "jsearch-7096e69bc1",
+        "jsearch-555fde06bb",
+        "jsearch-e09cb2198f",
+        "jsearch-b558044675",
+        "jsearch-ee9fe8b14f",
+        "jsearch-818e1023a8",
+        "jsearch-0684acac55",
+        "jsearch-fdc337e344",
+        "jsearch-f62041edf9",
+        "jsearch-09374d7041",
+        "jsearch-c12ab69c41",
+        "jsearch-33e4c073e5",
+        "jsearch-90a75e12b4",
+        "jsearch-a37660fa48",
+        "jsearch-d7eb5abbc9",
+        "jsearch-5a45e344f2",
+        "jsearch-8ff7723929",
+        "jsearch-cb582dd037",
+        "jsearch-d0a98864e8",
+        "jsearch-b7db7c92a0",
+        "jsearch-fc5f5f5f7e",
+        "jsearch-ce6f1d55c7",
+        "jsearch-e5d4977762",
+        "jsearch-dec9b363f9",
+        "jsearch-3d3a23b1d6",
+        "jsearch-b312d2f855",
+        "jsearch-36d06bb227"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "19 of 29 postings (66%) went up in the last 14 days.",
+      "confidence": "Medium",
+      "confidence_reason": "29 dated postings",
+      "posting_count": 19,
+      "evidence_ids": [
+        "jsearch-916ddde9fc",
+        "jsearch-92dd31f02a",
+        "jsearch-7096e69bc1",
+        "jsearch-555fde06bb",
+        "jsearch-e09cb2198f",
+        "jsearch-b558044675",
+        "jsearch-818e1023a8",
+        "jsearch-0684acac55",
+        "jsearch-fdc337e344",
+        "jsearch-f62041edf9",
+        "jsearch-90a75e12b4",
+        "jsearch-a37660fa48",
+        "jsearch-d7eb5abbc9",
+        "jsearch-5a45e344f2",
+        "jsearch-cb582dd037",
+        "jsearch-d0a98864e8",
+        "jsearch-fc5f5f5f7e",
+        "jsearch-dec9b363f9",
+        "jsearch-3d3a23b1d6"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "The top hiring employers are ITOL Recruit (4) and Hays (2) out of 29 postings.",
+      "confidence": "Medium",
+      "confidence_reason": "29 postings",
+      "posting_count": 6,
+      "evidence_ids": [
+        "jsearch-e09cb2198f",
+        "jsearch-5a45e344f2",
+        "jsearch-cb582dd037",
+        "jsearch-fc5f5f5f7e",
+        "jsearch-33e4c073e5",
+        "jsearch-b312d2f855"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "compensation",
+      "statement": "Median annual pay is £53,000 and the middle 50% of salaries runs from £48,740 to £58,974, directional based on 7 stated salaries from 29 postings.",
+      "confidence": "Low",
+      "confidence_reason": "7 salaries, IQR/median 0.19; directional: based on 7 of 29 postings",
+      "posting_count": 7,
+      "evidence_ids": [
+        "jsearch-555fde06bb",
+        "jsearch-818e1023a8",
+        "jsearch-fdc337e344",
+        "jsearch-09374d7041",
+        "jsearch-90a75e12b4",
+        "jsearch-cb582dd037",
+        "jsearch-36d06bb227"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "compensation",
+      "statement": "9 of 29 postings (31%) state a salary.",
+      "confidence": "Medium",
+      "confidence_reason": "29 postings checked for pay",
+      "posting_count": 9,
+      "evidence_ids": [
+        "jsearch-555fde06bb",
+        "jsearch-818e1023a8",
+        "jsearch-0684acac55",
+        "jsearch-fdc337e344",
+        "jsearch-09374d7041",
+        "jsearch-90a75e12b4",
+        "jsearch-cb582dd037",
+        "jsearch-b312d2f855",
+        "jsearch-36d06bb227"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "skills",
+      "statement": "The most requested skills are SQL in 21 postings, Python in 17 postings, and Power BI in 14 postings, out of 28 postings that list skills.",
+      "confidence": "Medium",
+      "confidence_reason": "28 postings list skills, SQL in 21 of 28; from 29 full-text postings",
+      "posting_count": 25,
+      "evidence_ids": [
+        "jsearch-916ddde9fc",
+        "jsearch-7096e69bc1",
+        "jsearch-555fde06bb",
+        "jsearch-e09cb2198f",
+        "jsearch-ee9fe8b14f",
+        "jsearch-818e1023a8",
+        "jsearch-0684acac55",
+        "jsearch-fdc337e344",
+        "jsearch-c12ab69c41",
+        "jsearch-33e4c073e5",
+        "jsearch-90a75e12b4",
+        "jsearch-d7eb5abbc9",
+        "jsearch-5a45e344f2",
+        "jsearch-8ff7723929",
+        "jsearch-cb582dd037",
+        "jsearch-d0a98864e8",
+        "jsearch-b7db7c92a0",
+        "jsearch-fc5f5f5f7e",
+        "jsearch-dec9b363f9",
+        "jsearch-b312d2f855",
+        "jsearch-36d06bb227",
+        "jsearch-92dd31f02a",
+        "jsearch-e5d4977762",
+        "jsearch-b558044675",
+        "jsearch-09374d7041"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    }
+  ],
+  "recommendations": {
+    "skill_categories": {
+      "SQL": "Databases",
+      "Python": "Programming",
+      "Power BI": "Analytics",
+      "Microsoft Excel": "Analytics",
+      "Tableau": "Analytics"
+    },
+    "suggested_title": "Data Analyst",
+    "title_note": "",
+    "salary_band": {
+      "currency": "GBP",
+      "period": "annual",
+      "p25": 48740.0,
+      "median": 53000.0,
+      "p75": 58973.5,
+      "sample_size": 7,
+      "disclosure_rate": 0.3103448275862069,
+      "confidence": "Low",
+      "confidence_reason": "7 salaries, IQR/median 0.19; directional: based on 7 of 29 postings"
+    },
+    "lead_skills": [
+      "SQL",
+      "Python",
+      "Power BI",
+      "Microsoft Excel",
+      "Tableau"
+    ],
+    "lead_skills_confidence": "Medium",
+    "lead_skills_reason": "28 postings list skills, top skill in 21 of 28; from 29 full-text postings",
+    "ad_tips": [
+      {
+        "key": "tip.show_salary",
+        "text": "Show the salary range in the ad: 20 of 29 competing postings (69%) don't, so a stated range stands out.",
+        "posting_count": 20,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-92dd31f02a",
+          "jsearch-7096e69bc1",
+          "jsearch-e09cb2198f",
+          "jsearch-b558044675",
+          "jsearch-ee9fe8b14f",
+          "jsearch-f62041edf9",
+          "jsearch-c12ab69c41",
+          "jsearch-33e4c073e5",
+          "jsearch-a37660fa48",
+          "jsearch-d7eb5abbc9",
+          "jsearch-5a45e344f2",
+          "jsearch-8ff7723929",
+          "jsearch-d0a98864e8",
+          "jsearch-b7db7c92a0",
+          "jsearch-fc5f5f5f7e",
+          "jsearch-ce6f1d55c7",
+          "jsearch-e5d4977762",
+          "jsearch-dec9b363f9",
+          "jsearch-3d3a23b1d6"
+        ]
+      },
+      {
+        "key": "tip.post_soon",
+        "text": "Post soon and refresh the ad weekly: 19 of 29 postings (66%) went up in the last 14 days, so newer ads quickly push older ones down.",
+        "posting_count": 19,
+        "evidence_ids": [
+          "jsearch-916ddde9fc",
+          "jsearch-92dd31f02a",
+          "jsearch-7096e69bc1",
+          "jsearch-555fde06bb",
+          "jsearch-e09cb2198f",
+          "jsearch-b558044675",
+          "jsearch-818e1023a8",
+          "jsearch-0684acac55",
+          "jsearch-fdc337e344",
+          "jsearch-f62041edf9",
+          "jsearch-90a75e12b4",
+          "jsearch-a37660fa48",
+          "jsearch-d7eb5abbc9",
+          "jsearch-5a45e344f2",
+          "jsearch-cb582dd037",
+          "jsearch-d0a98864e8",
+          "jsearch-fc5f5f5f7e",
+          "jsearch-dec9b363f9",
+          "jsearch-3d3a23b1d6"
+        ]
+      }
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "lean": "hard to fill",
+    "reason": "66% of postings went up in the last 14 days, creating more new ads and making hiring harder as employers compete for candidates right now, while the top 5 employers hold 31% of postings meaning demand is spread over many firms, each competing with many rivals. Market size is unknown without an API total. Only available signals count.",
+    "score": 0.6594827586206896,
+    "confidence": "Low",
+    "confidence_reason": "2 of 5 signals had enough data",
+    "caveat": "Outlook reflects employer demand and competition; candidate supply isn't observable from job postings."
+  },
+  "run_notes": {
+    "display_currency": null,
+    "questions_asked": [],
+    "plan_edits": [
+      "title_variants: ['data analyst', 'business intelligence analyst'] -> ['data analyst']"
+    ],
+    "postings_fetched": 30,
+    "postings_after_dedupe": 30,
+    "postings_relevant_by_title": 29,
+    "postings_analysed": 29,
+    "market_total": null,
+    "data_gaps": [],
+    "broaden_attempts": 2,
+    "source_split": {
+      "JSearch": 30
+    },
+    "duplicates_removed": 0,
+    "publishers": {
+      "LinkedIn": 5,
+      "Jobs For Stevenage Fans": 4,
+      "Jobrapido": 3,
+      "Indeed": 2,
+      "SimplyHired": 2,
+      "reed.co.uk": 2,
+      "Totaljobs": 2,
+      "Hays": 2,
+      "Jooble": 2,
+      "Wise.Jobs": 1,
+      "IT Job Board": 1,
+      "Haystack": 1,
+      "CorporateJob - Corporate Jobs & Business Careers": 1,
+      "Free-Work": 1,
+      "AWD Online": 1
+    },
+    "searches": [
+      "'data analyst' in London, UK, posted in the last 30 days: 30 postings (Adzuna: none, JSearch 30)",
+      "'data analyst' in London, UK, posted in the last 90 days: no results available",
+      "'data analyst' in all of UK, posted in the last 90 days: no results available"
+    ],
+    "assumptions": [
+      "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+      "A posting's pay is the midpoint of its stated range.",
+      "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+      "A stated salary with no currency is taken to be in the country's currency.",
+      "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+      "Skill shares are counted over the 29 postings with the full ad text (JSearch); Adzuna's snippets name too few skills to count alongside them.",
+      "Location analysed: London."
+    ],
+    "warnings": [
+      "Only 29 relevant postings (target 30): widened to postings from the last 90 days (was 30).",
+      "Only 29 relevant postings (target 30): widened the search from London to all of UK.",
+      "Only 29 relevant postings after 2 of 2 broadening step(s) (target 30); figures from this sample carry lower confidence.",
+      "1 posting(s) judged to be a different role were excluded (postings jsearch-0c999d96b0).",
+      "Removed outlier salaries by 1.5 x IQR fences (postings jsearch-0684acac55, jsearch-b312d2f855)."
+    ],
+    "technical": {
+      "notes": [
+        "No replay fixture for Adzuna 'data analyst' in london (gb) page 1 (fixtures/live/adzuna/70910c8c293eb614.json). Record it once with ADZUNA_MODE=live.",
+        "Skipped 'data analyst in london' (gb, month) page 4: JSEARCH_MODE=replay never calls the API.",
+        "No replay fixture for Adzuna 'data analyst' in london (gb) page 1 (fixtures/live/adzuna/2dd75ec2b40cf502.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'data analyst in london' (gb, all) page 1 (fixtures/live/jsearch/46470f8c50eea776.json). Record it once with JSEARCH_MODE=live.",
+        "No replay fixture for Adzuna 'data analyst' country-wide (gb) page 1 (fixtures/live/adzuna/fbaadb2a98cea873.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'data analyst in uk' (gb, all) page 1 (fixtures/live/jsearch/0906346da358ef94.json). Record it once with JSEARCH_MODE=live.",
+        "Dropped stated salary for posting jsearch-e09cb2198f: the quote '£30,000 - £80,000' is not in the posting text.",
+        "Dropped stated salary for posting jsearch-c12ab69c41: no pay amount could be read from '€650 per day'.",
+        "Dropped stated salary for posting jsearch-a37660fa48: no pay amount could be read from '300 - 325 per day'.",
+        "Dropped stated salary for posting jsearch-5a45e344f2: the quote '£30,000 - £80,000' is not in the posting text.",
+        "Dropped stated salary for posting jsearch-d0a98864e8: the quote '£30,000 to £80,000' is not in the posting text.",
+        "Dropped stated salary for posting jsearch-fc5f5f5f7e: the quote '£30,000 - £80,000' is not in the posting text.",
+        "Dropped 3 extracted skill(s) across 3 posting(s) because the posting text does not name them: Workday Report Writer, Microsoft Fabric Data Warehouse, relational databases."
+      ],
+      "queries_run": [
+        "Model call 1: search_jobs(title_variants=['data analyst'], location='London', country='gb', max_days_old=30, target_postings=100)",
+        "Adzuna 'data analyst' in london (gb) page 1: 0 postings [unrecorded]",
+        "JSearch 'data analyst in london' (gb, month) page 1: 10 postings [fixture]",
+        "JSearch 'data analyst in london' (gb, month) page 2: 10 postings [fixture]",
+        "JSearch 'data analyst in london' (gb, month) page 3: 10 postings [fixture]",
+        "Model call 2: search_jobs(title_variants=['data analyst'], location='London', country='gb', max_days_old=90, target_postings=100)",
+        "Adzuna 'data analyst' in london (gb) page 1: 0 postings [unrecorded]",
+        "JSearch 'data analyst in london' (gb, all) page 1: 0 postings [unrecorded]",
+        "Model call 3: search_jobs(title_variants=['data analyst'], location='UK', country='gb', max_days_old=90, target_postings=100, scope='country')",
+        "Adzuna 'data analyst' country-wide (gb) page 1: 0 postings [unrecorded]",
+        "JSearch 'data analyst in uk' (gb, all) page 1: 0 postings [unrecorded]"
+      ],
+      "models_used": [
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite"
+      ],
+      "models_out_of_quota": [
+        "google:gemini-3.8-flash: quota used up until 14 Dec 2026 08:00 UTC (daily quota)"
+      ],
+      "extraction_cache_hits": 30
+    }
+  }
+}

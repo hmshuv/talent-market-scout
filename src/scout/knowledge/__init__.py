@@ -74,6 +74,15 @@ def lookup_place(text: str) -> dict[str, Any] | None:
     return None
 
 
+def place_scope(location: str, country: str) -> str | None:
+    """The knowledge base's scope for a named place in this country ('Texas' -> 'region',
+    'Austin, Texas' -> 'city'), or None for a place it doesn't know or places elsewhere."""
+    place = lookup_place(location) if location.strip() else None
+    if place is None or place["country"] != country:
+        return None
+    return str(place["scope"])
+
+
 def variants(role: str) -> list[str]:
     found = matches("titles", role)
     if not found:

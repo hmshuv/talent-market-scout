@@ -9,6 +9,9 @@ import {
   reportTitle,
   sampleLine,
   thread,
+  agentState,
+  liveNarration,
+  pauseAnswers,
   type Catalog,
   type EventData,
   type Line,
@@ -17,7 +20,16 @@ import {
   type Result,
   type Sample,
 } from './model'
-import { Steps, Question, PlanCard, Trace, AnalysisFailed, AdList } from './Thread'
+import {
+  Steps,
+  Question,
+  PlanCard,
+  Trace,
+  AnalysisFailed,
+  AdList,
+  AgentMark,
+  Narration,
+} from './Thread'
 import dynamic from 'next/dynamic'
 const ReportPanel = dynamic(() => import('./Report').then((m) => m.ReportPanel), {
   loading: () => (
@@ -94,9 +106,57 @@ export default function Page() {
   )
 }
 
+/** The owner's passcode unlocks live search in this browser only (a signed 12-hour cookie). */
+function OwnerAccess({ live, changed }: { live: boolean; changed: () => void }) {
+  const [error, fail] = useState('')
+  const [sending, send] = useState(false)
+  async function act(body?: { passcode: string }) {
+    send(true)
+    fail('')
+    try {
+      await api('/owner', body, body ? 'POST' : 'DELETE')
+      changed()
+    } catch (e) {
+      fail(message(e))
+    } finally {
+      send(false)
+    }
+  }
+  if (live)
+    return (
+      <>
+        <p>Live search is on in this browser for up to 12 hours.</p>
+        <button disabled={sending} onClick={() => void act()}>
+          Turn off live search
+        </button>
+      </>
+    )
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        const field = e.currentTarget.elements.namedItem('passcode') as HTMLInputElement
+        void act({ passcode: field.value })
+      }}
+    >
+      <label htmlFor="passcode">Passcode</label>
+      <input
+        id="passcode"
+        name="passcode"
+        type="password"
+        autoComplete="current-password"
+        maxLength={200}
+        required
+      />
+      {error && <p role="alert">{error}</p>}
+      <button disabled={sending}>Unlock</button>
+    </form>
+  )
+}
+
 function Workspace() {
   const [catalog, setCatalog] = useState(blank)
-  const [panel, open] = useState<'samples' | 'memory'>()
+  const [panel, open] = useState<'samples' | 'memory' | 'owner'>()
   const [turns, setTurns] = useState<Turn[]>([])
   const [mode, setMode] = useState('replay')
   const [sample, setSample] = useState<Sample>()
@@ -118,6 +178,7 @@ function Workspace() {
   const offset = useRef('0')
   const revision = useRef(0)
   const done = !!report?.brief || !!stop
+  const presence = agentState(lines, busy, !!report?.brief && !busy)
   const refine = !!key && !!report?.brief
   const [scope, setScope] = useState('')
   const [remember, save] = useState(false)
@@ -369,7 +430,7 @@ function Workspace() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [!!draft, !!pause])
-  function panelState(value?: 'samples' | 'memory') {
+  function panelState(value?: 'samples' | 'memory' | 'owner') {
     const target = new URL(location.href)
     if (value) target.searchParams.set('panel', value)
     else target.searchParams.delete('panel')
@@ -430,7 +491,7 @@ function Workspace() {
             if (!busy && (!pause || confirm('Leave this paused search?'))) reset()
           }}
         >
-          <Mark />
+          {key ? <AgentMark state={presence} size={32} /> : <Mark />}
           Talent Market Scout
         </a>
         {catalog.live ? (
@@ -448,6 +509,9 @@ function Workspace() {
           <span className="mode">Saved data</span>
         )}
         <nav>
+          <button className="linkish" onClick={() => panelState('owner')}>
+            Owner access
+          </button>
           <button disabled={busy || !!pause} onClick={() => panelState('samples')}>
             Sample runs
           </button>
@@ -523,11 +587,18 @@ function Workspace() {
                 {samples(gallery.filter((s) => s.id !== sample.id).slice(0, 4))}
               </>
             )}
-            {turns.map((t, i) => (
-              <p key={i} className={t.user ? 'bubble' : 'agent'}>
-                {t.user ?? t.agent}
-              </p>
-            ))}
+            {turns.map((t, i) =>
+              t.user ? (
+                <p key={i} className="bubble">
+                  {t.user}
+                </p>
+              ) : (
+                <div key={i} className="agent-turn">
+                  <AgentMark state="idle" size={20} />
+                  <p className="agent">{t.agent}</p>
+                </div>
+              ),
+            )}
             {pause?.kind === 'clarify' && <Question key={pause.id} pause={pause} {...props} />}
             {pause?.kind === 'analysis_failed' && (
               <AnalysisFailed key={pause.id} pause={pause} {...props} />
@@ -544,12 +615,20 @@ function Workspace() {
             {!!lines.length && (
               <Trace
                 lines={lines}
+                answers={pauseAnswers(turns)}
                 working={busy}
                 count={count || report?.metrics.demand.relevant_count || 0}
                 sources={Object.keys(report?.brief?.run_notes.source_split ?? {}).length}
               />
             )}
-            <p role="status" className={done ? 'status sr-only' : 'status'}>
+            {busy && <Narration lines={lines} state={presence} />}
+            {/* While the agent narrates, this line is for screen readers only: no echo. */}
+            <p
+              role="status"
+              className={
+                done || (busy && liveNarration(lines).length) ? 'status sr-only' : 'status'
+              }
+            >
               {activity}
             </p>
             {done && !sample && report?.brief && (
@@ -715,7 +794,13 @@ function Workspace() {
       </main>
       {panel && (
         <Modal
-          title={panel === 'samples' ? 'Sample runs' : 'Saved preferences'}
+          title={
+            panel === 'samples'
+              ? 'Sample runs'
+              : panel === 'owner'
+                ? 'Owner access'
+                : 'Saved preferences'
+          }
           close={() => panelState()}
         >
           {panel === 'samples' ? (
@@ -724,6 +809,16 @@ function Workspace() {
             ) : (
               <p className="muted">No saved searches yet.</p>
             )
+          ) : panel === 'owner' ? (
+            <OwnerAccess
+              live={catalog.live}
+              changed={() =>
+                void api<Catalog>('/samples').then((c) => {
+                  setCatalog(c)
+                  if (!c.live) setMode('replay')
+                })
+              }
+            />
           ) : (
             <Preferences />
           )}

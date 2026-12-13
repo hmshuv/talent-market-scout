@@ -1,0 +1,359 @@
+{
+  "role": "Software Engineer",
+  "location": "Bangalore",
+  "generated_at": "2026-12-13T09:02:20.189934Z",
+  "summary": "There are 28 relevant Software Engineer, Bangalore postings analysed, with 23 of 28 (82%) posted in the last 14 days. The most requested skills are Java in 14 of 28 postings that list skills (50%) and Python in 12 of 28 postings that list skills (43%), based on 28 full-text postings. To improve applicant flow, post soon and refresh the ad weekly, and make the level explicit in the title since 84% of postings that state a level are senior (16 of 19).",
+  "insights": [
+    {
+      "dimension": "demand",
+      "statement": "There are 28 relevant postings analysed.",
+      "confidence": "Medium",
+      "confidence_reason": "28 relevant postings",
+      "posting_count": 28,
+      "evidence_ids": [
+        "jsearch-e7e9a67692",
+        "jsearch-3265dac3ea",
+        "jsearch-0215db64a9",
+        "jsearch-74a4644343",
+        "jsearch-38e1ef2351",
+        "jsearch-c645d305c3",
+        "jsearch-69c1451062",
+        "jsearch-e3a1ac63a9",
+        "jsearch-a251d24b44",
+        "jsearch-8ae7e2b5cb",
+        "jsearch-60816c97f5",
+        "jsearch-a44c0cd8f2",
+        "jsearch-30c1ec2a9a",
+        "jsearch-5598f714aa",
+        "jsearch-038da22daa",
+        "jsearch-e6e5cb2562",
+        "jsearch-ba4c395738",
+        "jsearch-a0a1da6902",
+        "jsearch-379107003c",
+        "jsearch-e520f835c0",
+        "jsearch-83b8d3351e",
+        "jsearch-00d56d12d1",
+        "jsearch-e2a1967f12",
+        "jsearch-22266238a5",
+        "jsearch-42f1e4aa47",
+        "jsearch-1cd0385c66",
+        "jsearch-b2a98e5a6a",
+        "jsearch-f6b8b998d6"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "23 of 28 postings (82%) were posted in the last 14 days.",
+      "confidence": "Medium",
+      "confidence_reason": "28 dated postings",
+      "posting_count": 23,
+      "evidence_ids": [
+        "jsearch-e7e9a67692",
+        "jsearch-3265dac3ea",
+        "jsearch-0215db64a9",
+        "jsearch-74a4644343",
+        "jsearch-38e1ef2351",
+        "jsearch-c645d305c3",
+        "jsearch-69c1451062",
+        "jsearch-e3a1ac63a9",
+        "jsearch-a251d24b44",
+        "jsearch-8ae7e2b5cb",
+        "jsearch-60816c97f5",
+        "jsearch-a44c0cd8f2",
+        "jsearch-30c1ec2a9a",
+        "jsearch-5598f714aa",
+        "jsearch-038da22daa",
+        "jsearch-e6e5cb2562",
+        "jsearch-ba4c395738",
+        "jsearch-a0a1da6902",
+        "jsearch-379107003c",
+        "jsearch-83b8d3351e",
+        "jsearch-42f1e4aa47",
+        "jsearch-1cd0385c66",
+        "jsearch-f6b8b998d6"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "The top hiring employers are Cisco (2) and Golden Opportunities (2).",
+      "confidence": "Medium",
+      "confidence_reason": "28 postings",
+      "posting_count": 4,
+      "evidence_ids": [
+        "jsearch-8ae7e2b5cb",
+        "jsearch-42f1e4aa47",
+        "jsearch-e7e9a67692",
+        "jsearch-379107003c"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "compensation",
+      "statement": "0 of 28 postings (0%) state pay.",
+      "confidence": "Medium",
+      "confidence_reason": "28 postings checked for pay",
+      "posting_count": 0,
+      "evidence_ids": [],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "skills",
+      "statement": "The most requested skills are Java in 14 of 28 postings that list skills (50%), Python in 12 of 28 postings that list skills (43%), and CI/CD in 10 of 28 postings that list skills (36%).",
+      "confidence": "Medium",
+      "confidence_reason": "28 postings list skills, Java in 14 of 28; from 28 full-text postings",
+      "posting_count": 23,
+      "evidence_ids": [
+        "jsearch-3265dac3ea",
+        "jsearch-74a4644343",
+        "jsearch-38e1ef2351",
+        "jsearch-a44c0cd8f2",
+        "jsearch-5598f714aa",
+        "jsearch-038da22daa",
+        "jsearch-a0a1da6902",
+        "jsearch-e520f835c0",
+        "jsearch-83b8d3351e",
+        "jsearch-00d56d12d1",
+        "jsearch-e2a1967f12",
+        "jsearch-22266238a5",
+        "jsearch-1cd0385c66",
+        "jsearch-f6b8b998d6",
+        "jsearch-0215db64a9",
+        "jsearch-69c1451062",
+        "jsearch-e3a1ac63a9",
+        "jsearch-8ae7e2b5cb",
+        "jsearch-e6e5cb2562",
+        "jsearch-379107003c",
+        "jsearch-42f1e4aa47",
+        "jsearch-e7e9a67692",
+        "jsearch-c645d305c3"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    }
+  ],
+  "recommendations": {
+    "skill_categories": {
+      "Python": "Programming",
+      "React": "Programming",
+      "Amazon Web Services": "Cloud"
+    },
+    "suggested_title": "Software Engineer",
+    "title_note": "add the level you are hiring for (see the job ad tips)",
+    "salary_band": null,
+    "lead_skills": [
+      "Java",
+      "Python",
+      "CI/CD",
+      "React",
+      "Amazon Web Services"
+    ],
+    "lead_skills_confidence": "Medium",
+    "lead_skills_reason": "28 postings list skills, top skill in 14 of 28; from 28 full-text postings",
+    "ad_tips": [
+      {
+        "key": "tip.show_salary",
+        "text": "Show the salary range in the ad: 100% of competing postings (28 of 28) don't, so a stated range stands out.",
+        "posting_count": 28,
+        "evidence_ids": [
+          "jsearch-e7e9a67692",
+          "jsearch-3265dac3ea",
+          "jsearch-0215db64a9",
+          "jsearch-74a4644343",
+          "jsearch-38e1ef2351",
+          "jsearch-c645d305c3",
+          "jsearch-69c1451062",
+          "jsearch-e3a1ac63a9",
+          "jsearch-a251d24b44",
+          "jsearch-8ae7e2b5cb",
+          "jsearch-60816c97f5",
+          "jsearch-a44c0cd8f2",
+          "jsearch-30c1ec2a9a",
+          "jsearch-5598f714aa",
+          "jsearch-038da22daa",
+          "jsearch-e6e5cb2562",
+          "jsearch-ba4c395738",
+          "jsearch-a0a1da6902",
+          "jsearch-379107003c",
+          "jsearch-e520f835c0",
+          "jsearch-83b8d3351e",
+          "jsearch-00d56d12d1",
+          "jsearch-e2a1967f12",
+          "jsearch-22266238a5",
+          "jsearch-42f1e4aa47",
+          "jsearch-1cd0385c66",
+          "jsearch-b2a98e5a6a",
+          "jsearch-f6b8b998d6"
+        ]
+      },
+      {
+        "key": "tip.level_in_title",
+        "text": "Make the level explicit in the title (e.g. 'Senior Software Engineer' or 'Software Engineer II'); 84% of postings that state a level are senior (16 of 19), so an ad without a level competes with them.",
+        "posting_count": 16,
+        "evidence_ids": [
+          "jsearch-e7e9a67692",
+          "jsearch-3265dac3ea",
+          "jsearch-38e1ef2351",
+          "jsearch-c645d305c3",
+          "jsearch-a251d24b44",
+          "jsearch-60816c97f5",
+          "jsearch-a44c0cd8f2",
+          "jsearch-038da22daa",
+          "jsearch-e520f835c0",
+          "jsearch-83b8d3351e",
+          "jsearch-00d56d12d1",
+          "jsearch-e2a1967f12",
+          "jsearch-22266238a5",
+          "jsearch-42f1e4aa47",
+          "jsearch-b2a98e5a6a",
+          "jsearch-f6b8b998d6"
+        ]
+      },
+      {
+        "key": "tip.post_soon",
+        "text": "Post soon and refresh the ad weekly: 82% of postings (23 of 28) went up in the last 14 days, so newer ads quickly push older ones down.",
+        "posting_count": 23,
+        "evidence_ids": [
+          "jsearch-e7e9a67692",
+          "jsearch-3265dac3ea",
+          "jsearch-0215db64a9",
+          "jsearch-74a4644343",
+          "jsearch-38e1ef2351",
+          "jsearch-c645d305c3",
+          "jsearch-69c1451062",
+          "jsearch-e3a1ac63a9",
+          "jsearch-a251d24b44",
+          "jsearch-8ae7e2b5cb",
+          "jsearch-60816c97f5",
+          "jsearch-a44c0cd8f2",
+          "jsearch-30c1ec2a9a",
+          "jsearch-5598f714aa",
+          "jsearch-038da22daa",
+          "jsearch-e6e5cb2562",
+          "jsearch-ba4c395738",
+          "jsearch-a0a1da6902",
+          "jsearch-379107003c",
+          "jsearch-83b8d3351e",
+          "jsearch-42f1e4aa47",
+          "jsearch-1cd0385c66",
+          "jsearch-f6b8b998d6"
+        ]
+      }
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "lean": "hard to fill",
+    "reason": "82% of postings went up in the last 14 days: many new ads, so employers are competing for candidates right now, making hiring harder. Market size is unknown without an API total. Only available signals count.",
+    "score": 0.8125,
+    "confidence": "Low",
+    "confidence_reason": "2 of 5 signals had enough data",
+    "caveat": "Outlook reflects employer demand and competition; candidate supply isn't observable from job postings."
+  },
+  "run_notes": {
+    "display_currency": null,
+    "questions_asked": [],
+    "plan_edits": [
+      "title_variants: ['software engineer', 'software developer'] -> ['software engineer']"
+    ],
+    "postings_fetched": 28,
+    "postings_after_dedupe": 28,
+    "postings_relevant_by_title": 25,
+    "postings_analysed": 28,
+    "market_total": null,
+    "data_gaps": [
+      "no usable stated salary in 100% of postings (28 of 28); too few to report"
+    ],
+    "broaden_attempts": 2,
+    "source_split": {
+      "JSearch": 28
+    },
+    "duplicates_removed": 0,
+    "publishers": {
+      "LinkedIn": 5,
+      "Shine": 3,
+      "Cisco Careers": 2,
+      "Instahyre": 2,
+      "Danaher Careers - Danaher Corporation": 1,
+      "Careers.societegenerale.com": 1,
+      "Intuit Careers": 1,
+      "ApplyCove": 1,
+      "Signify Careers": 1,
+      "Iitjobs": 1,
+      "Jobs.uber.com": 1,
+      "Swiss Re Careers": 1,
+      "Dassault Systèmes": 1,
+      "Jooble": 1,
+      "SmartRecruiters Job Search": 1,
+      "Adobe Careers": 1,
+      "Careers At ExxonMobil": 1,
+      "Thermo Fisher Scientific Jobs": 1,
+      "Veralto Global Jobs": 1,
+      "Philips Careers": 1
+    },
+    "searches": [
+      "'software engineer' in Bangalore, India, posted in the last 30 days: 28 postings (Adzuna: none, JSearch 28)",
+      "'software engineer' in Bangalore, India, posted in the last 90 days: no results available",
+      "'software engineer' in all of India, posted in the last 90 days: no results available"
+    ],
+    "assumptions": [
+      "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+      "A posting's pay is the midpoint of its stated range.",
+      "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+      "A stated salary with no currency is taken to be in the country's currency.",
+      "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+      "Skill shares are counted over the 28 postings with the full ad text (JSearch); Adzuna's snippets name too few skills to count alongside them.",
+      "Location analysed: Bangalore."
+    ],
+    "warnings": [
+      "Only 25 relevant postings (target 30): widened to postings from the last 90 days (was 30).",
+      "Only 25 relevant postings (target 30): widened the search from Bangalore to all of India.",
+      "Only 25 relevant postings after 2 of 2 broadening step(s) (target 30); figures from this sample carry lower confidence."
+    ],
+    "technical": {
+      "notes": [
+        "No replay fixture for Adzuna 'software engineer' in bangalore (in) page 1 (fixtures/live/adzuna/f0f522a06ed7155e.json). Record it once with ADZUNA_MODE=live.",
+        "Skipped 'software engineer in bangalore' (in, month) page 4: JSEARCH_MODE=replay never calls the API.",
+        "No replay fixture for Adzuna 'software engineer' in bangalore (in) page 1 (fixtures/live/adzuna/d8b397ab3c1c9251.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'software engineer in bangalore' (in, all) page 1 (fixtures/live/jsearch/a0c452f396ac5244.json). Record it once with JSEARCH_MODE=live.",
+        "No replay fixture for Adzuna 'software engineer' country-wide (in) page 1 (fixtures/live/adzuna/049753c61c083f8d.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'software engineer in india' (in, all) page 1 (fixtures/live/jsearch/c4e3743fd915ec6c.json). Record it once with JSEARCH_MODE=live.",
+        "Dropped 3 extracted skill(s) across 3 posting(s) because the posting text does not name them: microservices, CI/CD, NoSQL."
+      ],
+      "queries_run": [
+        "Model call 1: search_jobs(title_variants=['software engineer'], location='Bangalore', country='in', max_days_old=30, target_postings=100)",
+        "Adzuna 'software engineer' in bangalore (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'software engineer in bangalore' (in, month) page 1: 10 postings [fixture]",
+        "JSearch 'software engineer in bangalore' (in, month) page 2: 8 postings [fixture]",
+        "JSearch 'software engineer in bangalore' (in, month) page 3: 10 postings [fixture]",
+        "Model call 2: search_jobs(title_variants=['software engineer'], location='Bangalore', country='in', max_days_old=90, target_postings=100)",
+        "Adzuna 'software engineer' in bangalore (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'software engineer in bangalore' (in, all) page 1: 0 postings [unrecorded]",
+        "Model call 3: search_jobs(title_variants=['software engineer'], location='India', country='in', max_days_old=90, target_postings=100, scope='country')",
+        "Adzuna 'software engineer' country-wide (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'software engineer in india' (in, all) page 1: 0 postings [unrecorded]"
+      ],
+      "models_used": [
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite"
+      ],
+      "models_out_of_quota": [
+        "google:gemini-3.8-flash: quota used up until 14 Dec 2026 08:00 UTC (daily quota)"
+      ],
+      "extraction_cache_hits": 28
+    }
+  }
+}

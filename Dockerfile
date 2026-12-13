@@ -24,6 +24,8 @@ RUN uv sync --locked --no-dev --no-editable --no-cache && \
     chown -R scout:scout .cache runs fixtures/live
 COPY api/ api/
 COPY tests/fixtures/ tests/fixtures/
+# The baked gallery: briefs, metrics, traces and posting links; no ad text or raw responses.
+COPY samples/gallery/ samples/gallery/
 COPY --from=frontend /web/out web/out
 USER scout
 EXPOSE 8000

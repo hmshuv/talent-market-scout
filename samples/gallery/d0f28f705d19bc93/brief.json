@@ -1,0 +1,355 @@
+{
+  "role": "Data Scientist",
+  "location": "Bangalore",
+  "generated_at": "2026-12-13T09:12:26.066014Z",
+  "summary": "In Bangalore, we analysed 29 Data Scientist postings, with 19 of them (66%) posted in the last 14 days. Only 2 postings (7%) disclose salary, while the most requested skills are Python, SQL and PyTorch, appearing in 26, 14 and 12 postings respectively. To stand out, list a salary range, specify senior level in the title, and post the ad promptly and refresh weekly.",
+  "insights": [
+    {
+      "dimension": "demand",
+      "statement": "29 postings analysed.",
+      "confidence": "Medium",
+      "confidence_reason": "29 relevant postings",
+      "posting_count": 29,
+      "evidence_ids": [
+        "jsearch-a25bf68375",
+        "jsearch-cfd745f933",
+        "jsearch-53f7324aeb",
+        "jsearch-3655dcdce8",
+        "jsearch-1fee011485",
+        "jsearch-019a2e688a",
+        "jsearch-957cce1867",
+        "jsearch-2198c890d1",
+        "jsearch-c332ff3284",
+        "jsearch-42a7381ab5",
+        "jsearch-408a0f489c",
+        "jsearch-9ac0af54ca",
+        "jsearch-ab6b6f2ec2",
+        "jsearch-de15bf58ca",
+        "jsearch-b5703ddcd7",
+        "jsearch-a426c6f1f3",
+        "jsearch-a943e2d607",
+        "jsearch-254ba96dd3",
+        "jsearch-a865218e5c",
+        "jsearch-73c5824900",
+        "jsearch-f7245add41",
+        "jsearch-6f7ecea705",
+        "jsearch-6e9911527b",
+        "jsearch-9050aad80f",
+        "jsearch-a7af3f6b4f",
+        "jsearch-c4207bd1bb",
+        "jsearch-0c8df8e7bd",
+        "jsearch-f27e6685be",
+        "jsearch-0f11346969"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "19 of 29 (66%) posted in the last 14 days.",
+      "confidence": "Medium",
+      "confidence_reason": "29 dated postings",
+      "posting_count": 19,
+      "evidence_ids": [
+        "jsearch-a25bf68375",
+        "jsearch-cfd745f933",
+        "jsearch-53f7324aeb",
+        "jsearch-3655dcdce8",
+        "jsearch-1fee011485",
+        "jsearch-019a2e688a",
+        "jsearch-957cce1867",
+        "jsearch-2198c890d1",
+        "jsearch-42a7381ab5",
+        "jsearch-9ac0af54ca",
+        "jsearch-de15bf58ca",
+        "jsearch-a426c6f1f3",
+        "jsearch-254ba96dd3",
+        "jsearch-a865218e5c",
+        "jsearch-f7245add41",
+        "jsearch-6e9911527b",
+        "jsearch-9050aad80f",
+        "jsearch-c4207bd1bb",
+        "jsearch-f27e6685be"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "Top hiring employers are EY (2), Halliburton (2) and Sigmoid (2).",
+      "confidence": "Medium",
+      "confidence_reason": "29 postings",
+      "posting_count": 6,
+      "evidence_ids": [
+        "jsearch-254ba96dd3",
+        "jsearch-c4207bd1bb",
+        "jsearch-42a7381ab5",
+        "jsearch-a426c6f1f3",
+        "jsearch-1fee011485",
+        "jsearch-ab6b6f2ec2"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "compensation",
+      "statement": "2 of 29 (7%) state pay.",
+      "confidence": "Medium",
+      "confidence_reason": "29 postings checked for pay",
+      "posting_count": 2,
+      "evidence_ids": [
+        "jsearch-53f7324aeb",
+        "jsearch-2198c890d1"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "skills",
+      "statement": "Most requested skills are Python (26), SQL (14) and PyTorch (12).",
+      "confidence": "Medium",
+      "confidence_reason": "28 postings list skills, Python in 26 of 28; from 29 full-text postings",
+      "posting_count": 28,
+      "evidence_ids": [
+        "jsearch-a25bf68375",
+        "jsearch-cfd745f933",
+        "jsearch-53f7324aeb",
+        "jsearch-3655dcdce8",
+        "jsearch-1fee011485",
+        "jsearch-019a2e688a",
+        "jsearch-957cce1867",
+        "jsearch-2198c890d1",
+        "jsearch-c332ff3284",
+        "jsearch-408a0f489c",
+        "jsearch-9ac0af54ca",
+        "jsearch-ab6b6f2ec2",
+        "jsearch-de15bf58ca",
+        "jsearch-b5703ddcd7",
+        "jsearch-a943e2d607",
+        "jsearch-254ba96dd3",
+        "jsearch-a865218e5c",
+        "jsearch-73c5824900",
+        "jsearch-f7245add41",
+        "jsearch-6f7ecea705",
+        "jsearch-6e9911527b",
+        "jsearch-9050aad80f",
+        "jsearch-a7af3f6b4f",
+        "jsearch-c4207bd1bb",
+        "jsearch-0c8df8e7bd",
+        "jsearch-0f11346969",
+        "jsearch-a426c6f1f3",
+        "jsearch-42a7381ab5"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    }
+  ],
+  "recommendations": {
+    "skill_categories": {
+      "Python": "Programming",
+      "SQL": "Databases",
+      "scikit-learn": "Machine learning"
+    },
+    "suggested_title": "Data Scientist",
+    "title_note": "add the level you are hiring for (see the job ad tips)",
+    "salary_band": null,
+    "lead_skills": [
+      "Python",
+      "SQL",
+      "PyTorch",
+      "scikit-learn",
+      "TensorFlow"
+    ],
+    "lead_skills_confidence": "Medium",
+    "lead_skills_reason": "28 postings list skills, top skill in 26 of 28; from 29 full-text postings",
+    "ad_tips": [
+      {
+        "key": "tip.show_salary",
+        "text": "Show the salary range in the ad: 93% of competing postings (27 of 29) don't, so a stated range stands out.",
+        "posting_count": 27,
+        "evidence_ids": [
+          "jsearch-a25bf68375",
+          "jsearch-cfd745f933",
+          "jsearch-3655dcdce8",
+          "jsearch-1fee011485",
+          "jsearch-019a2e688a",
+          "jsearch-957cce1867",
+          "jsearch-c332ff3284",
+          "jsearch-42a7381ab5",
+          "jsearch-408a0f489c",
+          "jsearch-9ac0af54ca",
+          "jsearch-ab6b6f2ec2",
+          "jsearch-de15bf58ca",
+          "jsearch-b5703ddcd7",
+          "jsearch-a426c6f1f3",
+          "jsearch-a943e2d607",
+          "jsearch-254ba96dd3",
+          "jsearch-a865218e5c",
+          "jsearch-73c5824900",
+          "jsearch-f7245add41",
+          "jsearch-6f7ecea705",
+          "jsearch-6e9911527b",
+          "jsearch-9050aad80f",
+          "jsearch-a7af3f6b4f",
+          "jsearch-c4207bd1bb",
+          "jsearch-0c8df8e7bd",
+          "jsearch-f27e6685be",
+          "jsearch-0f11346969"
+        ]
+      },
+      {
+        "key": "tip.level_in_title",
+        "text": "Make the level explicit in the title (e.g. 'Senior Data Scientist' or 'Data Scientist II'); 69% of postings that state a level are senior (11 of 16), so an ad without a level competes with them.",
+        "posting_count": 11,
+        "evidence_ids": [
+          "jsearch-a25bf68375",
+          "jsearch-cfd745f933",
+          "jsearch-019a2e688a",
+          "jsearch-408a0f489c",
+          "jsearch-9ac0af54ca",
+          "jsearch-b5703ddcd7",
+          "jsearch-a943e2d607",
+          "jsearch-254ba96dd3",
+          "jsearch-a865218e5c",
+          "jsearch-6f7ecea705",
+          "jsearch-9050aad80f"
+        ]
+      },
+      {
+        "key": "tip.post_soon",
+        "text": "Post soon and refresh the ad weekly: 66% of postings (19 of 29) went up in the last 14 days, so newer ads quickly push older ones down.",
+        "posting_count": 19,
+        "evidence_ids": [
+          "jsearch-a25bf68375",
+          "jsearch-cfd745f933",
+          "jsearch-53f7324aeb",
+          "jsearch-3655dcdce8",
+          "jsearch-1fee011485",
+          "jsearch-019a2e688a",
+          "jsearch-957cce1867",
+          "jsearch-2198c890d1",
+          "jsearch-42a7381ab5",
+          "jsearch-9ac0af54ca",
+          "jsearch-de15bf58ca",
+          "jsearch-a426c6f1f3",
+          "jsearch-254ba96dd3",
+          "jsearch-a865218e5c",
+          "jsearch-f7245add41",
+          "jsearch-6e9911527b",
+          "jsearch-9050aad80f",
+          "jsearch-c4207bd1bb",
+          "jsearch-f27e6685be"
+        ]
+      }
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "lean": "hard to fill",
+    "reason": "Hiring is competitive and hard to fill because 66% of postings were refreshed in the last 14 days and the top 5 employers hold 28% of postings, spreading demand across many firms. Market size is unknown without an API total. Only available signals count.",
+    "score": 0.6637931034482758,
+    "confidence": "Low",
+    "confidence_reason": "2 of 5 signals had enough data",
+    "caveat": "Outlook reflects employer demand and competition; candidate supply isn't observable from job postings."
+  },
+  "run_notes": {
+    "display_currency": null,
+    "questions_asked": [],
+    "plan_edits": [
+      "title_variants: ['data scientist', 'applied scientist'] -> ['data scientist']"
+    ],
+    "postings_fetched": 29,
+    "postings_after_dedupe": 29,
+    "postings_relevant_by_title": 28,
+    "postings_analysed": 29,
+    "market_total": null,
+    "data_gaps": [
+      "no usable stated salary in 97% of postings (28 of 29); too few to report"
+    ],
+    "broaden_attempts": 2,
+    "source_split": {
+      "JSearch": 29
+    },
+    "duplicates_removed": 0,
+    "publishers": {
+      "LinkedIn": 4,
+      "Shine": 4,
+      "Jooble": 3,
+      "JobLeads": 3,
+      "Jobrapido.com": 2,
+      "Careerfit": 2,
+      "Foundit": 1,
+      "Expedia Group | Careers": 1,
+      "Instahyre": 1,
+      "EFinancialCareers": 1,
+      "SimplyHired": 1,
+      "Hirist.com": 1,
+      "Mahindra Careers": 1,
+      "Oncology Voice Network": 1,
+      "Cutshort": 1,
+      "Talent.com": 1,
+      "EY Careers": 1
+    },
+    "searches": [
+      "'data scientist' in Bangalore, India, posted in the last 30 days: 29 postings (Adzuna: none, JSearch 29)",
+      "'data scientist' in Bangalore, India, posted in the last 90 days: no results available",
+      "'data scientist' in all of India, posted in the last 90 days: no results available"
+    ],
+    "assumptions": [
+      "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+      "A posting's pay is the midpoint of its stated range.",
+      "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+      "A stated salary with no currency is taken to be in the country's currency.",
+      "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+      "Skill shares are counted over the 29 postings with the full ad text (JSearch); Adzuna's snippets name too few skills to count alongside them.",
+      "Location analysed: Bangalore."
+    ],
+    "warnings": [
+      "Only 28 relevant postings (target 30): widened to postings from the last 90 days (was 30).",
+      "Only 28 relevant postings (target 30): widened the search from Bangalore to all of India.",
+      "Only 28 relevant postings after 2 of 2 broadening step(s) (target 30); figures from this sample carry lower confidence.",
+      "Excluded salaries not in INR from pay figures (postings jsearch-53f7324aeb)."
+    ],
+    "technical": {
+      "notes": [
+        "No replay fixture for Adzuna 'data scientist' in bangalore (in) page 1 (fixtures/live/adzuna/087753f6e086dbc6.json). Record it once with ADZUNA_MODE=live.",
+        "Skipped 'data scientist in bangalore' (in, month) page 4: JSEARCH_MODE=replay never calls the API.",
+        "No replay fixture for Adzuna 'data scientist' in bangalore (in) page 1 (fixtures/live/adzuna/2cc90262771cdc48.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'data scientist in bangalore' (in, all) page 1 (fixtures/live/jsearch/7ff0b53829cb555e.json). Record it once with JSEARCH_MODE=live.",
+        "No replay fixture for Adzuna 'data scientist' country-wide (in) page 1 (fixtures/live/adzuna/2b033155da7163e1.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'data scientist in india' (in, all) page 1 (fixtures/live/jsearch/e40a4a7d55780548.json). Record it once with JSEARCH_MODE=live.",
+        "Dropped stated salary for posting jsearch-9ac0af54ca: the quote '$50,000 - $55,000' is not in the posting text.",
+        "The brief was worded by groq:openai/gpt-oss-120b: google:gemini-3.5-flash-lite failed or was out of quota."
+      ],
+      "queries_run": [
+        "Model call 1: search_jobs(title_variants=['data scientist'], location='Bangalore', country='in', max_days_old=30, target_postings=100)",
+        "Adzuna 'data scientist' in bangalore (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'data scientist in bangalore' (in, month) page 1: 10 postings [fixture]",
+        "JSearch 'data scientist in bangalore' (in, month) page 2: 9 postings [fixture]",
+        "JSearch 'data scientist in bangalore' (in, month) page 3: 10 postings [fixture]",
+        "Model call 2: search_jobs(title_variants=['data scientist'], location='Bangalore', country='in', max_days_old=90, target_postings=100)",
+        "Adzuna 'data scientist' in bangalore (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'data scientist in bangalore' (in, all) page 1: 0 postings [unrecorded]",
+        "Model call 3: search_jobs(title_variants=['data scientist'], location='India', country='in', max_days_old=90, target_postings=100, scope='country')",
+        "Adzuna 'data scientist' country-wide (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'data scientist in india' (in, all) page 1: 0 postings [unrecorded]"
+      ],
+      "models_used": [
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "groq:openai/gpt-oss-120b"
+      ],
+      "models_out_of_quota": [
+        "google:gemini-3.8-flash: quota used up until 14 Dec 2026 08:00 UTC (daily quota)"
+      ],
+      "extraction_cache_hits": 29
+    }
+  }
+}

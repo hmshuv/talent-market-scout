@@ -1,0 +1,612 @@
+{
+  "location_label": "India (country-wide, remote)",
+  "elsewhere_ids": [],
+  "unspecified_location_ids": [],
+  "previous": null,
+  "demand": {
+    "relevant_count": 18,
+    "evidence_ids": [
+      "jsearch-51b0dfe51b",
+      "jsearch-e224a76899",
+      "jsearch-442ee7baa2",
+      "jsearch-b63b76fb66",
+      "jsearch-264982b3dd",
+      "jsearch-78ba03d78c",
+      "jsearch-ff132e08d8",
+      "jsearch-1919a722b7",
+      "jsearch-d4b943268e",
+      "jsearch-a42f490adf",
+      "jsearch-a7d19afcee",
+      "jsearch-74ec4e7309",
+      "jsearch-f627ad2464",
+      "jsearch-9f5b6bf051",
+      "jsearch-e917b34b6a",
+      "jsearch-60cba9f904",
+      "jsearch-c41d00c1ed",
+      "jsearch-394f2b5739"
+    ],
+    "as_of": "2026-12-10T00:00:00Z",
+    "dated_count": 18,
+    "posted_within": [
+      {
+        "label": "last 7 days",
+        "count": 8,
+        "share": 0.4444444444444444,
+        "evidence_ids": [
+          "jsearch-e224a76899",
+          "jsearch-442ee7baa2",
+          "jsearch-b63b76fb66",
+          "jsearch-1919a722b7",
+          "jsearch-74ec4e7309",
+          "jsearch-f627ad2464",
+          "jsearch-e917b34b6a",
+          "jsearch-394f2b5739"
+        ]
+      },
+      {
+        "label": "last 14 days",
+        "count": 10,
+        "share": 0.5555555555555556,
+        "evidence_ids": [
+          "jsearch-51b0dfe51b",
+          "jsearch-e224a76899",
+          "jsearch-442ee7baa2",
+          "jsearch-b63b76fb66",
+          "jsearch-1919a722b7",
+          "jsearch-74ec4e7309",
+          "jsearch-f627ad2464",
+          "jsearch-e917b34b6a",
+          "jsearch-60cba9f904",
+          "jsearch-394f2b5739"
+        ]
+      },
+      {
+        "label": "last 30 days",
+        "count": 18,
+        "share": 1.0,
+        "evidence_ids": [
+          "jsearch-51b0dfe51b",
+          "jsearch-e224a76899",
+          "jsearch-442ee7baa2",
+          "jsearch-b63b76fb66",
+          "jsearch-264982b3dd",
+          "jsearch-78ba03d78c",
+          "jsearch-ff132e08d8",
+          "jsearch-1919a722b7",
+          "jsearch-d4b943268e",
+          "jsearch-a42f490adf",
+          "jsearch-a7d19afcee",
+          "jsearch-74ec4e7309",
+          "jsearch-f627ad2464",
+          "jsearch-9f5b6bf051",
+          "jsearch-e917b34b6a",
+          "jsearch-60cba9f904",
+          "jsearch-c41d00c1ed",
+          "jsearch-394f2b5739"
+        ]
+      }
+    ],
+    "median_age_days": 11.5,
+    "unique_employers": 18,
+    "unknown_employer_count": 0,
+    "top_employers": [
+      {
+        "label": "AryaXAI",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-c41d00c1ed"
+        ]
+      },
+      {
+        "label": "Briqen AI",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-9f5b6bf051"
+        ]
+      },
+      {
+        "label": "CareerNest",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-f627ad2464"
+        ]
+      },
+      {
+        "label": "CENTERNET PRIVATE LIMITED",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-1919a722b7"
+        ]
+      },
+      {
+        "label": "insiderOne AI",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-ff132e08d8"
+        ]
+      }
+    ],
+    "top5_employer_share": 0.2777777777777778,
+    "seniority_mix": [
+      {
+        "label": "intern",
+        "count": 18,
+        "share": 1.0,
+        "evidence_ids": [
+          "jsearch-51b0dfe51b",
+          "jsearch-e224a76899",
+          "jsearch-442ee7baa2",
+          "jsearch-b63b76fb66",
+          "jsearch-264982b3dd",
+          "jsearch-78ba03d78c",
+          "jsearch-ff132e08d8",
+          "jsearch-1919a722b7",
+          "jsearch-d4b943268e",
+          "jsearch-a42f490adf",
+          "jsearch-a7d19afcee",
+          "jsearch-74ec4e7309",
+          "jsearch-f627ad2464",
+          "jsearch-9f5b6bf051",
+          "jsearch-e917b34b6a",
+          "jsearch-60cba9f904",
+          "jsearch-c41d00c1ed",
+          "jsearch-394f2b5739"
+        ]
+      }
+    ],
+    "work_mode_mix": [
+      {
+        "label": "remote",
+        "count": 11,
+        "share": 0.6111111111111112,
+        "evidence_ids": [
+          "jsearch-51b0dfe51b",
+          "jsearch-442ee7baa2",
+          "jsearch-264982b3dd",
+          "jsearch-78ba03d78c",
+          "jsearch-ff132e08d8",
+          "jsearch-1919a722b7",
+          "jsearch-74ec4e7309",
+          "jsearch-f627ad2464",
+          "jsearch-9f5b6bf051",
+          "jsearch-e917b34b6a",
+          "jsearch-60cba9f904"
+        ]
+      },
+      {
+        "label": "any",
+        "count": 7,
+        "share": 0.3888888888888889,
+        "evidence_ids": [
+          "jsearch-e224a76899",
+          "jsearch-b63b76fb66",
+          "jsearch-d4b943268e",
+          "jsearch-a42f490adf",
+          "jsearch-a7d19afcee",
+          "jsearch-c41d00c1ed",
+          "jsearch-394f2b5739"
+        ]
+      }
+    ],
+    "market_size": null,
+    "market_query": null,
+    "dominant_seniority": {
+      "label": "intern",
+      "count": 18,
+      "share": 1.0,
+      "evidence_ids": [
+        "jsearch-51b0dfe51b",
+        "jsearch-e224a76899",
+        "jsearch-442ee7baa2",
+        "jsearch-b63b76fb66",
+        "jsearch-264982b3dd",
+        "jsearch-78ba03d78c",
+        "jsearch-ff132e08d8",
+        "jsearch-1919a722b7",
+        "jsearch-d4b943268e",
+        "jsearch-a42f490adf",
+        "jsearch-a7d19afcee",
+        "jsearch-74ec4e7309",
+        "jsearch-f627ad2464",
+        "jsearch-9f5b6bf051",
+        "jsearch-e917b34b6a",
+        "jsearch-60cba9f904",
+        "jsearch-c41d00c1ed",
+        "jsearch-394f2b5739"
+      ]
+    }
+  },
+  "pay": {
+    "currency": "INR",
+    "period": "monthly",
+    "sample_size": 5,
+    "evidence_ids": [
+      "jsearch-264982b3dd",
+      "jsearch-1919a722b7",
+      "jsearch-f627ad2464",
+      "jsearch-e917b34b6a",
+      "jsearch-60cba9f904"
+    ],
+    "p25": 90000.0,
+    "median": 96000.0,
+    "p75": 180000.0,
+    "iqr_to_median": 0.9375,
+    "minimum": 12000.0,
+    "maximum": 240000.0,
+    "minimum_ids": [
+      "jsearch-264982b3dd"
+    ],
+    "maximum_ids": [
+      "jsearch-f627ad2464"
+    ],
+    "disclosed_count": 5,
+    "disclosed_ids": [
+      "jsearch-264982b3dd",
+      "jsearch-1919a722b7",
+      "jsearch-f627ad2464",
+      "jsearch-e917b34b6a",
+      "jsearch-60cba9f904"
+    ],
+    "disclosure_rate": 0.2777777777777778,
+    "source_split": {
+      "stated": 5
+    },
+    "predicted_excluded_ids": [],
+    "currency_mismatch_ids": [],
+    "outlier_ids": [],
+    "outlier_method": "sanity_bounds"
+  },
+  "skills": {
+    "basis": "all",
+    "analysed_count": 18,
+    "with_skills_count": 15,
+    "with_skills_ids": [
+      "jsearch-51b0dfe51b",
+      "jsearch-e224a76899",
+      "jsearch-442ee7baa2",
+      "jsearch-264982b3dd",
+      "jsearch-78ba03d78c",
+      "jsearch-ff132e08d8",
+      "jsearch-1919a722b7",
+      "jsearch-d4b943268e",
+      "jsearch-a42f490adf",
+      "jsearch-a7d19afcee",
+      "jsearch-74ec4e7309",
+      "jsearch-f627ad2464",
+      "jsearch-e917b34b6a",
+      "jsearch-60cba9f904",
+      "jsearch-c41d00c1ed"
+    ],
+    "top_skills": [
+      {
+        "label": "Python",
+        "count": 14,
+        "share": 0.9333333333333333,
+        "evidence_ids": [
+          "jsearch-e224a76899",
+          "jsearch-442ee7baa2",
+          "jsearch-264982b3dd",
+          "jsearch-78ba03d78c",
+          "jsearch-ff132e08d8",
+          "jsearch-1919a722b7",
+          "jsearch-d4b943268e",
+          "jsearch-a42f490adf",
+          "jsearch-a7d19afcee",
+          "jsearch-74ec4e7309",
+          "jsearch-f627ad2464",
+          "jsearch-e917b34b6a",
+          "jsearch-60cba9f904",
+          "jsearch-c41d00c1ed"
+        ]
+      },
+      {
+        "label": "Git",
+        "count": 4,
+        "share": 0.26666666666666666,
+        "evidence_ids": [
+          "jsearch-51b0dfe51b",
+          "jsearch-442ee7baa2",
+          "jsearch-d4b943268e",
+          "jsearch-60cba9f904"
+        ]
+      },
+      {
+        "label": "pandas",
+        "count": 4,
+        "share": 0.26666666666666666,
+        "evidence_ids": [
+          "jsearch-e224a76899",
+          "jsearch-78ba03d78c",
+          "jsearch-ff132e08d8",
+          "jsearch-d4b943268e"
+        ]
+      },
+      {
+        "label": "PyTorch",
+        "count": 4,
+        "share": 0.26666666666666666,
+        "evidence_ids": [
+          "jsearch-e224a76899",
+          "jsearch-78ba03d78c",
+          "jsearch-d4b943268e",
+          "jsearch-c41d00c1ed"
+        ]
+      },
+      {
+        "label": "LangChain",
+        "count": 3,
+        "share": 0.2,
+        "evidence_ids": [
+          "jsearch-442ee7baa2",
+          "jsearch-d4b943268e",
+          "jsearch-a42f490adf"
+        ]
+      },
+      {
+        "label": "NumPy",
+        "count": 3,
+        "share": 0.2,
+        "evidence_ids": [
+          "jsearch-e224a76899",
+          "jsearch-78ba03d78c",
+          "jsearch-d4b943268e"
+        ]
+      },
+      {
+        "label": "REST APIs",
+        "count": 3,
+        "share": 0.2,
+        "evidence_ids": [
+          "jsearch-442ee7baa2",
+          "jsearch-d4b943268e",
+          "jsearch-a42f490adf"
+        ]
+      },
+      {
+        "label": "scikit-learn",
+        "count": 3,
+        "share": 0.2,
+        "evidence_ids": [
+          "jsearch-e224a76899",
+          "jsearch-78ba03d78c",
+          "jsearch-d4b943268e"
+        ]
+      },
+      {
+        "label": "TensorFlow",
+        "count": 3,
+        "share": 0.2,
+        "evidence_ids": [
+          "jsearch-e224a76899",
+          "jsearch-78ba03d78c",
+          "jsearch-d4b943268e"
+        ]
+      },
+      {
+        "label": "Amazon Web Services",
+        "count": 2,
+        "share": 0.13333333333333333,
+        "evidence_ids": [
+          "jsearch-78ba03d78c",
+          "jsearch-d4b943268e"
+        ]
+      },
+      {
+        "label": "APIs",
+        "count": 2,
+        "share": 0.13333333333333333,
+        "evidence_ids": [
+          "jsearch-51b0dfe51b",
+          "jsearch-74ec4e7309"
+        ]
+      },
+      {
+        "label": "CrewAI",
+        "count": 2,
+        "share": 0.13333333333333333,
+        "evidence_ids": [
+          "jsearch-d4b943268e",
+          "jsearch-a42f490adf"
+        ]
+      },
+      {
+        "label": "data structures",
+        "count": 2,
+        "share": 0.13333333333333333,
+        "evidence_ids": [
+          "jsearch-1919a722b7",
+          "jsearch-f627ad2464"
+        ]
+      },
+      {
+        "label": "Docker",
+        "count": 2,
+        "share": 0.13333333333333333,
+        "evidence_ids": [
+          "jsearch-442ee7baa2",
+          "jsearch-d4b943268e"
+        ]
+      },
+      {
+        "label": "FAISS",
+        "count": 2,
+        "share": 0.13333333333333333,
+        "evidence_ids": [
+          "jsearch-442ee7baa2",
+          "jsearch-d4b943268e"
+        ]
+      }
+    ],
+    "merged_spellings": {
+      "pandas": [
+        "Pandas"
+      ],
+      "scikit-learn": [
+        "Scikit-Learn"
+      ],
+      "Amazon Web Services": [
+        "AWS"
+      ],
+      "data structures": [
+        "Data Structures"
+      ]
+    }
+  },
+  "confidence": {
+    "demand": {
+      "level": "Medium",
+      "reason": "18 relevant postings"
+    },
+    "compensation": {
+      "level": "Low",
+      "reason": "5 salaries, IQR/median 0.94; directional: based on 5 of 18 postings; skewed toward intern roles (18 of 18 that state a level)"
+    },
+    "skills": {
+      "level": "Medium",
+      "reason": "15 postings list skills, top skill in 14 of 15"
+    }
+  },
+  "outlook": {
+    "score": 0.576388888888889,
+    "label": "Competitive",
+    "lean": "hard to fill",
+    "confidence": {
+      "level": "Low",
+      "reason": "2 of 5 signals had enough data"
+    },
+    "signals": [
+      {
+        "name": "market_size",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.3,
+        "direction": null,
+        "explanation": "Market size unknown. No API total. Remaining signals are reweighted."
+      },
+      {
+        "name": "freshness",
+        "value": 0.5555555555555556,
+        "difficulty": 0.5555555555555556,
+        "weight": 0.35,
+        "direction": "neutral",
+        "explanation": "56% of postings went up in the last 14 days: a steady flow of new ads, neither a rush nor a lull."
+      },
+      {
+        "name": "skill_specialisation",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.2,
+        "direction": null,
+        "explanation": "Not scored: 15 postings list skills (needs 30)."
+      },
+      {
+        "name": "pay_spread",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.1,
+        "direction": null,
+        "explanation": "Not scored: 5 stated salaries (needs 10)."
+      },
+      {
+        "name": "employer_spread",
+        "value": 0.2777777777777778,
+        "difficulty": 0.7222222222222222,
+        "weight": 0.05,
+        "direction": "harder",
+        "explanation": "the top 5 employers hold 28% of postings: demand is spread over many firms, each competing with many rivals."
+      }
+    ],
+    "cutoffs": "Favourable below 0.4, Competitive from 0.4 to 0.6, Hard to fill from 0.6 (0 easy, 1 hard)."
+  },
+  "coverage": {
+    "pay": {
+      "with_data": 5,
+      "base": 18,
+      "share": 0.2777777777777778,
+      "eligible": true,
+      "demoted": true,
+      "caveat": "directional: based on 5 of 18 postings",
+      "gap_note": null
+    },
+    "skills": {
+      "with_data": 15,
+      "base": 18,
+      "share": 0.8333333333333334,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "seniority": {
+      "with_data": 18,
+      "base": 18,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "work_mode": {
+      "with_data": 11,
+      "base": 18,
+      "share": 0.6111111111111112,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "posting_age": {
+      "with_data": 18,
+      "base": 18,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "employer": {
+      "with_data": 18,
+      "base": 18,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "top_employers": {
+      "with_data": 0,
+      "base": 18,
+      "share": 0.0,
+      "eligible": false,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": "no employer posted more than one of the 18 postings; no top employers to name"
+    }
+  },
+  "assumptions": [
+    "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+    "A posting's pay is the midpoint of its stated range.",
+    "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+    "A stated salary with no currency is taken to be in the country's currency.",
+    "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day."
+  ],
+  "conversion": {
+    "basis": "all",
+    "analysed_count": 18,
+    "mentions": {
+      "label": "mention a PPO or full-time conversion",
+      "count": 3,
+      "share": 0.16666666666666666,
+      "evidence_ids": [
+        "jsearch-a42f490adf",
+        "jsearch-9f5b6bf051",
+        "jsearch-c41d00c1ed"
+      ]
+    }
+  }
+}

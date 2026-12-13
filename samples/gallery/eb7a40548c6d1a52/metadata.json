@@ -1,0 +1,188 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "jsearch-e224a76899",
+        "jsearch-442ee7baa2",
+        "jsearch-b63b76fb66",
+        "jsearch-1919a722b7",
+        "jsearch-f627ad2464",
+        "jsearch-e917b34b6a",
+        "jsearch-394f2b5739"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "jsearch-51b0dfe51b",
+        "jsearch-74ec4e7309",
+        "jsearch-60cba9f904"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "jsearch-78ba03d78c",
+        "jsearch-ff132e08d8",
+        "jsearch-a7d19afcee",
+        "jsearch-c41d00c1ed"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "jsearch-264982b3dd",
+        "jsearch-d4b943268e",
+        "jsearch-a42f490adf",
+        "jsearch-9f5b6bf051"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "jsearch-51b0dfe51b": {
+      "title": "AI Engineering Intern",
+      "company": "Monday Marketing Company",
+      "url": "https://mondaymarketing.company/careers/ai-engineering-intern/",
+      "source": "jsearch",
+      "age": 13.0
+    },
+    "jsearch-e224a76899": {
+      "title": "Artificial Intelligence intern Fresher",
+      "company": "Neo Tech AI",
+      "url": "https://devsunite.com/jobs/neo-tech-ai-artificial-intelligence-intern-fresher-india-dec2026-bed684",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-442ee7baa2": {
+      "title": "Full Stack + AI - Intern (India)",
+      "company": "MNR Technologies Global",
+      "url": "https://www.jobleads.com/in/job/full-stack-ai-intern-india--india--ea81569106597d3bc4106710d0eb77082",
+      "source": "jsearch",
+      "age": 3.0
+    },
+    "jsearch-b63b76fb66": {
+      "title": "Agentic AI & App Development Intern",
+      "company": "Travelomore",
+      "url": "https://www.instahyre.com/job-578756-agentic-ai-app-development-intern-internship-at-travelomore-work-from-home/",
+      "source": "jsearch",
+      "age": 1.0
+    },
+    "jsearch-264982b3dd": {
+      "title": "Artificial Intelligence (AI) - Beginner Only - Internship (WFH & Part Time)",
+      "company": "Schoolwhool",
+      "url": "https://internshala.com/internship/detail/work-from-home-part-time-artificial-intelligence-ai-beginner-only-internship-at-schoolwhool1794911842",
+      "source": "jsearch",
+      "age": 24.0
+    },
+    "jsearch-78ba03d78c": {
+      "title": "AI/ML Internship Remote 2025 | Work From Home | TechKnowledgeHub.org",
+      "company": "TechKnowledgeHub.org",
+      "url": "https://jobgether.com/offer/6b04dac31870ab7f4cbc9075-ai-ml-internship-remote-2025-work-from-home-techknowledgehub.org",
+      "source": "jsearch",
+      "age": 17.0
+    },
+    "jsearch-ff132e08d8": {
+      "title": "AI/ML Intern",
+      "company": "insiderOne AI",
+      "url": "https://www.insiderone.in/jobs/ai-ml-intern-at-insiderone-ai-kolkata-e113869f-1c8b-432a-ba22-cd8413040657",
+      "source": "jsearch",
+      "age": 16.0
+    },
+    "jsearch-1919a722b7": {
+      "title": "Artificial Intelligence (AI) - Internship (WFH & Part Time)",
+      "company": "CENTERNET PRIVATE LIMITED",
+      "url": "https://internshala.com/internship/detail/work-from-home-artificial-intelligence-ai-internship-at-centernet-private-limited1796553916",
+      "source": "jsearch",
+      "age": 5.0
+    },
+    "jsearch-060ef133d9": {
+      "title": "Business Development & AI Growth Internship",
+      "company": "Unstop",
+      "url": "https://in.jooble.org/jdp/6335152205375005979",
+      "source": "jsearch",
+      "age": null
+    },
+    "jsearch-d4b943268e": {
+      "title": "AI/ML Engineering Intern (Generative AI, Agentic Systems & Cloud)",
+      "company": "Logan Data",
+      "url": "https://careerfit.ai/find-jobs/ai-ml-engineering-intern-generative-ai-agentic-systems-cloud-logan-data-327062",
+      "source": "jsearch",
+      "age": 21.0
+    },
+    "jsearch-a42f490adf": {
+      "title": "AI & Growth Engineering Intern, AI/ML, Marketing Operations Automation",
+      "company": "Scalanova Health",
+      "url": "https://www.remoterocketship.com/company/scalanova-health/jobs/ai-growth-engineering-intern-ai-ml-marketing-operations-automation-india-remote/",
+      "source": "jsearch",
+      "age": 25.0
+    },
+    "jsearch-a7d19afcee": {
+      "title": "Generative AI & ML Engineer",
+      "company": "Proficed",
+      "url": "https://proficed.com/jobs/generative-ai-ml-engineer-fresher",
+      "source": "jsearch",
+      "age": 19.0
+    },
+    "jsearch-74ec4e7309": {
+      "title": "Intern - AI Video Engineer - Remote",
+      "company": "palcode.ai",
+      "url": "https://in.jooble.org/jdp/-4562388448403920332",
+      "source": "jsearch",
+      "age": 7.0
+    },
+    "jsearch-f627ad2464": {
+      "title": "Artificial Intelligence (AI) - Internship (WFH & Part Time)",
+      "company": "CareerNest",
+      "url": "https://internshala.com/internship/detail/work-from-home-artificial-intelligence-ai-internship-at-careernest1796553572",
+      "source": "jsearch",
+      "age": 5.0
+    },
+    "jsearch-9f5b6bf051": {
+      "title": "Backend & Product Engineering Intern",
+      "company": "Briqen AI",
+      "url": "https://www.carrerlift.in/jobs/briqen-ai-backend-product-engineering-intern-remote-2e4f3ebc",
+      "source": "jsearch",
+      "age": 22.0
+    },
+    "jsearch-e917b34b6a": {
+      "title": "Python Development, Data Science & AI Intern",
+      "company": "Techvanta Solutions",
+      "url": "https://www.jobleads.com/in/job/python-development-data-science-ai-intern--india--e5f53bba55391da7152b0de14259e9274",
+      "source": "jsearch",
+      "age": 3.0
+    },
+    "jsearch-60cba9f904": {
+      "title": "SME Intern (Programmer/AI-ML)",
+      "company": "Sanfoundry",
+      "url": "https://www.sanfoundry.com/internship/sme-intern-programmer-ai-ml/",
+      "source": "jsearch",
+      "age": 10.0
+    },
+    "jsearch-c41d00c1ed": {
+      "title": "AI Research Internship",
+      "company": "AryaXAI",
+      "url": "https://www.glassdoor.co.in/job-listing/ai-research-internship-arya-ai-JV_IC2851180_KO0,22_KE23,30.htm?jl=1009851661111",
+      "source": "jsearch",
+      "age": 19.0
+    },
+    "jsearch-394f2b5739": {
+      "title": "AI & Automation Intern",
+      "company": "VD Infotech International",
+      "url": "https://www.jobleads.com/in/job/ai-automation-intern--dehradun--ef3e0e6bbff219990d063192dd283f23c",
+      "source": "jsearch",
+      "age": 2.0
+    }
+  },
+  "recording": {
+    "source": "jsearch",
+    "variant": "ai engineer intern",
+    "location": "india",
+    "country": "in",
+    "remote": true,
+    "max_days_old": 30,
+    "pages": 2
+  },
+  "recorded_at": "2026-12-12T21:29:47.245040+00:00"
+}

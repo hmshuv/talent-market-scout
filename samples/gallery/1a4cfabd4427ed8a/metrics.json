@@ -1,0 +1,1262 @@
+{
+  "location_label": "Texas",
+  "elsewhere_ids": [],
+  "unspecified_location_ids": [],
+  "previous": null,
+  "demand": {
+    "relevant_count": 68,
+    "evidence_ids": [
+      "6002144321",
+      "5984639575",
+      "5984549137",
+      "5978903780",
+      "5984536231",
+      "5984593432",
+      "5995321940",
+      "5981327292",
+      "5978437247",
+      "5984657068",
+      "5998545427",
+      "5996370825",
+      "5974593087",
+      "5989969604",
+      "6001539492",
+      "5968379032",
+      "6000390895",
+      "6000390937",
+      "5998727977",
+      "5968178587",
+      "5970617214",
+      "5996244663",
+      "5999837494",
+      "5999838270",
+      "5999837476",
+      "5999837475",
+      "5999838768",
+      "5996234033",
+      "5982794111",
+      "5968003958",
+      "5977493084",
+      "5978104565",
+      "5994772061",
+      "5996428654",
+      "5989981270",
+      "5998052256",
+      "5978996928",
+      "5977581936",
+      "5994240755",
+      "5971189319",
+      "5966800299",
+      "6000939609",
+      "5981041986",
+      "5964399405",
+      "5974703648",
+      "5989598975",
+      "5984485639",
+      "6000487392",
+      "5998729150",
+      "5969246939",
+      "jsearch-af2f3803fc",
+      "jsearch-bfdad27e54",
+      "jsearch-f782bf6e23",
+      "jsearch-aa350a22a6",
+      "jsearch-e273d16f70",
+      "jsearch-82bb039cec",
+      "jsearch-94aca21c3d",
+      "jsearch-8284443dac",
+      "jsearch-885e926c1e",
+      "jsearch-35a8db74ad",
+      "jsearch-f740ee4c3a",
+      "jsearch-114960d12f",
+      "jsearch-562f7c92bd",
+      "jsearch-cea96a9490",
+      "jsearch-d4db6ca837",
+      "jsearch-45f31129c6",
+      "jsearch-13d64c3e62",
+      "jsearch-cf27949159"
+    ],
+    "as_of": "2026-12-13T01:22:27Z",
+    "dated_count": 68,
+    "posted_within": [
+      {
+        "label": "last 7 days",
+        "count": 37,
+        "share": 0.5441176470588235,
+        "evidence_ids": [
+          "6002144321",
+          "5995321940",
+          "5998545427",
+          "5996370825",
+          "6001539492",
+          "6000390895",
+          "6000390937",
+          "5998727977",
+          "5996244663",
+          "5999837494",
+          "5999838270",
+          "5999837476",
+          "5999837475",
+          "5999838768",
+          "5996234033",
+          "5994772061",
+          "5996428654",
+          "5998052256",
+          "5994240755",
+          "6000939609",
+          "6000487392",
+          "5998729150",
+          "jsearch-af2f3803fc",
+          "jsearch-bfdad27e54",
+          "jsearch-f782bf6e23",
+          "jsearch-aa350a22a6",
+          "jsearch-e273d16f70",
+          "jsearch-82bb039cec",
+          "jsearch-8284443dac",
+          "jsearch-885e926c1e",
+          "jsearch-35a8db74ad",
+          "jsearch-f740ee4c3a",
+          "jsearch-114960d12f",
+          "jsearch-cea96a9490",
+          "jsearch-45f31129c6",
+          "jsearch-13d64c3e62",
+          "jsearch-cf27949159"
+        ]
+      },
+      {
+        "label": "last 14 days",
+        "count": 48,
+        "share": 0.7058823529411765,
+        "evidence_ids": [
+          "6002144321",
+          "5984639575",
+          "5984549137",
+          "5984536231",
+          "5984593432",
+          "5995321940",
+          "5984657068",
+          "5998545427",
+          "5996370825",
+          "5989969604",
+          "6001539492",
+          "6000390895",
+          "6000390937",
+          "5998727977",
+          "5996244663",
+          "5999837494",
+          "5999838270",
+          "5999837476",
+          "5999837475",
+          "5999838768",
+          "5996234033",
+          "5982794111",
+          "5994772061",
+          "5996428654",
+          "5989981270",
+          "5998052256",
+          "5994240755",
+          "6000939609",
+          "5989598975",
+          "5984485639",
+          "6000487392",
+          "5998729150",
+          "jsearch-af2f3803fc",
+          "jsearch-bfdad27e54",
+          "jsearch-f782bf6e23",
+          "jsearch-aa350a22a6",
+          "jsearch-e273d16f70",
+          "jsearch-82bb039cec",
+          "jsearch-8284443dac",
+          "jsearch-885e926c1e",
+          "jsearch-35a8db74ad",
+          "jsearch-f740ee4c3a",
+          "jsearch-114960d12f",
+          "jsearch-562f7c92bd",
+          "jsearch-cea96a9490",
+          "jsearch-45f31129c6",
+          "jsearch-13d64c3e62",
+          "jsearch-cf27949159"
+        ]
+      },
+      {
+        "label": "last 30 days",
+        "count": 67,
+        "share": 0.9852941176470589,
+        "evidence_ids": [
+          "6002144321",
+          "5984639575",
+          "5984549137",
+          "5978903780",
+          "5984536231",
+          "5984593432",
+          "5995321940",
+          "5981327292",
+          "5978437247",
+          "5984657068",
+          "5998545427",
+          "5996370825",
+          "5974593087",
+          "5989969604",
+          "6001539492",
+          "5968379032",
+          "6000390895",
+          "6000390937",
+          "5998727977",
+          "5968178587",
+          "5970617214",
+          "5996244663",
+          "5999837494",
+          "5999838270",
+          "5999837476",
+          "5999837475",
+          "5999838768",
+          "5996234033",
+          "5982794111",
+          "5968003958",
+          "5977493084",
+          "5978104565",
+          "5994772061",
+          "5996428654",
+          "5989981270",
+          "5998052256",
+          "5978996928",
+          "5977581936",
+          "5994240755",
+          "5971189319",
+          "5966800299",
+          "6000939609",
+          "5981041986",
+          "5964399405",
+          "5974703648",
+          "5989598975",
+          "5984485639",
+          "6000487392",
+          "5998729150",
+          "5969246939",
+          "jsearch-af2f3803fc",
+          "jsearch-bfdad27e54",
+          "jsearch-f782bf6e23",
+          "jsearch-aa350a22a6",
+          "jsearch-e273d16f70",
+          "jsearch-82bb039cec",
+          "jsearch-8284443dac",
+          "jsearch-885e926c1e",
+          "jsearch-35a8db74ad",
+          "jsearch-f740ee4c3a",
+          "jsearch-114960d12f",
+          "jsearch-562f7c92bd",
+          "jsearch-cea96a9490",
+          "jsearch-d4db6ca837",
+          "jsearch-45f31129c6",
+          "jsearch-13d64c3e62",
+          "jsearch-cf27949159"
+        ]
+      }
+    ],
+    "median_age_days": 4.790491898148148,
+    "unique_employers": 44,
+    "unknown_employer_count": 0,
+    "top_employers": [
+      {
+        "label": "DataAnnotation",
+        "count": 10,
+        "share": 0.14705882352941177,
+        "evidence_ids": [
+          "6002144321",
+          "5978903780",
+          "5995321940",
+          "5981327292",
+          "5978437247",
+          "6001539492",
+          "5982794111",
+          "5978104565",
+          "5996428654",
+          "5977581936"
+        ]
+      },
+      {
+        "label": "Revature",
+        "count": 5,
+        "share": 0.07352941176470588,
+        "evidence_ids": [
+          "5999837494",
+          "5999838270",
+          "5999837476",
+          "5999837475",
+          "5999838768"
+        ]
+      },
+      {
+        "label": "Year Up United",
+        "count": 5,
+        "share": 0.07352941176470588,
+        "evidence_ids": [
+          "5984639575",
+          "5984549137",
+          "5984536231",
+          "5984593432",
+          "5984657068"
+        ]
+      },
+      {
+        "label": "Charles Schwab",
+        "count": 3,
+        "share": 0.04411764705882353,
+        "evidence_ids": [
+          "5996234033",
+          "5994772061",
+          "jsearch-885e926c1e"
+        ]
+      },
+      {
+        "label": "Oracle Corporation",
+        "count": 3,
+        "share": 0.04411764705882353,
+        "evidence_ids": [
+          "6000390895",
+          "6000390937",
+          "5998727977"
+        ]
+      }
+    ],
+    "top5_employer_share": 0.38235294117647056,
+    "seniority_mix": [
+      {
+        "label": "any",
+        "count": 38,
+        "share": 0.5588235294117647,
+        "evidence_ids": [
+          "6002144321",
+          "5984639575",
+          "5984549137",
+          "5978903780",
+          "5984536231",
+          "5984593432",
+          "5995321940",
+          "5981327292",
+          "5978437247",
+          "5984657068",
+          "5998545427",
+          "5996370825",
+          "5989969604",
+          "6001539492",
+          "6000390895",
+          "6000390937",
+          "5970617214",
+          "5982794111",
+          "5968003958",
+          "5977493084",
+          "5978104565",
+          "5996428654",
+          "5998052256",
+          "5977581936",
+          "5971189319",
+          "5966800299",
+          "6000939609",
+          "5981041986",
+          "5964399405",
+          "5974703648",
+          "5989598975",
+          "5984485639",
+          "6000487392",
+          "jsearch-e273d16f70",
+          "jsearch-885e926c1e",
+          "jsearch-562f7c92bd",
+          "jsearch-45f31129c6",
+          "jsearch-cf27949159"
+        ]
+      },
+      {
+        "label": "senior",
+        "count": 19,
+        "share": 0.27941176470588236,
+        "evidence_ids": [
+          "5974593087",
+          "5968379032",
+          "5998727977",
+          "5968178587",
+          "5996244663",
+          "5996234033",
+          "5994772061",
+          "5989981270",
+          "5998729150",
+          "jsearch-af2f3803fc",
+          "jsearch-aa350a22a6",
+          "jsearch-94aca21c3d",
+          "jsearch-8284443dac",
+          "jsearch-35a8db74ad",
+          "jsearch-f740ee4c3a",
+          "jsearch-114960d12f",
+          "jsearch-cea96a9490",
+          "jsearch-d4db6ca837",
+          "jsearch-13d64c3e62"
+        ]
+      },
+      {
+        "label": "junior",
+        "count": 7,
+        "share": 0.10294117647058823,
+        "evidence_ids": [
+          "5999837494",
+          "5999838270",
+          "5999837476",
+          "5999837475",
+          "5999838768",
+          "5994240755",
+          "jsearch-f782bf6e23"
+        ]
+      },
+      {
+        "label": "lead",
+        "count": 3,
+        "share": 0.04411764705882353,
+        "evidence_ids": [
+          "5969246939",
+          "jsearch-bfdad27e54",
+          "jsearch-82bb039cec"
+        ]
+      },
+      {
+        "label": "mid",
+        "count": 1,
+        "share": 0.014705882352941176,
+        "evidence_ids": [
+          "5978996928"
+        ]
+      }
+    ],
+    "work_mode_mix": [
+      {
+        "label": "any",
+        "count": 36,
+        "share": 0.5294117647058824,
+        "evidence_ids": [
+          "5984639575",
+          "5984549137",
+          "5984536231",
+          "5984593432",
+          "5984657068",
+          "5998545427",
+          "5974593087",
+          "5989969604",
+          "5968379032",
+          "6000390895",
+          "6000390937",
+          "5998727977",
+          "5968178587",
+          "5970617214",
+          "5999837494",
+          "5999838270",
+          "5999837476",
+          "5999837475",
+          "5999838768",
+          "5977493084",
+          "5989981270",
+          "5994240755",
+          "5971189319",
+          "5966800299",
+          "6000939609",
+          "5981041986",
+          "5964399405",
+          "5974703648",
+          "6000487392",
+          "5998729150",
+          "5969246939",
+          "jsearch-af2f3803fc",
+          "jsearch-aa350a22a6",
+          "jsearch-35a8db74ad",
+          "jsearch-562f7c92bd",
+          "jsearch-cf27949159"
+        ]
+      },
+      {
+        "label": "remote",
+        "count": 17,
+        "share": 0.25,
+        "evidence_ids": [
+          "6002144321",
+          "5978903780",
+          "5995321940",
+          "5981327292",
+          "5978437247",
+          "6001539492",
+          "5982794111",
+          "5978104565",
+          "5996428654",
+          "5977581936",
+          "5989598975",
+          "5984485639",
+          "jsearch-bfdad27e54",
+          "jsearch-e273d16f70",
+          "jsearch-8284443dac",
+          "jsearch-114960d12f",
+          "jsearch-45f31129c6"
+        ]
+      },
+      {
+        "label": "onsite",
+        "count": 9,
+        "share": 0.1323529411764706,
+        "evidence_ids": [
+          "5996370825",
+          "5996234033",
+          "5968003958",
+          "5994772061",
+          "jsearch-f782bf6e23",
+          "jsearch-82bb039cec",
+          "jsearch-94aca21c3d",
+          "jsearch-885e926c1e",
+          "jsearch-d4db6ca837"
+        ]
+      },
+      {
+        "label": "hybrid",
+        "count": 6,
+        "share": 0.08823529411764706,
+        "evidence_ids": [
+          "5996244663",
+          "5998052256",
+          "5978996928",
+          "jsearch-f740ee4c3a",
+          "jsearch-cea96a9490",
+          "jsearch-13d64c3e62"
+        ]
+      }
+    ],
+    "market_size": 4029,
+    "market_query": "Adzuna search: \"software developer\" in Texas, US, last 30 days",
+    "dominant_seniority": {
+      "label": "senior",
+      "count": 19,
+      "share": 0.6333333333333333,
+      "evidence_ids": [
+        "5974593087",
+        "5968379032",
+        "5998727977",
+        "5968178587",
+        "5996244663",
+        "5996234033",
+        "5994772061",
+        "5989981270",
+        "5998729150",
+        "jsearch-af2f3803fc",
+        "jsearch-aa350a22a6",
+        "jsearch-94aca21c3d",
+        "jsearch-8284443dac",
+        "jsearch-35a8db74ad",
+        "jsearch-f740ee4c3a",
+        "jsearch-114960d12f",
+        "jsearch-cea96a9490",
+        "jsearch-d4db6ca837",
+        "jsearch-13d64c3e62"
+      ]
+    }
+  },
+  "pay": {
+    "currency": "USD",
+    "period": "annual",
+    "sample_size": 16,
+    "evidence_ids": [
+      "5984639575",
+      "5984549137",
+      "5984536231",
+      "5984593432",
+      "5984657068",
+      "5978996928",
+      "5971189319",
+      "5966800299",
+      "5984485639",
+      "jsearch-bfdad27e54",
+      "jsearch-aa350a22a6",
+      "jsearch-82bb039cec",
+      "jsearch-8284443dac",
+      "jsearch-35a8db74ad",
+      "jsearch-cea96a9490",
+      "jsearch-13d64c3e62"
+    ],
+    "p25": 90175.0,
+    "median": 117324.75,
+    "p75": 171685.625,
+    "iqr_to_median": 0.6947436495709558,
+    "minimum": 70000.0,
+    "maximum": 202000.0,
+    "minimum_ids": [
+      "5984639575",
+      "5984536231"
+    ],
+    "maximum_ids": [
+      "jsearch-82bb039cec"
+    ],
+    "disclosed_count": 16,
+    "disclosed_ids": [
+      "5984639575",
+      "5984549137",
+      "5984536231",
+      "5984593432",
+      "5984657068",
+      "5978996928",
+      "5971189319",
+      "5966800299",
+      "5984485639",
+      "jsearch-bfdad27e54",
+      "jsearch-aa350a22a6",
+      "jsearch-82bb039cec",
+      "jsearch-8284443dac",
+      "jsearch-35a8db74ad",
+      "jsearch-cea96a9490",
+      "jsearch-13d64c3e62"
+    ],
+    "disclosure_rate": 0.23529411764705882,
+    "source_split": {
+      "listed": 8,
+      "stated": 8
+    },
+    "predicted_excluded_ids": [
+      "6002144321",
+      "5978903780",
+      "5995321940",
+      "5981327292",
+      "5978437247",
+      "5998545427",
+      "5996370825",
+      "5974593087",
+      "5989969604",
+      "6001539492",
+      "5968379032",
+      "6000390895",
+      "6000390937",
+      "5998727977",
+      "5968178587",
+      "5970617214",
+      "5996244663",
+      "5999837494",
+      "5999838270",
+      "5999837476",
+      "5999837475",
+      "5999838768",
+      "5996234033",
+      "5982794111",
+      "5968003958",
+      "5977493084",
+      "5978104565",
+      "5994772061",
+      "5996428654",
+      "5989981270",
+      "5998052256",
+      "5978996928",
+      "5977581936",
+      "5994240755",
+      "6000939609",
+      "5981041986",
+      "5964399405",
+      "5974703648",
+      "5989598975",
+      "6000487392",
+      "5998729150",
+      "5969246939"
+    ],
+    "currency_mismatch_ids": [],
+    "outlier_ids": [],
+    "outlier_method": "iqr"
+  },
+  "skills": {
+    "basis": "all",
+    "analysed_count": 68,
+    "with_skills_count": 42,
+    "with_skills_ids": [
+      "6002144321",
+      "5984549137",
+      "5978903780",
+      "5995321940",
+      "5981327292",
+      "5978437247",
+      "5998545427",
+      "5989969604",
+      "6001539492",
+      "5968379032",
+      "5968178587",
+      "5970617214",
+      "5982794111",
+      "5977493084",
+      "5978104565",
+      "5996428654",
+      "5989981270",
+      "5998052256",
+      "5977581936",
+      "5994240755",
+      "5966800299",
+      "5964399405",
+      "5974703648",
+      "5984485639",
+      "5998729150",
+      "jsearch-af2f3803fc",
+      "jsearch-bfdad27e54",
+      "jsearch-f782bf6e23",
+      "jsearch-e273d16f70",
+      "jsearch-82bb039cec",
+      "jsearch-94aca21c3d",
+      "jsearch-8284443dac",
+      "jsearch-885e926c1e",
+      "jsearch-35a8db74ad",
+      "jsearch-f740ee4c3a",
+      "jsearch-114960d12f",
+      "jsearch-562f7c92bd",
+      "jsearch-cea96a9490",
+      "jsearch-d4db6ca837",
+      "jsearch-45f31129c6",
+      "jsearch-13d64c3e62",
+      "jsearch-cf27949159"
+    ],
+    "top_skills": [
+      {
+        "label": "full-stack",
+        "count": 11,
+        "share": 0.2619047619047619,
+        "evidence_ids": [
+          "6002144321",
+          "5978903780",
+          "5995321940",
+          "5981327292",
+          "5978437247",
+          "6001539492",
+          "5982794111",
+          "5978104565",
+          "5996428654",
+          "5977581936",
+          "5966800299"
+        ]
+      },
+      {
+        "label": "Python",
+        "count": 11,
+        "share": 0.2619047619047619,
+        "evidence_ids": [
+          "5970617214",
+          "5977493084",
+          "jsearch-af2f3803fc",
+          "jsearch-f782bf6e23",
+          "jsearch-e273d16f70",
+          "jsearch-82bb039cec",
+          "jsearch-8284443dac",
+          "jsearch-35a8db74ad",
+          "jsearch-f740ee4c3a",
+          "jsearch-562f7c92bd",
+          "jsearch-d4db6ca837"
+        ]
+      },
+      {
+        "label": "back-end",
+        "count": 10,
+        "share": 0.23809523809523808,
+        "evidence_ids": [
+          "6002144321",
+          "5978903780",
+          "5995321940",
+          "5981327292",
+          "5978437247",
+          "6001539492",
+          "5982794111",
+          "5978104565",
+          "5996428654",
+          "5977581936"
+        ]
+      },
+      {
+        "label": "DevOps",
+        "count": 10,
+        "share": 0.23809523809523808,
+        "evidence_ids": [
+          "6002144321",
+          "5978903780",
+          "5995321940",
+          "5981327292",
+          "5978437247",
+          "6001539492",
+          "5982794111",
+          "5978104565",
+          "5996428654",
+          "5977581936"
+        ]
+      },
+      {
+        "label": "front-end",
+        "count": 10,
+        "share": 0.23809523809523808,
+        "evidence_ids": [
+          "6002144321",
+          "5978903780",
+          "5995321940",
+          "5981327292",
+          "5978437247",
+          "6001539492",
+          "5982794111",
+          "5978104565",
+          "5996428654",
+          "5977581936"
+        ]
+      },
+      {
+        "label": "Machine Learning",
+        "count": 10,
+        "share": 0.23809523809523808,
+        "evidence_ids": [
+          "6002144321",
+          "5978903780",
+          "5995321940",
+          "5981327292",
+          "5978437247",
+          "6001539492",
+          "5982794111",
+          "5978104565",
+          "5996428654",
+          "5977581936"
+        ]
+      },
+      {
+        "label": "Java",
+        "count": 7,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "5977493084",
+          "5989981270",
+          "jsearch-e273d16f70",
+          "jsearch-82bb039cec",
+          "jsearch-885e926c1e",
+          "jsearch-d4db6ca837",
+          "jsearch-13d64c3e62"
+        ]
+      },
+      {
+        "label": "TypeScript",
+        "count": 6,
+        "share": 0.14285714285714285,
+        "evidence_ids": [
+          "jsearch-e273d16f70",
+          "jsearch-94aca21c3d",
+          "jsearch-35a8db74ad",
+          "jsearch-cea96a9490",
+          "jsearch-d4db6ca837",
+          "jsearch-13d64c3e62"
+        ]
+      },
+      {
+        "label": "C#",
+        "count": 5,
+        "share": 0.11904761904761904,
+        "evidence_ids": [
+          "5977493084",
+          "jsearch-af2f3803fc",
+          "jsearch-bfdad27e54",
+          "jsearch-8284443dac",
+          "jsearch-cea96a9490"
+        ]
+      },
+      {
+        "label": "Git",
+        "count": 5,
+        "share": 0.11904761904761904,
+        "evidence_ids": [
+          "5998545427",
+          "jsearch-82bb039cec",
+          "jsearch-94aca21c3d",
+          "jsearch-562f7c92bd",
+          "jsearch-45f31129c6"
+        ]
+      },
+      {
+        "label": "Linux",
+        "count": 5,
+        "share": 0.11904761904761904,
+        "evidence_ids": [
+          "5970617214",
+          "jsearch-f782bf6e23",
+          "jsearch-82bb039cec",
+          "jsearch-885e926c1e",
+          "jsearch-562f7c92bd"
+        ]
+      },
+      {
+        "label": ".Net",
+        "count": 4,
+        "share": 0.09523809523809523,
+        "evidence_ids": [
+          "5984485639",
+          "jsearch-bfdad27e54",
+          "jsearch-8284443dac",
+          "jsearch-cea96a9490"
+        ]
+      },
+      {
+        "label": "GitHub",
+        "count": 4,
+        "share": 0.09523809523809523,
+        "evidence_ids": [
+          "5998052256",
+          "jsearch-35a8db74ad",
+          "jsearch-f740ee4c3a",
+          "jsearch-45f31129c6"
+        ]
+      },
+      {
+        "label": "JavaScript",
+        "count": 4,
+        "share": 0.09523809523809523,
+        "evidence_ids": [
+          "5977493084",
+          "jsearch-e273d16f70",
+          "jsearch-f740ee4c3a",
+          "jsearch-d4db6ca837"
+        ]
+      },
+      {
+        "label": "Kubernetes",
+        "count": 4,
+        "share": 0.09523809523809523,
+        "evidence_ids": [
+          "jsearch-82bb039cec",
+          "jsearch-35a8db74ad",
+          "jsearch-114960d12f",
+          "jsearch-d4db6ca837"
+        ]
+      }
+    ],
+    "merged_spellings": {
+      "Python": [
+        "python"
+      ],
+      "Machine Learning": [
+        "machine learning"
+      ],
+      "Java": [
+        "JAVA"
+      ],
+      "Git": [
+        "GIT"
+      ],
+      ".Net": [
+        ".NET",
+        ".net"
+      ]
+    }
+  },
+  "confidence": {
+    "demand": {
+      "level": "High",
+      "reason": "68 relevant postings"
+    },
+    "compensation": {
+      "level": "Low",
+      "reason": "16 salaries, IQR/median 0.69; based on only 16 salaries, so treat it as a rough guide; skewed toward senior roles (19 of 30 that state a level)"
+    },
+    "skills": {
+      "level": "Medium",
+      "reason": "42 postings list skills, top skill in 11 of 42"
+    }
+  },
+  "outlook": {
+    "score": 0.3731792717086835,
+    "label": "Favourable",
+    "lean": null,
+    "confidence": {
+      "level": "High",
+      "reason": "5 of 5 signals had enough data"
+    },
+    "signals": [
+      {
+        "name": "market_size",
+        "value": 4029.0,
+        "difficulty": 0.0,
+        "weight": 0.3,
+        "direction": "easier",
+        "explanation": "4029 ads listed on Adzuna: a large set of comparable openings lowers the difficulty estimate."
+      },
+      {
+        "name": "freshness",
+        "value": 0.7058823529411765,
+        "difficulty": 0.7058823529411765,
+        "weight": 0.35,
+        "direction": "harder",
+        "explanation": "71% of postings went up in the last 14 days: many new ads, so employers are competing for candidates right now."
+      },
+      {
+        "name": "skill_specialisation",
+        "value": 0.5238095238095238,
+        "difficulty": 0.47619047619047616,
+        "weight": 0.2,
+        "direction": "neutral",
+        "explanation": "52% of skill-listing postings ask for a top-3 skill: a partly shared skill set with some specialised asks."
+      },
+      {
+        "name": "pay_spread",
+        "value": 0.6947436495709558,
+        "difficulty": 0.0,
+        "weight": 0.1,
+        "direction": "easier",
+        "explanation": "the typical pay range is 69% as wide as the median salary: a wide band, so a stronger offer can stand out."
+      },
+      {
+        "name": "employer_spread",
+        "value": 0.38235294117647056,
+        "difficulty": 0.6176470588235294,
+        "weight": 0.05,
+        "direction": "harder",
+        "explanation": "the top 5 employers hold 38% of postings: demand is spread over many firms, each competing with many rivals."
+      }
+    ],
+    "cutoffs": "Favourable below 0.4, Competitive from 0.4 to 0.6, Hard to fill from 0.6 (0 easy, 1 hard)."
+  },
+  "coverage": {
+    "pay": {
+      "with_data": 16,
+      "base": 68,
+      "share": 0.23529411764705882,
+      "eligible": true,
+      "demoted": true,
+      "caveat": "based on only 16 salaries, so treat it as a rough guide",
+      "gap_note": null
+    },
+    "skills": {
+      "with_data": 42,
+      "base": 68,
+      "share": 0.6176470588235294,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "seniority": {
+      "with_data": 30,
+      "base": 68,
+      "share": 0.4411764705882353,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "work_mode": {
+      "with_data": 32,
+      "base": 68,
+      "share": 0.47058823529411764,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "posting_age": {
+      "with_data": 68,
+      "base": 68,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "employer": {
+      "with_data": 68,
+      "base": 68,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "top_employers": {
+      "with_data": 26,
+      "base": 68,
+      "share": 0.38235294117647056,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "channels": {
+      "with_data": 18,
+      "base": 68,
+      "share": 0.2647058823529412,
+      "eligible": true,
+      "demoted": true,
+      "caveat": "based on only 18 ads whose job board is named, so treat it as a rough guide",
+      "gap_note": null
+    }
+  },
+  "assumptions": [
+    "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+    "A posting's pay is the midpoint of its stated range.",
+    "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+    "A stated salary with no currency is taken to be in the country's currency.",
+    "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+    "Adzuna returns only a snippet of each description, so skill shares undercount how often a skill is really asked for; they are comparable with each other, not absolute."
+  ],
+  "conversion": null,
+  "channels": {
+    "analysed_count": 68,
+    "named_count": 18,
+    "boards": [
+      {
+        "label": "LinkedIn",
+        "count": 4,
+        "share": 0.2222222222222222,
+        "evidence_ids": [
+          "jsearch-aa350a22a6",
+          "jsearch-e273d16f70",
+          "jsearch-8284443dac",
+          "jsearch-cea96a9490"
+        ]
+      },
+      {
+        "label": "Indeed",
+        "count": 3,
+        "share": 0.16666666666666666,
+        "evidence_ids": [
+          "jsearch-af2f3803fc",
+          "jsearch-f782bf6e23",
+          "jsearch-114960d12f"
+        ]
+      },
+      {
+        "label": "Boeing",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-82bb039cec"
+        ]
+      },
+      {
+        "label": "Cisco Careers",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-35a8db74ad"
+        ]
+      },
+      {
+        "label": "Ericsson (Careers)",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-cf27949159"
+        ]
+      },
+      {
+        "label": "H-E-B Careers",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-94aca21c3d"
+        ]
+      },
+      {
+        "label": "Ladders",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-562f7c92bd"
+        ]
+      },
+      {
+        "label": "Procore Technologies",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-13d64c3e62"
+        ]
+      },
+      {
+        "label": "SaluteMyJob",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-45f31129c6"
+        ]
+      },
+      {
+        "label": "Schwab Jobs",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-885e926c1e"
+        ]
+      },
+      {
+        "label": "Talent",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-f740ee4c3a"
+        ]
+      },
+      {
+        "label": "TEKsystems Careers",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-bfdad27e54"
+        ]
+      },
+      {
+        "label": "Toyota Careers",
+        "count": 1,
+        "share": 0.05555555555555555,
+        "evidence_ids": [
+          "jsearch-d4db6ca837"
+        ]
+      }
+    ],
+    "search_engine": {
+      "label": "Adzuna",
+      "count": 50,
+      "share": 0.7352941176470589,
+      "evidence_ids": [
+        "6002144321",
+        "5984639575",
+        "5984549137",
+        "5978903780",
+        "5984536231",
+        "5984593432",
+        "5995321940",
+        "5981327292",
+        "5978437247",
+        "5984657068",
+        "5998545427",
+        "5996370825",
+        "5974593087",
+        "5989969604",
+        "6001539492",
+        "5968379032",
+        "6000390895",
+        "6000390937",
+        "5998727977",
+        "5968178587",
+        "5970617214",
+        "5996244663",
+        "5999837494",
+        "5999838270",
+        "5999837476",
+        "5999837475",
+        "5999838768",
+        "5996234033",
+        "5982794111",
+        "5968003958",
+        "5977493084",
+        "5978104565",
+        "5994772061",
+        "5996428654",
+        "5989981270",
+        "5998052256",
+        "5978996928",
+        "5977581936",
+        "5994240755",
+        "5971189319",
+        "5966800299",
+        "6000939609",
+        "5981041986",
+        "5964399405",
+        "5974703648",
+        "5989598975",
+        "5984485639",
+        "6000487392",
+        "5998729150",
+        "5969246939"
+      ]
+    }
+  }
+}

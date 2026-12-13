@@ -18,6 +18,8 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.config import get_stream_writer
 from langgraph.errors import GraphInterrupt
 
+from scout.narrate import narrate
+
 _active: ContextVar[Callable[..., None] | None] = ContextVar("trace", default=None)
 _lock = Lock()
 
@@ -74,6 +76,8 @@ class _Journal:
             at=datetime.now(UTC).isoformat(),
             **data,
         )
+        if say := narrate(row):
+            row["say"] = say
         self.stream(row)
         try:
             with _lock:

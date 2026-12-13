@@ -1,0 +1,344 @@
+{
+  "role": "Machine Learning Engineer",
+  "location": "Bangalore",
+  "generated_at": "2026-12-13T08:59:19.851168Z",
+  "summary": "For the AI/ML Engineer, Bangalore request, 28 relevant postings were analysed, showing fresh demand with 20 postings going up in the last 14 days. The most requested skill is Python, appearing in 21 of 27 postings that list skills, which is directional based on those 27 postings. To stand out, post soon, include the seniority in the title, and disclose the salary since most competing ads do not.",
+  "insights": [
+    {
+      "dimension": "demand",
+      "statement": "There are 28 relevant postings analysed.",
+      "confidence": "Medium",
+      "confidence_reason": "28 relevant postings",
+      "posting_count": 28,
+      "evidence_ids": [
+        "jsearch-95864d8da7",
+        "jsearch-b68bbcfeac",
+        "jsearch-cb0368887b",
+        "jsearch-e6f39d03fc",
+        "jsearch-f838c7daf5",
+        "jsearch-d21374d412",
+        "jsearch-48a9fa64cb",
+        "jsearch-301aa851bc",
+        "jsearch-79beaeef38",
+        "jsearch-f08a7cb431",
+        "jsearch-5c72e330c3",
+        "jsearch-ae17092d0d",
+        "jsearch-8b5b6d4c34",
+        "jsearch-624125af6c",
+        "jsearch-9b7cd8a5e3",
+        "jsearch-b82b2733d2",
+        "jsearch-71968aaba1",
+        "jsearch-a1e293836d",
+        "jsearch-bc83851880",
+        "jsearch-5c02023563",
+        "jsearch-b467b32873",
+        "jsearch-ee207c960a",
+        "jsearch-ff24f1ffa1",
+        "jsearch-325a98443f",
+        "jsearch-3fe00bdcb9",
+        "jsearch-5bce0af041",
+        "jsearch-727414d034",
+        "jsearch-81ee7df0a5"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "20 of 28 postings (71%) were posted in the last 14 days.",
+      "confidence": "Medium",
+      "confidence_reason": "28 dated postings",
+      "posting_count": 20,
+      "evidence_ids": [
+        "jsearch-95864d8da7",
+        "jsearch-b68bbcfeac",
+        "jsearch-cb0368887b",
+        "jsearch-e6f39d03fc",
+        "jsearch-f838c7daf5",
+        "jsearch-d21374d412",
+        "jsearch-48a9fa64cb",
+        "jsearch-301aa851bc",
+        "jsearch-79beaeef38",
+        "jsearch-5c72e330c3",
+        "jsearch-ae17092d0d",
+        "jsearch-624125af6c",
+        "jsearch-9b7cd8a5e3",
+        "jsearch-b82b2733d2",
+        "jsearch-71968aaba1",
+        "jsearch-a1e293836d",
+        "jsearch-bc83851880",
+        "jsearch-5c02023563",
+        "jsearch-3fe00bdcb9",
+        "jsearch-81ee7df0a5"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "The top hiring employer is MNR Solutions Pvt Ltd with 2 of 28 postings (7%).",
+      "confidence": "Medium",
+      "confidence_reason": "28 postings",
+      "posting_count": 2,
+      "evidence_ids": [
+        "jsearch-b68bbcfeac",
+        "jsearch-301aa851bc"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "compensation",
+      "statement": "2 of 28 postings (7%) state pay.",
+      "confidence": "Medium",
+      "confidence_reason": "28 postings checked for pay",
+      "posting_count": 2,
+      "evidence_ids": [
+        "jsearch-95864d8da7",
+        "jsearch-f838c7daf5"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "skills",
+      "statement": "The most requested skills are Python in 21 of 27 postings that list skills (78%), PyTorch in 13 (48%), and TensorFlow in 13 (48%).",
+      "confidence": "Medium",
+      "confidence_reason": "27 postings list skills, Python in 21 of 27; from 28 full-text postings",
+      "posting_count": 25,
+      "evidence_ids": [
+        "jsearch-95864d8da7",
+        "jsearch-b68bbcfeac",
+        "jsearch-cb0368887b",
+        "jsearch-e6f39d03fc",
+        "jsearch-f838c7daf5",
+        "jsearch-d21374d412",
+        "jsearch-48a9fa64cb",
+        "jsearch-301aa851bc",
+        "jsearch-f08a7cb431",
+        "jsearch-5c72e330c3",
+        "jsearch-ae17092d0d",
+        "jsearch-8b5b6d4c34",
+        "jsearch-9b7cd8a5e3",
+        "jsearch-b82b2733d2",
+        "jsearch-71968aaba1",
+        "jsearch-bc83851880",
+        "jsearch-5c02023563",
+        "jsearch-b467b32873",
+        "jsearch-ff24f1ffa1",
+        "jsearch-3fe00bdcb9",
+        "jsearch-5bce0af041",
+        "jsearch-79beaeef38",
+        "jsearch-624125af6c",
+        "jsearch-a1e293836d",
+        "jsearch-81ee7df0a5"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    }
+  ],
+  "recommendations": {
+    "skill_categories": {
+      "Python": "Programming",
+      "Microsoft Azure": "Cloud",
+      "Amazon Web Services": "Cloud"
+    },
+    "suggested_title": "Ai/ml Engineer",
+    "title_note": "add the level you are hiring for (see the job ad tips)",
+    "salary_band": null,
+    "lead_skills": [
+      "Python",
+      "PyTorch",
+      "TensorFlow",
+      "Microsoft Azure",
+      "Amazon Web Services"
+    ],
+    "lead_skills_confidence": "Medium",
+    "lead_skills_reason": "27 postings list skills, top skill in 21 of 27; from 28 full-text postings",
+    "ad_tips": [
+      {
+        "key": "tip.show_salary",
+        "text": "Show the salary range in the ad: 93% of competing postings (26 of 28) don't, so a stated range stands out.",
+        "posting_count": 26,
+        "evidence_ids": [
+          "jsearch-b68bbcfeac",
+          "jsearch-cb0368887b",
+          "jsearch-e6f39d03fc",
+          "jsearch-d21374d412",
+          "jsearch-48a9fa64cb",
+          "jsearch-301aa851bc",
+          "jsearch-79beaeef38",
+          "jsearch-f08a7cb431",
+          "jsearch-5c72e330c3",
+          "jsearch-ae17092d0d",
+          "jsearch-8b5b6d4c34",
+          "jsearch-624125af6c",
+          "jsearch-9b7cd8a5e3",
+          "jsearch-b82b2733d2",
+          "jsearch-71968aaba1",
+          "jsearch-a1e293836d",
+          "jsearch-bc83851880",
+          "jsearch-5c02023563",
+          "jsearch-b467b32873",
+          "jsearch-ee207c960a",
+          "jsearch-ff24f1ffa1",
+          "jsearch-325a98443f",
+          "jsearch-3fe00bdcb9",
+          "jsearch-5bce0af041",
+          "jsearch-727414d034",
+          "jsearch-81ee7df0a5"
+        ]
+      },
+      {
+        "key": "tip.level_in_title",
+        "text": "Make the level explicit in the title (e.g. 'Senior Machine Learning Engineer' or 'Machine Learning Engineer II'); 87% of postings that state a level are senior (13 of 15), so an ad without a level competes with them.",
+        "posting_count": 13,
+        "evidence_ids": [
+          "jsearch-b68bbcfeac",
+          "jsearch-cb0368887b",
+          "jsearch-e6f39d03fc",
+          "jsearch-d21374d412",
+          "jsearch-301aa851bc",
+          "jsearch-9b7cd8a5e3",
+          "jsearch-b82b2733d2",
+          "jsearch-a1e293836d",
+          "jsearch-bc83851880",
+          "jsearch-ff24f1ffa1",
+          "jsearch-325a98443f",
+          "jsearch-3fe00bdcb9",
+          "jsearch-5bce0af041"
+        ]
+      },
+      {
+        "key": "tip.post_soon",
+        "text": "Post soon and refresh the ad weekly: 71% of postings (20 of 28) went up in the last 14 days, so newer ads quickly push older ones down.",
+        "posting_count": 20,
+        "evidence_ids": [
+          "jsearch-95864d8da7",
+          "jsearch-b68bbcfeac",
+          "jsearch-cb0368887b",
+          "jsearch-e6f39d03fc",
+          "jsearch-f838c7daf5",
+          "jsearch-d21374d412",
+          "jsearch-48a9fa64cb",
+          "jsearch-301aa851bc",
+          "jsearch-79beaeef38",
+          "jsearch-5c72e330c3",
+          "jsearch-ae17092d0d",
+          "jsearch-624125af6c",
+          "jsearch-9b7cd8a5e3",
+          "jsearch-b82b2733d2",
+          "jsearch-71968aaba1",
+          "jsearch-a1e293836d",
+          "jsearch-bc83851880",
+          "jsearch-5c02023563",
+          "jsearch-3fe00bdcb9",
+          "jsearch-81ee7df0a5"
+        ]
+      }
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "lean": "hard to fill",
+    "reason": "Freshness makes hiring harder because 71% of postings went up in the last 14 days, meaning many new ads are competing for candidates right now. Employer spread also makes hiring harder since the top 5 employers hold 21% of postings, indicating demand is spread over many firms. Market size is unknown without an API total. Only available signals count.",
+    "score": 0.7232142857142857,
+    "confidence": "Low",
+    "confidence_reason": "2 of 5 signals had enough data",
+    "caveat": "Outlook reflects employer demand and competition; candidate supply isn't observable from job postings."
+  },
+  "run_notes": {
+    "display_currency": null,
+    "questions_asked": [],
+    "plan_edits": [
+      "title_variants: ['machine learning engineer', 'ai engineer'] -> ['ai/ml engineer']"
+    ],
+    "postings_fetched": 28,
+    "postings_after_dedupe": 28,
+    "postings_relevant_by_title": 23,
+    "postings_analysed": 28,
+    "market_total": null,
+    "data_gaps": [
+      "no usable stated salary in 93% of postings (26 of 28); too few to report"
+    ],
+    "broaden_attempts": 2,
+    "source_split": {
+      "JSearch": 28
+    },
+    "duplicates_removed": 0,
+    "publishers": {
+      "LinkedIn": 7,
+      "Jooble": 5,
+      "Shine": 4,
+      "JobLeads": 2,
+      "Foundit": 1,
+      "The Briminc": 1,
+      "Instahyre": 1,
+      "Abekus": 1,
+      "SAP Careers": 1,
+      "Jobs.uber.com": 1,
+      "Reachbox": 1,
+      "Careers At GE Vernova": 1,
+      "Ecolab Careers": 1,
+      "Hirist.com": 1
+    },
+    "searches": [
+      "'ai/ml engineer' in Bangalore, India, posted in the last 30 days: 28 postings (Adzuna: none, JSearch 28)",
+      "'ai/ml engineer' in Bangalore, India, posted in the last 90 days: no results available",
+      "'ai/ml engineer' in all of India, posted in the last 90 days: no results available"
+    ],
+    "assumptions": [
+      "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+      "A posting's pay is the midpoint of its stated range.",
+      "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+      "A stated salary with no currency is taken to be in the country's currency.",
+      "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+      "Skill shares are counted over the 28 postings with the full ad text (JSearch); Adzuna's snippets name too few skills to count alongside them.",
+      "Location analysed: Bangalore."
+    ],
+    "warnings": [
+      "Only 23 relevant postings (target 30): widened to postings from the last 90 days (was 30).",
+      "Only 23 relevant postings (target 30): widened the search from Bangalore to all of India.",
+      "Only 23 relevant postings after 2 of 2 broadening step(s) (target 30); figures from this sample carry lower confidence."
+    ],
+    "technical": {
+      "notes": [
+        "No replay fixture for Adzuna 'ai/ml engineer' in bangalore (in) page 1 (fixtures/live/adzuna/3ab9992e4d816611.json). Record it once with ADZUNA_MODE=live.",
+        "Skipped 'ai/ml engineer in bangalore' (in, month) page 4: JSEARCH_MODE=replay never calls the API.",
+        "No replay fixture for Adzuna 'ai/ml engineer' in bangalore (in) page 1 (fixtures/live/adzuna/3ce49af4982f24cd.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'ai/ml engineer in bangalore' (in, all) page 1 (fixtures/live/jsearch/6f360ba0ca3f129d.json). Record it once with JSEARCH_MODE=live.",
+        "No replay fixture for Adzuna 'ai/ml engineer' country-wide (in) page 1 (fixtures/live/adzuna/8baa16eae0a00498.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'ai/ml engineer in india' (in, all) page 1 (fixtures/live/jsearch/45740e77cd31a43f.json). Record it once with JSEARCH_MODE=live."
+      ],
+      "queries_run": [
+        "Model call 1: search_jobs(title_variants=['ai/ml engineer'], location='Bangalore', country='in', max_days_old=30, target_postings=100)",
+        "Adzuna 'ai/ml engineer' in bangalore (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'ai/ml engineer in bangalore' (in, month) page 1: 10 postings [fixture]",
+        "JSearch 'ai/ml engineer in bangalore' (in, month) page 2: 10 postings [fixture]",
+        "JSearch 'ai/ml engineer in bangalore' (in, month) page 3: 8 postings [fixture]",
+        "Model call 2: search_jobs(title_variants=['ai/ml engineer'], location='Bangalore', country='in', max_days_old=90, target_postings=100)",
+        "Adzuna 'ai/ml engineer' in bangalore (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'ai/ml engineer in bangalore' (in, all) page 1: 0 postings [unrecorded]",
+        "Model call 3: search_jobs(title_variants=['ai/ml engineer'], location='India', country='in', max_days_old=90, target_postings=100, scope='country')",
+        "Adzuna 'ai/ml engineer' country-wide (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'ai/ml engineer in india' (in, all) page 1: 0 postings [unrecorded]"
+      ],
+      "models_used": [
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite"
+      ],
+      "models_out_of_quota": [
+        "google:gemini-3.8-flash: quota used up until 14 Dec 2026 08:00 UTC (daily quota)"
+      ],
+      "extraction_cache_hits": 28
+    }
+  }
+}

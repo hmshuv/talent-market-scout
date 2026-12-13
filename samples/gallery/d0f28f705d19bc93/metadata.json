@@ -1,0 +1,269 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "jsearch-a25bf68375",
+        "jsearch-cfd745f933",
+        "jsearch-53f7324aeb",
+        "jsearch-3655dcdce8",
+        "jsearch-019a2e688a",
+        "jsearch-2198c890d1",
+        "jsearch-42a7381ab5",
+        "jsearch-9ac0af54ca",
+        "jsearch-a426c6f1f3",
+        "jsearch-254ba96dd3",
+        "jsearch-a865218e5c",
+        "jsearch-f7245add41",
+        "jsearch-9050aad80f",
+        "jsearch-c4207bd1bb"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "jsearch-1fee011485",
+        "jsearch-957cce1867",
+        "jsearch-de15bf58ca",
+        "jsearch-6e9911527b",
+        "jsearch-f27e6685be"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "jsearch-408a0f489c",
+        "jsearch-ab6b6f2ec2",
+        "jsearch-b5703ddcd7",
+        "jsearch-a943e2d607",
+        "jsearch-73c5824900",
+        "jsearch-a7af3f6b4f"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "jsearch-c332ff3284",
+        "jsearch-6f7ecea705",
+        "jsearch-0c8df8e7bd",
+        "jsearch-0f11346969"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "jsearch-a25bf68375": {
+      "title": "Data Scientist/Machine Learning Engineer",
+      "company": "Zorba Consulting India Pvt. Ltd.",
+      "url": "https://in.jooble.org/jdp/-5591530993013047393",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-cfd745f933": {
+      "title": "Data Science Manager- Time Series Forecasting - Bangalore/Pune/Hyderabad/Gurgaon/Chennai",
+      "company": "AddAptech",
+      "url": "https://in.linkedin.com/jobs/view/data-science-manager-time-series-forecasting-bangalore-pune-hyderabad-gurgaon-chennai-at-addaptech-4500689244",
+      "source": "jsearch",
+      "age": 3.2083333333333335
+    },
+    "jsearch-53f7324aeb": {
+      "title": "Machine Learning Data Scientist",
+      "company": "synthires",
+      "url": "https://www.foundit.in/job/machine-learning-data-scientist-synthires-bengaluru-bangalore-70199975",
+      "source": "jsearch",
+      "age": 3.2083333333333335
+    },
+    "jsearch-3655dcdce8": {
+      "title": "Data Scientist II, Competitive Intellegence",
+      "company": "Expedia Group",
+      "url": "http://careers.expediagroup.com/job/data-scientist-ii-competitive-intellegence/bangalore-bangalore/R-111780/",
+      "source": "jsearch",
+      "age": 6.208333333333333
+    },
+    "jsearch-1fee011485": {
+      "title": "Associate Lead Data Scientist at Sigmoid, Bengaluru, India",
+      "company": "Sigmoid",
+      "url": "https://www.shine.com/jobs/associate-lead-data-scientist-at-sigmoid-bengaluru-india/sigmoid/20179433",
+      "source": "jsearch",
+      "age": 11.208333333333334
+    },
+    "jsearch-019a2e688a": {
+      "title": "TPM + RGM Data Scientist - Senior Associate (Bangalore East)",
+      "company": "PwC Acceleration Centers in India",
+      "url": "https://in.jobrapido.com/jobpreview/1027321285962629120",
+      "source": "jsearch",
+      "age": 2.2083333333333335
+    },
+    "jsearch-957cce1867": {
+      "title": "Data Scientist - Healthcare Analytics",
+      "company": "India Health Link",
+      "url": "https://www.instahyre.com/job-544328-data-scientist-healthcare-analytics-at-india-health-link-2-bangalore/",
+      "source": "jsearch",
+      "age": 7.208333333333333
+    },
+    "jsearch-2198c890d1": {
+      "title": "Data Scientist - NLP and Machine Learning Specialist",
+      "company": "Weekday",
+      "url": "https://www.jobleads.com/in/job/data-scientist-nlp-and-machine-learning-specialist--bengaluru--e5d4c4670e672a12cf2b141af578d2406",
+      "source": "jsearch",
+      "age": 4.208333333333333
+    },
+    "jsearch-c332ff3284": {
+      "title": "Data Scientist - AI | Bangalore, IN",
+      "company": "London Stock Exchange Group",
+      "url": "https://www.efinancialcareers.com/jobs-India-Bangalore-Data_Scientist_-_AI.id25010079",
+      "source": "jsearch",
+      "age": 24.208333333333332
+    },
+    "jsearch-42a7381ab5": {
+      "title": "Data Scientist (m/f/d) Full-time / Part-time",
+      "company": "Halliburton",
+      "url": "https://in.jooble.org/rjdp/6416942473993037921",
+      "source": "jsearch",
+      "age": 4.208333333333333
+    },
+    "jsearch-408a0f489c": {
+      "title": "Urban Data Scientist (Urban Intelligence Lab)",
+      "company": "Dar",
+      "url": "https://in.linkedin.com/jobs/view/urban-data-scientist-urban-intelligence-lab-at-dar-4495810011",
+      "source": "jsearch",
+      "age": 15.208333333333334
+    },
+    "jsearch-9ac0af54ca": {
+      "title": "Principal Member Technical Staff (Principal Data Scientist)  Early The Nielsen Company Est. $50,000 - $55,000 Bengaluru, in Data Data Scientist Technical Bengaluru, in",
+      "company": "SportsTechJobs",
+      "url": "https://www.jobleads.com/in/job/principal-member-technical-staff-principal-data-scientist-early-the-nielsen-company-est-50-000-55-000-bengaluru-in-data-data-scientist-technical-bengaluru-in--bengaluru--ea1702d76eb32e9e077c72b141110b1a3",
+      "source": "jsearch",
+      "age": 4.208333333333333
+    },
+    "jsearch-ab6b6f2ec2": {
+      "title": "Data Scientist  Machine Learning & Generative AI (Python, SQL, LLMs, RAG & AI",
+      "company": "Sigmoid",
+      "url": "https://www.shine.com/jobs/data-scientist-machine-learning-generative-ai-python-sql-llms-rag-ai/sigmoid/20166523",
+      "source": "jsearch",
+      "age": 14.208333333333334
+    },
+    "jsearch-de15bf58ca": {
+      "title": "Agentic AI (Data Scientist-Artificial Intelligence)",
+      "company": "Tap Growth ai",
+      "url": "https://in.linkedin.com/jobs/view/agentic-ai-data-scientist-artificial-intelligence-at-tap-growth-ai-4495902199",
+      "source": "jsearch",
+      "age": 13.208333333333334
+    },
+    "jsearch-b5703ddcd7": {
+      "title": "Python Data Scientist",
+      "company": "Alike Thoughts",
+      "url": "https://careerfit.ai/find-jobs/python-data-scientist-alike-thoughts-348272",
+      "source": "jsearch",
+      "age": 19.208333333333332
+    },
+    "jsearch-a426c6f1f3": {
+      "title": "Data Scientist",
+      "company": "Halliburton",
+      "url": "https://www.simplyhired.co.in/job/9vm2eCUkrxRwmhrfnvWatQ7vRvi70BrOTYfmWt18EM9KrmTrn-ptzQ",
+      "source": "jsearch",
+      "age": 4.208333333333333
+    },
+    "jsearch-a943e2d607": {
+      "title": "Data Scientist, Lead- Bangalore",
+      "company": "Prodapt Solutions",
+      "url": "https://www.shine.com/jobs/data-scientist-lead-bangalore/prodapt-solutions/20166104",
+      "source": "jsearch",
+      "age": 14.208333333333334
+    },
+    "jsearch-254ba96dd3": {
+      "title": "Urgent Req : Data Scientist | Bangalore | Immediate joiner",
+      "company": "EY",
+      "url": "https://www.jobleads.com/in/job/urgent-req-data-scientist-bangalore-immediate-joiner--bengaluru--e58f9e7f0787f12d4fda21c2b48189de2",
+      "source": "jsearch",
+      "age": 4.208333333333333
+    },
+    "jsearch-a865218e5c": {
+      "title": "Allstate - Data Scientist/Senior Consultant II - Python",
+      "company": "Allstate",
+      "url": "https://www.hirist.com/j/allstate-data-scientist-senior-consultant-ii-python-1683380",
+      "source": "jsearch",
+      "age": 2.2083333333333335
+    },
+    "jsearch-73c5824900": {
+      "title": "Manager - Data Analytics (Lead Data Scientist)",
+      "company": "Mahindra & Mahindra Limited",
+      "url": "https://jobs.mahindracareers.com/job/Bangalore-Manager-Data-Analytics-%28Lead-Data-Scientist%29-Bang/1382884800/",
+      "source": "jsearch",
+      "age": 14.208333333333334
+    },
+    "jsearch-f7245add41": {
+      "title": "Data Scientist - Analytics, Bangalore",
+      "company": "WPP-Scangroup",
+      "url": "https://oncologyvoicenetwork.com/jobs/data-scientist-analytics-bangalore",
+      "source": "jsearch",
+      "age": 5.208333333333333
+    },
+    "jsearch-6f7ecea705": {
+      "title": "Senior  Data Scientist",
+      "company": "HyrHub",
+      "url": "https://cutshort.io/job/Senior-Data-Scientist-Bengaluru-Bangalore-HyrHub-P6AUB2q5",
+      "source": "jsearch",
+      "age": 26.208333333333332
+    },
+    "jsearch-6e9911527b": {
+      "title": "Data Scientist.",
+      "company": "Millennium Management",
+      "url": "https://in.talent.com/view?id=600745478428500069",
+      "source": "jsearch",
+      "age": 10.208333333333334
+    },
+    "jsearch-9050aad80f": {
+      "title": "Sr. Data Scientist, Data Science (Bangalore East)",
+      "company": "Cardinal Health",
+      "url": "https://in.jobrapido.com/jobpreview/2977964040166309888",
+      "source": "jsearch",
+      "age": 5.208333333333333
+    },
+    "jsearch-a7af3f6b4f": {
+      "title": "Data Scientist - RGM / CPG / Retail (Bengaluru)",
+      "company": "Asper.ai",
+      "url": "https://www.shine.com/jobs/data-scientist-rgm-cpg-retail-bengaluru/asperai/20144753",
+      "source": "jsearch",
+      "age": 17.208333333333332
+    },
+    "jsearch-c4207bd1bb": {
+      "title": "TTT-Data Scientist-Tax Staff",
+      "company": "EY",
+      "url": "https://careers.ey.com/ey/job/Bengaluru-TTT-Data-Scientist-Tax-Staff-KA-560016/1465407333/",
+      "source": "jsearch",
+      "age": 2.2083333333333335
+    },
+    "jsearch-0c8df8e7bd": {
+      "title": "Data Scientist - Specialist",
+      "company": "Omnicom Global Solutions",
+      "url": "https://careerfit.ai/find-jobs/data-scientist-specialist-omnicom-global-solutions-306609",
+      "source": "jsearch",
+      "age": 26.208333333333332
+    },
+    "jsearch-f27e6685be": {
+      "title": "Data Scientist/Machine Learning Consultant",
+      "company": "Infosys Limited",
+      "url": "https://in.jooble.org/jdp/2703959149553163526",
+      "source": "jsearch",
+      "age": 12.208333333333334
+    },
+    "jsearch-0f11346969": {
+      "title": "Data Scientist - Model Building (Pharma)",
+      "company": "Axtria - Ingenious Insights",
+      "url": "https://in.linkedin.com/jobs/view/data-scientist-model-building-pharma-at-axtria-ingenious-insights-4490456192",
+      "source": "jsearch",
+      "age": 25.208333333333332
+    }
+  },
+  "recording": {
+    "source": "jsearch",
+    "variant": "data scientist",
+    "location": "bangalore",
+    "country": "in",
+    "remote": false,
+    "max_days_old": 30,
+    "pages": 3
+  },
+  "recorded_at": "2026-12-12T22:20:34.379512+00:00"
+}

@@ -83,6 +83,13 @@ stop, broaden or fan out. Keep graph routes pure and test them without providers
   Record application-level retries, latencies, models, tool arguments and result summaries,
   cache decisions, memory operations and reserved job API credits. Provider-internal HTTP
   retries are opaque. Never log API headers, credentials, entire prompts or raw responses.
+- Narration (scout/narrate.py): each event gets a plain sentence (`say`) from code templates
+  over its own fields, never a model: the search in words, counts and duplicates, "reading
+  postings", "checking every number", a `fallback` only when a backup model answered, and the
+  plan's rationale as the agent's reasoning. The web thread shows it live; the trace merges a
+  pause and its resume into one row with the answer, and model names, timings, cache stats
+  and tool arguments sit behind "Technical details". The logo bars animate the agent's state
+  (idle, thinking pulse, searching sweep, done settle; still under reduced motion).
 
 ## Non-negotiable design rules
 1. **LLM extracts and writes. Python computes.** Every number in the brief (counts, medians,
@@ -306,6 +313,9 @@ analysis_failed -> retry: Send the unanalysed ads only -> analyse_batch (no job-
 - Scope and remote are pinned by code into every search: country scope sends Adzuna no
   `where` and JSearch "<title> in <country>"; remote adds JSearch `work_from_home=true` and
   "remote" to Adzuna's `what`. Broaden skips "widen to the whole country" for a country search.
+- The scope comes from the knowledge base, whatever was proposed (plan.known_scope, in plan
+  and again in fetch before any search): Texas is a region, so a plan, an edit or a recording
+  that says city is corrected, with a `scope` trace event and a technical note.
 - Intern, internship, fresher, trainee, "0-1 years" -> seniority intern (by code, from the
   user's words and from posting titles). Intern searches: variants end in "intern", the
   relevance prefilter counts any intern-level title, and pay uses a stipend floor (INR
@@ -406,6 +416,11 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
   extraction prompt and Python skill verification against the posting text address this.
 - Intake: Flash took 22-74s per turn and Flash-Lite 1.2-10s, with identical decisions on 4 tricky
   inputs (clear request, ambiguous "Cambridge", remote/senior qualifiers, unsupported country).
+  Groq gpt-oss-120b on 13 Dec 2026 (10 calls, the first robustness cases, 20s apart): median
+  1.04s, p95 1.49s, 7 of 7 cases parsed as expected; back to back, its free tier refused the
+  5th call (tokens per minute). Flash-Lite was out of daily quota, so the paired comparison is
+  pending and the chain order is unchanged. Intake's attempt limit is 8s
+  (INTAKE_ATTEMPT_TIMEOUT_S): a person waits on it.
 - write_brief A/B (13 Dec 2026, 9 recorded searches, same state per pair): Flash-Lite passed every
   check first time in 9 of 9 (2.4-6.1s); Flash failed both attempts in 5 of 5 (the sample-size
   rule), 63-92s each, then ran out of daily quota. Flash-Lite leads the quality chain.
@@ -425,7 +440,15 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
 ## Web UI (app/streamlit_app.py)
 - One compiled graph per process (`st.cache_resource`); each browser session keeps its own thread
   id, pause and state in `session_state`. Pauses render as forms (clarify, approve_plan).
-- Live mode is off unless `ALLOW_LIVE_MODE=true` (default false): a deployed link must not be able
+- Web app (api/owner.py): live search only in a browser holding the owner cookie, whatever
+  ALLOW_LIVE_MODE says. OWNER_TOKEN (20+ chars) is checked in constant time; wrong attempts are
+  limited to 5 per address per 15 min with one refusal whether or not a token is set; success
+  sets an HMAC-signed HttpOnly, Secure, SameSite=Strict cookie for 12h. A live run sets
+  `owner_run` (request-local OWNER_MODE: no visitor caps). admit() rechecks it on every resume.
+- The hosted gallery reads `samples/gallery` (committed by `python -m api.gallery --bake`):
+  brief, metrics, trace and posting title/employer/link/age only, never ad text or raw
+  responses. /health makes no model or database call (uptime monitors ping it).
+- Streamlit: live mode is off unless `ALLOW_LIVE_MODE=true` (default false): a deployed link must not be able
   to spend the job-API budgets. The switch only touches enabled sources.
 - Visitor caps (sources/public.py), enforced in GuardedClient because the mode switch is
   process-wide: unless OWNER_MODE=true, a live call needs a permit for its run id from

@@ -1,0 +1,261 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "jsearch-e7e9a67692",
+        "jsearch-3265dac3ea",
+        "jsearch-0215db64a9",
+        "jsearch-74a4644343",
+        "jsearch-38e1ef2351",
+        "jsearch-c645d305c3",
+        "jsearch-69c1451062",
+        "jsearch-e3a1ac63a9",
+        "jsearch-a251d24b44",
+        "jsearch-8ae7e2b5cb",
+        "jsearch-60816c97f5",
+        "jsearch-30c1ec2a9a",
+        "jsearch-038da22daa",
+        "jsearch-e6e5cb2562",
+        "jsearch-ba4c395738",
+        "jsearch-a0a1da6902",
+        "jsearch-379107003c",
+        "jsearch-83b8d3351e"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "jsearch-a44c0cd8f2",
+        "jsearch-5598f714aa",
+        "jsearch-42f1e4aa47",
+        "jsearch-1cd0385c66",
+        "jsearch-f6b8b998d6"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "jsearch-e520f835c0",
+        "jsearch-e2a1967f12"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "jsearch-00d56d12d1",
+        "jsearch-22266238a5",
+        "jsearch-b2a98e5a6a"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "jsearch-e7e9a67692": {
+      "title": "Software Engineer (Cloud & SaaS Security) - Bangalore - GO/JC/5195/2026",
+      "company": "Golden Opportunities",
+      "url": "https://in.linkedin.com/jobs/view/software-engineer-cloud-saas-security-bangalore-go-jc-5195-2026-at-golden-opportunities-4499721101",
+      "source": "jsearch",
+      "age": 1.9583333333333333
+    },
+    "jsearch-3265dac3ea": {
+      "title": "Senior Software Engineer - Fullstack (GTM)",
+      "company": "LinkedIn",
+      "url": "https://in.linkedin.com/jobs/view/senior-software-engineer-fullstack-gtm-at-linkedin-4501325518",
+      "source": "jsearch",
+      "age": 1.9583333333333333
+    },
+    "jsearch-0215db64a9": {
+      "title": "Lead Full Stack Engineer",
+      "company": "Danaher",
+      "url": "https://jobs.danaher.com/global/en/job/DANAGLOBALR1324555EXTERNALENGLOBAL/Lead-Full-Stack-Engineer",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-74a4644343": {
+      "title": "Specialist Software Engineer - IT (Information Technology) - Bangalore, India",
+      "company": "Societe Generale",
+      "url": "https://careers.societegenerale.com/en/job-offers/specialist-software-engineer-1166-en",
+      "source": "jsearch",
+      "age": 5.958333333333333
+    },
+    "jsearch-38e1ef2351": {
+      "title": "Staff Software Engineer / Builder",
+      "company": "Intuit",
+      "url": "https://jobs.intuit.com/job/bengaluru/staff-software-engineer-builder/27595/104328687024",
+      "source": "jsearch",
+      "age": 4.958333333333333
+    },
+    "jsearch-c645d305c3": {
+      "title": "Principal Software Engineer (MSMQ and .Net)",
+      "company": "Eurofins",
+      "url": "https://in.linkedin.com/jobs/view/principal-software-engineer-msmq-and-net-at-eurofins-4500694602",
+      "source": "jsearch",
+      "age": 1.9583333333333333
+    },
+    "jsearch-69c1451062": {
+      "title": "Software Engineer,  Financial Operations Engineering",
+      "company": "Warner Music Inc.",
+      "url": "https://applycove.com/job/software-engineer-financial-at-warner-music-inc-63886afe-8060-4ca3-a396-b10fe9c3b2e6/",
+      "source": "jsearch",
+      "age": 1.9583333333333333
+    },
+    "jsearch-e3a1ac63a9": {
+      "title": "Application Software Engineer (DevOps)",
+      "company": "Signify Netherlands B.V.",
+      "url": "https://www.careers.signify.com/global/en/job/367341/Application-Software-Engineer-DevOps",
+      "source": "jsearch",
+      "age": 1.9583333333333333
+    },
+    "jsearch-a251d24b44": {
+      "title": "Senior Software Engineer, Google Enterprise Network (Bengaluru)",
+      "company": "Google",
+      "url": "https://www.shine.com/jobs/senior-software-engineer-google-enterprise-network-bengaluru/google/20206523",
+      "source": "jsearch",
+      "age": 4.958333333333333
+    },
+    "jsearch-8ae7e2b5cb": {
+      "title": "Junior Software Engineer – System QA",
+      "company": "Cisco",
+      "url": "https://careers.cisco.com/global/en/job/CISCISGLOBAL2032491EXTERNALENGLOBAL/Junior-Software-Engineer-System-QA",
+      "source": "jsearch",
+      "age": 3.9583333333333335
+    },
+    "jsearch-60816c97f5": {
+      "title": "Software Engineer V",
+      "company": "CareerNet Technologies Pvt Ltd",
+      "url": "https://www.iitjobs.com/job/software-engineer-v-bangalore-karnataka-india-730960",
+      "source": "jsearch",
+      "age": 3.9583333333333335
+    },
+    "jsearch-a44c0cd8f2": {
+      "title": "Sr Software Engineer, Android",
+      "company": "Uber",
+      "url": "https://jobs.uber.com/en/jobs/305375",
+      "source": "jsearch",
+      "age": 10.958333333333334
+    },
+    "jsearch-30c1ec2a9a": {
+      "title": "Workforce Software Engineer (Time & Attendance)",
+      "company": "Swiss Re",
+      "url": "https://careers.swissre.com/job/Bangalore-Workforce-Software-Engineer-%28Time-&-Attendance%29-KA/1463707933/",
+      "source": "jsearch",
+      "age": 5.958333333333333
+    },
+    "jsearch-5598f714aa": {
+      "title": "Software Engineer-Java (Bangalore)",
+      "company": "Dassault Systèmes",
+      "url": "https://www.3ds.com/fr/careers/jobs/software-engineer-java-bangalore-550684",
+      "source": "jsearch",
+      "age": 10.958333333333334
+    },
+    "jsearch-038da22daa": {
+      "title": "Software Engineer III - Java Backend",
+      "company": "JPMorgan Chase",
+      "url": "https://in.jooble.org/jdp/-2385373443520049253",
+      "source": "jsearch",
+      "age": 4.958333333333333
+    },
+    "jsearch-e6e5cb2562": {
+      "title": "Software Engineer (2 to 4 Years) - SRE Tools",
+      "company": "PHONEPE LIMITED",
+      "url": "https://jobs.smartrecruiters.com/PHONEPELIMITED/1000000000008132-software-engineer-2-to-4-years-sre-tools",
+      "source": "jsearch",
+      "age": 4.958333333333333
+    },
+    "jsearch-ba4c395738": {
+      "title": "Software Development Engineer 3",
+      "company": "Adobe",
+      "url": "https://careers.adobe.com/us/en/job/R173822/Software-Development-Engineer-3",
+      "source": "jsearch",
+      "age": 4.958333333333333
+    },
+    "jsearch-a0a1da6902": {
+      "title": "Lead Software Engineer -  Analytics & Data - 10336",
+      "company": "Coupa Software Inc",
+      "url": "https://www.shine.com/jobs/lead-software-engineer-analytics-data/coupa-software-inc/20195230?jobtype=cr&position_in_results=34",
+      "source": "jsearch",
+      "age": 4.958333333333333
+    },
+    "jsearch-379107003c": {
+      "title": "Observability Engineer (Dynatrace Administration) - Bangalore - GO/JC/5211/2026",
+      "company": "Golden Opportunities",
+      "url": "https://in.linkedin.com/jobs/view/observability-engineer-dynatrace-administration-bangalore-go-jc-5211-2026-at-golden-opportunities-4500166603",
+      "source": "jsearch",
+      "age": 0.9583333333333334
+    },
+    "jsearch-e520f835c0": {
+      "title": "Software Developer - High Performance Computing",
+      "company": "ExxonMobil",
+      "url": "https://jobs.exxonmobil.com/ExxonMobil/job/Bangalore-Software-Developer-High-Performance-Computing-KA-560066/1389051000/",
+      "source": "jsearch",
+      "age": 16.958333333333332
+    },
+    "jsearch-83b8d3351e": {
+      "title": "Staff Software Engineer (Ruby on Rails, Dot Net)",
+      "company": "Conga",
+      "url": "https://www.instahyre.com/job-559344-staff-software-engineer-ruby-on-rails-dot-net-at-conga-bangalore/",
+      "source": "jsearch",
+      "age": 4.958333333333333
+    },
+    "jsearch-00d56d12d1": {
+      "title": "Staff Engineer, Software",
+      "company": "Thermo Fisher Scientific",
+      "url": "https://jobs.thermofisher.com/global/en/job/R-01372856/Staff-Engineer-Software",
+      "source": "jsearch",
+      "age": 25.958333333333332
+    },
+    "jsearch-e2a1967f12": {
+      "title": "Senior Software Engineer Specialist",
+      "company": "Veralto Global",
+      "url": "https://jobs.veralto.com/global/en/job/R10269244/Senior-Software-Engineer-Specialist",
+      "source": "jsearch",
+      "age": 17.958333333333332
+    },
+    "jsearch-22266238a5": {
+      "title": "Director of Software Engineering | 15 - 27 Years of Experience | Bangalore Opportunity",
+      "company": "Geektrust",
+      "url": "https://in.linkedin.com/jobs/view/director-of-software-engineering-15-27-years-of-experience-bangalore-opportunity-at-geektrust-4493264812",
+      "source": "jsearch",
+      "age": 21.958333333333332
+    },
+    "jsearch-42f1e4aa47": {
+      "title": "Software Engineer - Python, RAG, LLM, AI/Gen AI, Snowflake",
+      "company": "Cisco",
+      "url": "https://careers.cisco.com/global/en/job/CISCISGLOBAL2030402EXTERNALENGLOBAL/Software-Engineer-Python-RAG-LLM-AI-Gen-AI-Snowflake",
+      "source": "jsearch",
+      "age": 9.958333333333334
+    },
+    "jsearch-1cd0385c66": {
+      "title": "Associate Software Engineer Java Bengaluru",
+      "company": "GLOINNT",
+      "url": "https://www.shine.com/jobs/associate-software-engineer-java-bengaluru/gloinnt/20186316?jobtype=cr&position_in_results=645",
+      "source": "jsearch",
+      "age": 10.958333333333334
+    },
+    "jsearch-b2a98e5a6a": {
+      "title": "Software Engineering Tech Lead",
+      "company": "Philips",
+      "url": "https://www.careers.philips.com/professional/in/en/job/587334/Software-Engineering-Tech-Lead",
+      "source": "jsearch",
+      "age": 22.958333333333332
+    },
+    "jsearch-f6b8b998d6": {
+      "title": "Senior Software Engineer - Flutter",
+      "company": "Playsimple Games",
+      "url": "https://www.instahyre.com/job-540567-senior-software-engineer-flutter-at-playsimple-games-bangalore/",
+      "source": "jsearch",
+      "age": 7.958333333333333
+    }
+  },
+  "recording": {
+    "source": "jsearch",
+    "variant": "software engineer",
+    "location": "bangalore",
+    "country": "in",
+    "remote": false,
+    "max_days_old": 30,
+    "pages": 3
+  },
+  "recorded_at": "2026-12-12T22:20:33.013282+00:00"
+}

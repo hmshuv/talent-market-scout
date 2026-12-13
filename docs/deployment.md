@@ -9,10 +9,11 @@ docker build -t talent-market-scout .
 docker run --rm -p 127.0.0.1:8000:8000 talent-market-scout
 ```
 
-Open [the workspace](http://127.0.0.1:8000) and choose **Samples**. This image ships
-only synthetic postings. The gallery reads saved full-pipeline reports and traces.
-Serving them needs no provider credentials. Prepare private recordings with
-`uv run python -m api.gallery` before mounting the directory. Static fonts are fetched at build time.
+Open [the workspace](http://127.0.0.1:8000) and choose **Sample runs**. The image ships the
+baked gallery (`samples/gallery`: each sample's brief, metrics, trace and posting links, with
+no ad text) and synthetic postings for replay, never raw recordings. Serving the gallery needs
+no provider credentials. `uv run python -m api.gallery` builds samples from local recordings;
+`--bake` copies the servable ones into `samples/gallery`. Static fonts are fetched at build time.
 
 For private analysis with models, export the model keys in your shell first. This
 command passes only those two keys and mounts the local recordings read-only.
@@ -30,29 +31,67 @@ volumes. A process interrupted during computation reports failure on restart.
 Run one Uvicorn worker and one replica. A second instance would need a shared
 job queue and shared admission ledger.
 
-## Free public preview
+## Hosted on Render (free plan)
 
-Choose a [Render free web service](https://render.com/docs/free) for the keyless
-gallery. It supports [Docker](https://render.com/docs/docker), serves HTTPS and
-uses the same image as local development. Free instances sleep after 15 idle minutes,
-can take about a minute to wake and lose local changes at spin-down. The workspace
-shares 750 free instance hours per month. This is suitable for a public sample,
-not durable interviews or metered live runs.
+One Docker container on a [Render free web service](https://render.com/docs/free), built from
+`render.yaml`. No user accounts: visitors browse the gallery and run searches on recorded data;
+only the owner's browser can search JSearch live. Free instances sleep after 15 idle minutes,
+take up to a minute to wake, and lose their disk at every restart or deploy.
 
-`render.yaml` is a Blueprint for exactly this service: Docker, free plan, `/health`,
-both sources in replay, live mode and visitor live runs off, model pacing caps on.
+### 1. Sign up with your personal GitHub
 
-1. In the Render dashboard choose **New > Blueprint**, connect GitHub and pick
-   `hmshuv/talent-market-scout`, branch `main`. Render reads `render.yaml`.
-2. When asked for the `sync: false` values, set `SITE_URL` to the service address
-   (`https://talent-market-scout.onrender.com`, or the name Render assigns). Leave
-   `GOOGLE_API_KEY` and `GROQ_API_KEY` empty for a keyless gallery that can spend nothing.
-   Add them only to allow visitors' replay analyses, which spend model quota.
-3. Choose **Apply**. The first build takes several minutes. `autoDeploy` is off, so later
-   commits deploy only from **Manual Deploy > Deploy latest commit**.
-4. Open `/health` (`{"status":"ok"}`) and `/samples`: `live` and `configured` are false
-   without keys. Open the sample and check the evidence links and both downloads.
-5. If `SITE_URL` changed after the first build, redeploy so link previews use it.
+1. On github.com, sign out of any work account and sign in as **hmshuv**: Render authorises
+   whichever GitHub account the browser is signed in to.
+2. Open [dashboard.render.com](https://dashboard.render.com), choose **GitHub** to sign up and
+   approve Render's GitHub app for **Only select repositories**: `talent-market-scout`.
+
+### 2. Deploy the blueprint
+
+1. In the dashboard choose **New > Blueprint**, pick `hmshuv/talent-market-scout`, branch
+   `main`. Render reads `render.yaml`: one Docker web service, free plan, health check `/health`.
+2. Render asks for every `sync: false` value; set them as below, then choose **Apply**.
+   The first build takes several minutes. `autoDeploy` is off: later commits go live from
+   **Manual Deploy > Deploy latest commit**.
+
+### 3. Environment variables
+
+| Variable | Set to | Why |
+|---|---|---|
+| `SITE_URL` | `https://<service>.onrender.com` | Absolute link-preview URLs. Redeploy if it changes. |
+| `GOOGLE_API_KEY` | your Gemini key | First model in both chains. |
+| `GROQ_API_KEY` | your Groq key | Fallback when Gemini is busy or out of quota. |
+| `JSEARCH_API_KEY` | your OpenWeb Ninja key | The owner's live searches. Visitors never spend it. |
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | your Adzuna keys | Kept for completeness: the web app always replays Adzuna. |
+| `OWNER_TOKEN` | 20+ random characters | Your passcode for **Owner access**. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. |
+| `ALLOW_LIVE_MODE` | `false` (preset) | The web app ignores it; live search needs the owner cookie. |
+| `LLM_REQUESTS_PER_MINUTE` | `10` (preset) | Pacing under the free model tiers. |
+| `LLM_MAX_CONCURRENT_CALLS` | `2` (preset) | Parallel analysis batches cannot burst the free tiers. |
+| `FAST_MODELS`, `QUALITY_MODELS` | preset | The model chains; a model whose key is missing is skipped. |
+
+The presets also keep `ADZUNA_MODE` and `JSEARCH_MODE` on `replay`, `OWNER_MODE=false` and the
+visitor live caps at 0. Without model keys the gallery still works and new searches are refused.
+
+### 4. Check it
+
+Open `/health` (`{"status":"ok"}`, no model or database call) and the workspace. The gallery
+lists the baked samples (`samples/gallery`: briefs, metrics, traces and posting links; no ad
+text or raw responses), so it works after every restart. Choose **Owner access**, enter
+`OWNER_TOKEN`: the mode switch then offers **Live data · JSearch** in this browser for 12 hours.
+A wrong passcode gets the same answer as an unset token; 5 wrong tries per address lock it for
+15 minutes. Behind Render's proxy many visitors can share one address, so a stranger guessing
+can delay your unlock by up to 15 minutes but never get in.
+
+The JSearch call ledger lives on the container's disk, which a free instance loses at every
+restart: after a restart it starts from zero and cannot know about earlier calls this month.
+Check the remaining credits in the OpenWeb Ninja dashboard before a long live session.
+
+### 5. Keep it awake (optional)
+
+A free uptime monitor stops the instance sleeping between visits. In
+[UptimeRobot](https://uptimerobot.com) (free plan) choose **New monitor > HTTP(s)**, URL
+`https://<service>.onrender.com/health`, interval **10 minutes**, and an email alert contact.
+`/health` touches no model or database, so each ping is free. A service awake all month uses
+about 744 of the workspace's 750 free instance hours, so keep only this one free service awake.
 
 Never publish the local recordings or copy a local environment file into an image.
 The container ignores forwarded addresses. Behind a proxy, visitors can share the

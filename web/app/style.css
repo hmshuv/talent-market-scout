@@ -227,6 +227,19 @@ nav button,
 .rowhead button {
   min-height: 36px;
 }
+/* The owner's way in: present but quiet, since visitors have no use for it. */
+nav .linkish {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+dialog form label {
+  display: block;
+  margin-bottom: 6px;
+}
+dialog form input {
+  margin-bottom: 12px;
+}
 .mode,
 header select {
   border: 1px solid var(--rule);
@@ -492,7 +505,83 @@ summary::marker {
   border-radius: 50%;
 }
 .trace strong {
-  text-transform: capitalize;
+  color: var(--ink);
+}
+.trace li p {
+  margin: 4px 0;
+}
+.trace .answered {
+  color: var(--ink);
+}
+.reasoning {
+  font-style: italic;
+}
+.technical {
+  margin-top: 4px;
+}
+.technical summary {
+  font-size: 12px;
+}
+/* The agent's presence: its logo bars move with what it is doing. Transform and opacity
+   only, loops under 2s, the accent colour it already has; still under reduced motion. */
+.agent-mark {
+  flex: none;
+  color: var(--accent);
+}
+.agent-mark .bar {
+  stroke: currentColor;
+  stroke-width: 2.3;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.agent-mark[data-state='thinking'] .bar {
+  animation: mark-pulse 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.12s);
+}
+.agent-mark[data-state='searching'] .bar {
+  animation: mark-sweep 1.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.15s);
+}
+.agent-mark[data-state='done'] .bar {
+  animation: mark-settle 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 0.08s);
+}
+@keyframes mark-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes mark-sweep {
+  30% {
+    transform: scaleY(0.45);
+    opacity: 0.5;
+  }
+}
+@keyframes mark-settle {
+  from {
+    transform: scaleY(0.35);
+    opacity: 0.4;
+  }
+}
+.agent-turn,
+.agent-say {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 15px 0;
+}
+.agent-turn .agent {
+  margin: 0;
+  border-left: 0;
+  padding-left: 0;
+}
+.agent-say ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+}
+.agent-say li:last-child {
   color: var(--ink);
 }
 .trace-detail,
@@ -894,6 +983,12 @@ dialog::backdrop {
     scroll-behavior: auto !important;
     animation: none !important;
     transition: none !important;
+  }
+  /* The agent mark stays in its final, chart-shaped state. */
+  .agent-mark .bar {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
   }
 }
 .caption {

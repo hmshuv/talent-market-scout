@@ -11,6 +11,9 @@
 !tests/fixtures/
 !tests/fixtures/**/*.json
 !tests/fixtures/reports/*/brief.md
+!samples/
+!samples/gallery/
+!samples/gallery/*/*.json
 !web/
 !web/package*.json
 !web/tsconfig.json

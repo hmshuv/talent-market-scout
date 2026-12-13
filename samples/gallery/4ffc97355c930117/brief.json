@@ -1,0 +1,534 @@
+{
+  "role": "Business Intelligence Analyst",
+  "location": "Bangalore",
+  "generated_at": "2026-12-13T12:22:09.843676Z",
+  "summary": "There are 16 live ads listed on Adzuna and 22 job ads analysed for Business Intelligence Analyst in Bangalore. No stated salary is available in the 22 analysed job ads, so treat it as a rough guide. State the salary range in the ad since all competing postings do not.",
+  "insights": [
+    {
+      "dimension": "demand",
+      "statement": "22 job ads analysed.",
+      "confidence": "Medium",
+      "confidence_reason": "22 relevant postings",
+      "posting_count": 22,
+      "evidence_ids": [
+        "5993036576",
+        "5992088766",
+        "5994074692",
+        "5969569058",
+        "5983568755",
+        "5971227025",
+        "5969966402",
+        "5974797440",
+        "jsearch-d63907dd91",
+        "jsearch-78ebca1b17",
+        "jsearch-5007bac22b",
+        "jsearch-1aa17445dc",
+        "jsearch-be4bc17e40",
+        "jsearch-74c31eda1b",
+        "jsearch-9359225a08",
+        "jsearch-0c4097d303",
+        "jsearch-5aeac2439f",
+        "jsearch-49fe986f7a",
+        "jsearch-66509265a8",
+        "jsearch-e24feb01cd",
+        "jsearch-b2ac6246b4",
+        "jsearch-9b54275955"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "15 of 22 (68%) posted in the last 14 days.",
+      "confidence": "Medium",
+      "confidence_reason": "22 dated postings",
+      "posting_count": 15,
+      "evidence_ids": [
+        "5993036576",
+        "5992088766",
+        "5994074692",
+        "5983568755",
+        "jsearch-d63907dd91",
+        "jsearch-78ebca1b17",
+        "jsearch-1aa17445dc",
+        "jsearch-74c31eda1b",
+        "jsearch-9359225a08",
+        "jsearch-5aeac2439f",
+        "jsearch-49fe986f7a",
+        "jsearch-66509265a8",
+        "jsearch-e24feb01cd",
+        "jsearch-b2ac6246b4",
+        "jsearch-9b54275955"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "The top hiring employers are Allegis Global Solutions (4), TE Connectivity (4), and Amazon (3).",
+      "confidence": "Medium",
+      "confidence_reason": "22 postings",
+      "posting_count": 11,
+      "evidence_ids": [
+        "5969569058",
+        "5983568755",
+        "5971227025",
+        "5969966402",
+        "5993036576",
+        "5992088766",
+        "jsearch-5aeac2439f",
+        "jsearch-e24feb01cd",
+        "5974797440",
+        "jsearch-66509265a8",
+        "jsearch-b2ac6246b4"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "compensation",
+      "statement": "0 of 22 (0%) state pay.",
+      "confidence": "Medium",
+      "confidence_reason": "22 postings checked for pay",
+      "posting_count": 0,
+      "evidence_ids": [],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "skills",
+      "statement": "The most requested skills are Power BI (8), SQL (8), and Tableau (7).",
+      "confidence": "Low",
+      "confidence_reason": "12 postings list skills, Power BI in 8 of 12",
+      "posting_count": 12,
+      "evidence_ids": [
+        "jsearch-d63907dd91",
+        "jsearch-5007bac22b",
+        "jsearch-1aa17445dc",
+        "jsearch-be4bc17e40",
+        "jsearch-74c31eda1b",
+        "jsearch-49fe986f7a",
+        "jsearch-66509265a8",
+        "jsearch-9b54275955",
+        "jsearch-78ebca1b17",
+        "jsearch-9359225a08",
+        "jsearch-0c4097d303",
+        "jsearch-b2ac6246b4"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    }
+  ],
+  "recommendations": {
+    "skill_categories": {
+      "Power BI": "Analytics",
+      "SQL": "Databases",
+      "Tableau": "Analytics",
+      "ETL": "Analytics",
+      "Python": "Programming"
+    },
+    "suggested_title": "Business Intelligence Analyst",
+    "title_note": "",
+    "salary_band": null,
+    "lead_skills": [
+      "Power BI",
+      "SQL",
+      "Tableau",
+      "ETL",
+      "Python"
+    ],
+    "lead_skills_confidence": "Low",
+    "lead_skills_reason": "12 postings list skills, top skill in 8 of 12",
+    "ad_tips": [
+      {
+        "key": "tip.show_salary",
+        "text": "Show the salary range in the ad: 100% of competing postings (22 of 22) don't, so a stated range stands out.",
+        "posting_count": 22,
+        "evidence_ids": [
+          "5993036576",
+          "5992088766",
+          "5994074692",
+          "5969569058",
+          "5983568755",
+          "5971227025",
+          "5969966402",
+          "5974797440",
+          "jsearch-d63907dd91",
+          "jsearch-78ebca1b17",
+          "jsearch-5007bac22b",
+          "jsearch-1aa17445dc",
+          "jsearch-be4bc17e40",
+          "jsearch-74c31eda1b",
+          "jsearch-9359225a08",
+          "jsearch-0c4097d303",
+          "jsearch-5aeac2439f",
+          "jsearch-49fe986f7a",
+          "jsearch-66509265a8",
+          "jsearch-e24feb01cd",
+          "jsearch-b2ac6246b4",
+          "jsearch-9b54275955"
+        ]
+      },
+      {
+        "key": "tip.state_work_mode",
+        "text": "State the work mode (on-site, hybrid or remote): 91% of competing postings (20 of 22) don't say.",
+        "posting_count": 20,
+        "evidence_ids": [
+          "5993036576",
+          "5992088766",
+          "5994074692",
+          "5969569058",
+          "5983568755",
+          "5971227025",
+          "5969966402",
+          "5974797440",
+          "jsearch-d63907dd91",
+          "jsearch-5007bac22b",
+          "jsearch-1aa17445dc",
+          "jsearch-74c31eda1b",
+          "jsearch-9359225a08",
+          "jsearch-0c4097d303",
+          "jsearch-5aeac2439f",
+          "jsearch-49fe986f7a",
+          "jsearch-66509265a8",
+          "jsearch-e24feb01cd",
+          "jsearch-b2ac6246b4",
+          "jsearch-9b54275955"
+        ]
+      },
+      {
+        "key": "tip.post_soon",
+        "text": "Post soon and refresh the ad weekly: 68% of postings (15 of 22) went up in the last 14 days, so newer ads quickly push older ones down.",
+        "posting_count": 15,
+        "evidence_ids": [
+          "5993036576",
+          "5992088766",
+          "5994074692",
+          "5983568755",
+          "jsearch-d63907dd91",
+          "jsearch-78ebca1b17",
+          "jsearch-1aa17445dc",
+          "jsearch-74c31eda1b",
+          "jsearch-9359225a08",
+          "jsearch-5aeac2439f",
+          "jsearch-49fe986f7a",
+          "jsearch-66509265a8",
+          "jsearch-e24feb01cd",
+          "jsearch-b2ac6246b4",
+          "jsearch-9b54275955"
+        ]
+      },
+      {
+        "key": "tip.split_skills",
+        "text": "List Power BI (67%), SQL (67%), Tableau (58%), ETL (50%) and Python (50%) as must-haves and Databricks, R and Google Cloud Platform as nice-to-haves (shares of the 12 ads that list skills), so the ad doesn't read as a wish list.",
+        "posting_count": 12,
+        "evidence_ids": [
+          "jsearch-d63907dd91",
+          "jsearch-5007bac22b",
+          "jsearch-1aa17445dc",
+          "jsearch-be4bc17e40",
+          "jsearch-74c31eda1b",
+          "jsearch-49fe986f7a",
+          "jsearch-66509265a8",
+          "jsearch-9b54275955",
+          "jsearch-78ebca1b17",
+          "jsearch-9359225a08",
+          "jsearch-0c4097d303",
+          "jsearch-b2ac6246b4"
+        ]
+      },
+      {
+        "key": "tip.where_to_post",
+        "text": "Post on LinkedIn first: it carries 36% of the competing ads whose job board we know (5 of 14). This reflects the sources we searched, not the whole market.",
+        "posting_count": 5,
+        "evidence_ids": [
+          "jsearch-d63907dd91",
+          "jsearch-5007bac22b",
+          "jsearch-1aa17445dc",
+          "jsearch-b2ac6246b4",
+          "jsearch-9b54275955"
+        ]
+      }
+    ],
+    "skill_tiers": {
+      "must_have": [
+        {
+          "label": "Power BI",
+          "count": 8,
+          "share": 0.6666666666666666,
+          "evidence_ids": [
+            "jsearch-d63907dd91",
+            "jsearch-5007bac22b",
+            "jsearch-1aa17445dc",
+            "jsearch-be4bc17e40",
+            "jsearch-74c31eda1b",
+            "jsearch-49fe986f7a",
+            "jsearch-66509265a8",
+            "jsearch-9b54275955"
+          ]
+        },
+        {
+          "label": "SQL",
+          "count": 8,
+          "share": 0.6666666666666666,
+          "evidence_ids": [
+            "jsearch-d63907dd91",
+            "jsearch-78ebca1b17",
+            "jsearch-5007bac22b",
+            "jsearch-9359225a08",
+            "jsearch-0c4097d303",
+            "jsearch-49fe986f7a",
+            "jsearch-b2ac6246b4",
+            "jsearch-9b54275955"
+          ]
+        },
+        {
+          "label": "Tableau",
+          "count": 7,
+          "share": 0.5833333333333334,
+          "evidence_ids": [
+            "jsearch-d63907dd91",
+            "jsearch-78ebca1b17",
+            "jsearch-5007bac22b",
+            "jsearch-74c31eda1b",
+            "jsearch-9359225a08",
+            "jsearch-66509265a8",
+            "jsearch-b2ac6246b4"
+          ]
+        },
+        {
+          "label": "ETL",
+          "count": 6,
+          "share": 0.5,
+          "evidence_ids": [
+            "jsearch-78ebca1b17",
+            "jsearch-5007bac22b",
+            "jsearch-1aa17445dc",
+            "jsearch-9359225a08",
+            "jsearch-0c4097d303",
+            "jsearch-b2ac6246b4"
+          ]
+        },
+        {
+          "label": "Python",
+          "count": 6,
+          "share": 0.5,
+          "evidence_ids": [
+            "jsearch-5007bac22b",
+            "jsearch-1aa17445dc",
+            "jsearch-74c31eda1b",
+            "jsearch-0c4097d303",
+            "jsearch-66509265a8",
+            "jsearch-b2ac6246b4"
+          ]
+        }
+      ],
+      "common": [
+        {
+          "label": "Databricks",
+          "count": 4,
+          "share": 0.3333333333333333,
+          "evidence_ids": [
+            "jsearch-74c31eda1b",
+            "jsearch-9359225a08",
+            "jsearch-0c4097d303",
+            "jsearch-9b54275955"
+          ]
+        },
+        {
+          "label": "R",
+          "count": 4,
+          "share": 0.3333333333333333,
+          "evidence_ids": [
+            "jsearch-5007bac22b",
+            "jsearch-1aa17445dc",
+            "jsearch-66509265a8",
+            "jsearch-b2ac6246b4"
+          ]
+        },
+        {
+          "label": "Google Cloud Platform",
+          "count": 3,
+          "share": 0.25,
+          "evidence_ids": [
+            "jsearch-78ebca1b17",
+            "jsearch-74c31eda1b",
+            "jsearch-0c4097d303"
+          ]
+        }
+      ],
+      "differentiators": [],
+      "base": 12,
+      "caveat": null
+    },
+    "channels": {
+      "key": "channels",
+      "text": "Competitors advertise mostly on LinkedIn (36%) and Shine (21%), of the 14 ads whose job board we know. Another 8 came through Adzuna, which doesn't say where they were first posted. This reflects the sources we searched, not the whole market.",
+      "evidence_ids": [
+        "jsearch-d63907dd91",
+        "jsearch-5007bac22b",
+        "jsearch-1aa17445dc",
+        "jsearch-b2ac6246b4",
+        "jsearch-9b54275955",
+        "jsearch-78ebca1b17",
+        "jsearch-be4bc17e40",
+        "jsearch-0c4097d303"
+      ]
+    }
+  },
+  "hiring_outlook": {
+    "label": "Hard to fill",
+    "lean": null,
+    "reason": "16 ads listed on Adzuna makes hiring harder because a small set of comparable openings raises the difficulty estimate.",
+    "score": 0.7987012987012987,
+    "confidence": "Medium",
+    "confidence_reason": "3 of 5 signals had enough data",
+    "caveat": "We can see how many companies are hiring, not how many people are looking.",
+    "implication": "Expect a long search: show pay, reply to applicants within days, and consider widening the location or the experience you ask for."
+  },
+  "run_notes": {
+    "display_currency": null,
+    "questions_asked": [],
+    "plan_edits": [
+      "title_variants: ['business intelligence analyst', 'bi analyst'] -> ['business intelligence analyst']"
+    ],
+    "postings_fetched": 33,
+    "postings_after_dedupe": 33,
+    "postings_relevant_by_title": 16,
+    "postings_analysed": 22,
+    "market_total": 16,
+    "data_gaps": [
+      "no usable stated salary in 100% of postings (22 of 22); too few to report",
+      "work mode not stated in 91% of postings (20 of 22); too few to report"
+    ],
+    "broaden_attempts": 2,
+    "source_split": {
+      "JSearch": 17,
+      "Adzuna": 16
+    },
+    "duplicates_removed": 0,
+    "publishers": {
+      "Adzuna": 16,
+      "LinkedIn": 7,
+      "Shine": 3,
+      "Jobrapido.com": 2,
+      "JobLeads": 2,
+      "Jooble": 1,
+      "NextHire": 1,
+      "Talent.com": 1
+    },
+    "searches": [
+      "'business intelligence analyst' in Bangalore, India, posted in the last 30 days: 33 postings (Adzuna 16, JSearch 17)",
+      "'business intelligence analyst' in Bangalore, India, posted in the last 90 days: no results available",
+      "'business intelligence analyst' in all of India, posted in the last 90 days: no results available"
+    ],
+    "assumptions": [
+      "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+      "A posting's pay is the midpoint of its stated range.",
+      "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+      "A stated salary with no currency is taken to be in the country's currency.",
+      "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+      "Adzuna returns only a snippet of each description, so skill shares undercount how often a skill is really asked for; they are comparable with each other, not absolute.",
+      "Location analysed: Bangalore."
+    ],
+    "warnings": [
+      "Only 16 relevant postings (target 30): widened to postings from the last 90 days (was 30).",
+      "Only 16 relevant postings (target 30): widened the search from Bangalore to all of India.",
+      "Only 16 relevant postings after 2 of 2 broadening step(s) (target 30); figures from this sample carry lower confidence.",
+      "11 posting(s) judged to be a different role were excluded (postings 5986169743, 5994791904, 5990725079, 5970266385, 5971227393, 5979584405, 5990725171, 5982300432, jsearch-f1a1d96109, jsearch-3aff1410b7, jsearch-dc5319f7ca)."
+    ],
+    "technical": {
+      "notes": [
+        "Skipped 'business intelligence analyst in bangalore' (in, month) page 3: JSEARCH_MODE=replay never calls the API.",
+        "No replay fixture for Adzuna 'business intelligence analyst' in bangalore (in) page 1 (fixtures/live/adzuna/ea55dd12fafa07ec.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'business intelligence analyst in bangalore' (in, all) page 1 (fixtures/live/jsearch/961bad7cc36963b1.json). Record it once with JSEARCH_MODE=live.",
+        "No replay fixture for Adzuna 'business intelligence analyst' country-wide (in) page 1 (fixtures/live/adzuna/ff1e7c7fcd9cb2c1.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'business intelligence analyst in india' (in, all) page 1 (fixtures/live/jsearch/e5fbdc7ca584d5d7.json). Record it once with JSEARCH_MODE=live.",
+        "Dropped 1 extracted skill(s) across 1 posting(s) because the posting text does not name them: ordinating SQL."
+      ],
+      "queries_run": [
+        "Model call 1: search_jobs(title_variants=['business intelligence analyst'], location='Bangalore', country='in', max_days_old=30, target_postings=100)",
+        "Adzuna 'business intelligence analyst' in bangalore (in) page 1: 16 postings [fixture]",
+        "JSearch 'business intelligence analyst in bangalore' (in, month) page 1: 10 postings [fixture]",
+        "JSearch 'business intelligence analyst in bangalore' (in, month) page 2: 7 postings [fixture]",
+        "Model call 2: search_jobs(title_variants=['business intelligence analyst'], location='Bangalore', country='in', max_days_old=90, target_postings=100)",
+        "Adzuna 'business intelligence analyst' in bangalore (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'business intelligence analyst in bangalore' (in, all) page 1: 0 postings [unrecorded]",
+        "Model call 3: search_jobs(title_variants=['business intelligence analyst'], location='India', country='in', max_days_old=90, target_postings=100, scope='country')",
+        "Adzuna 'business intelligence analyst' country-wide (in) page 1: 0 postings [unrecorded]",
+        "JSearch 'business intelligence analyst in india' (in, all) page 1: 0 postings [unrecorded]"
+      ],
+      "models_used": [
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite"
+      ],
+      "models_out_of_quota": [
+        "google:gemini-3.8-flash: quota used up until 14 Dec 2026 08:00 UTC (daily quota)"
+      ],
+      "extraction_cache_hits": 0
+    }
+  },
+  "bottom_line": [
+    {
+      "key": "bottom.offer",
+      "text": "Pay data is thin: none of the 22 ads states a salary. Set pay from your own recent offers, and state a range in the ad to stand out.",
+      "evidence_ids": []
+    },
+    {
+      "key": "bottom.difficulty",
+      "text": "Hard to fill. Expect a long search: show pay, reply to applicants within days, and consider widening the location or the experience you ask for.",
+      "evidence_ids": [
+        "5993036576",
+        "5992088766",
+        "5994074692",
+        "5969569058",
+        "5983568755",
+        "5971227025",
+        "5969966402",
+        "5974797440",
+        "jsearch-d63907dd91",
+        "jsearch-78ebca1b17",
+        "jsearch-5007bac22b",
+        "jsearch-1aa17445dc",
+        "jsearch-be4bc17e40",
+        "jsearch-74c31eda1b",
+        "jsearch-9359225a08",
+        "jsearch-0c4097d303",
+        "jsearch-5aeac2439f",
+        "jsearch-49fe986f7a",
+        "jsearch-66509265a8",
+        "jsearch-e24feb01cd",
+        "jsearch-b2ac6246b4",
+        "jsearch-9b54275955"
+      ]
+    },
+    {
+      "key": "bottom.lead",
+      "text": "Lead the ad with Power BI, SQL and Tableau: 8, 8 and 7 of the 12 ads that list skills ask for them.",
+      "evidence_ids": [
+        "jsearch-d63907dd91",
+        "jsearch-5007bac22b",
+        "jsearch-1aa17445dc",
+        "jsearch-be4bc17e40",
+        "jsearch-74c31eda1b",
+        "jsearch-49fe986f7a",
+        "jsearch-66509265a8",
+        "jsearch-9b54275955",
+        "jsearch-78ebca1b17",
+        "jsearch-9359225a08",
+        "jsearch-0c4097d303",
+        "jsearch-b2ac6246b4"
+      ]
+    }
+  ]
+}

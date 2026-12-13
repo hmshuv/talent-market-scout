@@ -1,0 +1,252 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "jsearch-f140bd5382",
+        "jsearch-06b430f9bf",
+        "jsearch-d392b98606",
+        "jsearch-01a945c0e6",
+        "jsearch-273be73c7b",
+        "jsearch-52f6e2d68e",
+        "jsearch-685bd6a73b",
+        "jsearch-0d28d45d1f",
+        "jsearch-4b7049888e",
+        "jsearch-26b4a1675d",
+        "jsearch-518c13bd4c",
+        "jsearch-dea0aa482b",
+        "jsearch-b4a73c21c2",
+        "jsearch-112ce973f4",
+        "jsearch-7f5f003b4a",
+        "jsearch-cdf6ee33e0"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "jsearch-04d3a83aff",
+        "jsearch-8e8e182a28",
+        "jsearch-a4be83998f",
+        "jsearch-42f0c41755"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "jsearch-2af7bff006",
+        "jsearch-4d91b5b388",
+        "jsearch-36e89acb28",
+        "jsearch-6a2db63bbd"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "jsearch-b582ab2bc2",
+        "jsearch-d64dbb344e"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "jsearch-f140bd5382": {
+      "title": "Sr Product Manager | Bangalore, IN",
+      "company": "PayPal, Inc.",
+      "url": "https://www.efinancialcareers.com/jobs-India-Bangalore-Sr_Product_Manager.id25075579",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-06b430f9bf": {
+      "title": "Senior Product Manager, New Ventures",
+      "company": "Toast",
+      "url": "https://careers.toasttab.com/jobs/senior-product-manager-new-ventures-bengaluru-karnataka-india",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-d392b98606": {
+      "title": "STAFF, PRODUCT MANAGER",
+      "company": "Walmart Global Tech India",
+      "url": "https://in.linkedin.com/jobs/view/staff-product-manager-at-walmart-global-tech-india-4490626920",
+      "source": "jsearch",
+      "age": 4.0
+    },
+    "jsearch-01a945c0e6": {
+      "title": "IMFT Technical Product Manager",
+      "company": "Johnson & Johnson Services, Inc.",
+      "url": "https://www.careers.jnj.com/ko-kr/jobs/r-116023/imft-technical-product-manager/",
+      "source": "jsearch",
+      "age": 1.0
+    },
+    "jsearch-273be73c7b": {
+      "title": "Principal Product Manager Financial Consolidation and Close",
+      "company": "Oracle",
+      "url": "https://in.jooble.org/jdp/8359564346316510479",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-04d3a83aff": {
+      "title": "Growth Product Manager",
+      "company": "Vedantu",
+      "url": "https://in.linkedin.com/jobs/view/growth-product-manager-at-vedantu-4497509115",
+      "source": "jsearch",
+      "age": 8.0
+    },
+    "jsearch-52f6e2d68e": {
+      "title": "Sr Product Manager (Alternate Payment Methods)",
+      "company": "Booking Holdings",
+      "url": "https://jobs.booking.com/early-careers-page/jobs/30603?lang=en-us",
+      "source": "jsearch",
+      "age": 4.0
+    },
+    "jsearch-685bd6a73b": {
+      "title": "Senior Manager, Product Management",
+      "company": "Capital One",
+      "url": "https://www.capitalonecareers.com/job/bengaluru/senior-manager-product-management/1732/104381390320",
+      "source": "jsearch",
+      "age": 3.0
+    },
+    "jsearch-0d28d45d1f": {
+      "title": "Product Manager - FinTech Partner Master Data",
+      "company": "Booking.com",
+      "url": "https://apna.co/job/bengaluru/product-manager-1479912418",
+      "source": "jsearch",
+      "age": 2.0
+    },
+    "jsearch-4b7049888e": {
+      "title": "Sr Product Manager",
+      "company": "TARGET",
+      "url": "https://indiajobs.target.com/job/bengaluru/sr-product-manager/34386/104352838096",
+      "source": "jsearch",
+      "age": 4.0
+    },
+    "jsearch-26b4a1675d": {
+      "title": "Product Manager/Consultant - Retail/Logistics/E-Commerce Domain",
+      "company": "Infosys Limited",
+      "url": "https://in.jooble.org/jdp/-7008041701809575712",
+      "source": "jsearch",
+      "age": 2.0
+    },
+    "jsearch-518c13bd4c": {
+      "title": "Product Owner and IT Manager",
+      "company": "Avvanz Pte Ltd",
+      "url": "https://www.simplyhired.co.in/job/M8MCewrW9upo73CiMbmL7AEgc0sI_UW3UvtJSR00sVjZns2qopa_zA",
+      "source": "jsearch",
+      "age": 2.0
+    },
+    "jsearch-dea0aa482b": {
+      "title": "PRODUCT MANAGER – NETWORK SERVICES",
+      "company": "Vrinda International",
+      "url": "https://in.talent.com/view?id=649509758702529409",
+      "source": "jsearch",
+      "age": 3.0
+    },
+    "jsearch-2af7bff006": {
+      "title": "Product Manager - Customer Management",
+      "company": "Google",
+      "url": "https://www.shine.com/jobs/product-manager-customer-management/google/20121710",
+      "source": "jsearch",
+      "age": 19.0
+    },
+    "jsearch-b4a73c21c2": {
+      "title": "Product Manager / Senior Product Owner - Trade Finance",
+      "company": "Adria Business & Technology",
+      "url": "https://www.instahyre.com/job-561846-product-manager-senior-product-owner-trade-finance-at-adria-business-technology-bangalore/",
+      "source": "jsearch",
+      "age": 4.0
+    },
+    "jsearch-8e8e182a28": {
+      "title": "Product Manager – Platformisation & Integration",
+      "company": "TAC Security",
+      "url": "https://in.linkedin.com/jobs/view/product-manager-%E2%80%93-platformisation-integration-at-tac-security-4496321594",
+      "source": "jsearch",
+      "age": 12.0
+    },
+    "jsearch-112ce973f4": {
+      "title": "Senior Product Manager - AI & Data Governance",
+      "company": "Ernst & Young LLP ( EY India )",
+      "url": "https://apna.co/job/bengaluru/senior-product-manager-1516756155",
+      "source": "jsearch",
+      "age": 3.0
+    },
+    "jsearch-e69e61e85f": {
+      "title": "Assistant Product Manager (New Product Development)",
+      "company": "job basket",
+      "url": "https://www.shine.com/jobs/assistant-product-manager-new-product-development/job-basket/20195613",
+      "source": "jsearch",
+      "age": null
+    },
+    "jsearch-7f5f003b4a": {
+      "title": "Product Manager PMS AIF",
+      "company": "Weekday AI",
+      "url": "https://in.jooble.org/jdp/-6045580265074097192",
+      "source": "jsearch",
+      "age": 4.0
+    },
+    "jsearch-a4be83998f": {
+      "title": "SAP Product Manager-Sales and Distribution",
+      "company": "iXceed Solutions",
+      "url": "https://www.simplyhired.co.in/job/ZMg_rdq73Ida0hxKTMtUqDHoNXU--4BEFlrUvq6nerZTrqxY5s_ymA",
+      "source": "jsearch",
+      "age": 11.0
+    },
+    "jsearch-4d91b5b388": {
+      "title": "Product Manager - Organic Social",
+      "company": "TARGET",
+      "url": "https://indiajobs.target.com/job/bengaluru/product-manager-organic-social/34386/103830815280",
+      "source": "jsearch",
+      "age": 16.0
+    },
+    "jsearch-36e89acb28": {
+      "title": "Product Manager - Consumer Growth",
+      "company": "Rupeek",
+      "url": "https://in.linkedin.com/jobs/view/product-manager-consumer-growth-at-rupeek-4494905313",
+      "source": "jsearch",
+      "age": 16.0
+    },
+    "jsearch-b582ab2bc2": {
+      "title": "Senior Director of Product Management",
+      "company": "Netapp",
+      "url": "https://www.nexthireconsulting.com/jobs/view/senior-director-of-product-management-at-netapp-bengaluru-bsw64k63cy/",
+      "source": "jsearch",
+      "age": 22.0
+    },
+    "jsearch-cdf6ee33e0": {
+      "title": "Senior Product Manager - Alternative Payment Methods",
+      "company": "Booking.com",
+      "url": "https://apna.co/job/bengaluru/sr-product-manager-alternate-payment-methods-1106965095",
+      "source": "jsearch",
+      "age": 2.0
+    },
+    "jsearch-42f0c41755": {
+      "title": "Senior Product Manager, Fraud & Risk",
+      "company": "Tala",
+      "url": "https://www.foundit.in/job/senior-product-manager-fraud-risk-tala-bengaluru-bangalore-69961262",
+      "source": "jsearch",
+      "age": 13.0
+    },
+    "jsearch-d64dbb344e": {
+      "title": "AI Product Manager (M/F)",
+      "company": "AIRBUS INDIA PRIVATE LIMITED",
+      "url": "https://www.aerocontact.com/en/aerospace-aviation-jobs/ai-product-manager-hf~1212507.html",
+      "source": "jsearch",
+      "age": 21.0
+    },
+    "jsearch-6a2db63bbd": {
+      "title": "Product Manager - Payments & Transactions - FinTech",
+      "company": "Hirepedia",
+      "url": "https://www.iimjobs.com/j/product-manager-payments-and-transactions-fintech-1748057",
+      "source": "jsearch",
+      "age": 18.0
+    }
+  },
+  "recording": {
+    "source": "jsearch",
+    "variant": "product manager",
+    "location": "bangalore",
+    "country": "in",
+    "remote": false,
+    "max_days_old": 30,
+    "pages": 3
+  },
+  "recorded_at": "2026-12-12T22:20:35.556132+00:00"
+}

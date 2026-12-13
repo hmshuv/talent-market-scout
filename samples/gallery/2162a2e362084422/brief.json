@@ -1,0 +1,357 @@
+{
+  "role": "Software Engineer",
+  "location": "New York",
+  "generated_at": "2026-12-13T09:12:09.360165Z",
+  "summary": "29 Software Engineer postings in New York were found, and 27 of the 29 analysed (93%) went up in the last 14 days. Median annual pay is $212,750 with the middle 50 % ranging from $185,790 to $239,850, based on 14 disclosed salaries. To stay competitive, post the ad soon and refresh it weekly, and make the senior level explicit in the title.",
+  "insights": [
+    {
+      "dimension": "demand",
+      "statement": "29 postings analysed.",
+      "confidence": "Medium",
+      "confidence_reason": "29 relevant postings",
+      "posting_count": 29,
+      "evidence_ids": [
+        "jsearch-651bfa1ff5",
+        "jsearch-13489cadc1",
+        "jsearch-008ef67446",
+        "jsearch-4ab418df88",
+        "jsearch-9d46889d82",
+        "jsearch-1e8de7b0c1",
+        "jsearch-26536b2529",
+        "jsearch-9d9de0117a",
+        "jsearch-97520fd5df",
+        "jsearch-4a17e9619c",
+        "jsearch-6c10b0a851",
+        "jsearch-792d6f942e",
+        "jsearch-262caab507",
+        "jsearch-20f42e159a",
+        "jsearch-2084cf1f96",
+        "jsearch-a1ce9d3dff",
+        "jsearch-b33b06e031",
+        "jsearch-84a429d865",
+        "jsearch-a36c905465",
+        "jsearch-d5d709aa8f",
+        "jsearch-278c6f6245",
+        "jsearch-e02981cc84",
+        "jsearch-084e530cd1",
+        "jsearch-ea1a0ad3d6",
+        "jsearch-482841b0e6",
+        "jsearch-ef78152abb",
+        "jsearch-6221b60750",
+        "jsearch-c815dc17c8",
+        "jsearch-06dba2b248"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "demand",
+      "statement": "27 of 29 (93%) posted in the last 14 days.",
+      "confidence": "Medium",
+      "confidence_reason": "29 dated postings",
+      "posting_count": 27,
+      "evidence_ids": [
+        "jsearch-651bfa1ff5",
+        "jsearch-13489cadc1",
+        "jsearch-008ef67446",
+        "jsearch-4ab418df88",
+        "jsearch-9d46889d82",
+        "jsearch-1e8de7b0c1",
+        "jsearch-26536b2529",
+        "jsearch-9d9de0117a",
+        "jsearch-97520fd5df",
+        "jsearch-4a17e9619c",
+        "jsearch-6c10b0a851",
+        "jsearch-792d6f942e",
+        "jsearch-262caab507",
+        "jsearch-20f42e159a",
+        "jsearch-2084cf1f96",
+        "jsearch-a1ce9d3dff",
+        "jsearch-b33b06e031",
+        "jsearch-84a429d865",
+        "jsearch-a36c905465",
+        "jsearch-d5d709aa8f",
+        "jsearch-278c6f6245",
+        "jsearch-e02981cc84",
+        "jsearch-084e530cd1",
+        "jsearch-ef78152abb",
+        "jsearch-6221b60750",
+        "jsearch-c815dc17c8",
+        "jsearch-06dba2b248"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "compensation",
+      "statement": "Median annual pay is $212,750 and the middle 50 % spans $185,790 to $239,850.",
+      "confidence": "Medium",
+      "confidence_reason": "14 salaries, IQR/median 0.25; skewed toward senior roles (13 of 18 that state a level)",
+      "posting_count": 14,
+      "evidence_ids": [
+        "jsearch-651bfa1ff5",
+        "jsearch-13489cadc1",
+        "jsearch-008ef67446",
+        "jsearch-9d46889d82",
+        "jsearch-9d9de0117a",
+        "jsearch-4a17e9619c",
+        "jsearch-792d6f942e",
+        "jsearch-2084cf1f96",
+        "jsearch-a1ce9d3dff",
+        "jsearch-b33b06e031",
+        "jsearch-a36c905465",
+        "jsearch-e02981cc84",
+        "jsearch-482841b0e6",
+        "jsearch-c815dc17c8"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "compensation",
+      "statement": "15 of 29 (52%) state pay.",
+      "confidence": "Medium",
+      "confidence_reason": "29 postings checked for pay",
+      "posting_count": 15,
+      "evidence_ids": [
+        "jsearch-651bfa1ff5",
+        "jsearch-13489cadc1",
+        "jsearch-008ef67446",
+        "jsearch-9d46889d82",
+        "jsearch-9d9de0117a",
+        "jsearch-4a17e9619c",
+        "jsearch-792d6f942e",
+        "jsearch-20f42e159a",
+        "jsearch-2084cf1f96",
+        "jsearch-a1ce9d3dff",
+        "jsearch-b33b06e031",
+        "jsearch-a36c905465",
+        "jsearch-e02981cc84",
+        "jsearch-482841b0e6",
+        "jsearch-c815dc17c8"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    },
+    {
+      "dimension": "skills",
+      "statement": "Top requested skills are Kubernetes (9), Python (8) and Amazon Web Services (7).",
+      "confidence": "Low",
+      "confidence_reason": "24 postings list skills, Kubernetes in 9 of 24; from 29 full-text postings",
+      "posting_count": 15,
+      "evidence_ids": [
+        "jsearch-651bfa1ff5",
+        "jsearch-1e8de7b0c1",
+        "jsearch-6c10b0a851",
+        "jsearch-792d6f942e",
+        "jsearch-b33b06e031",
+        "jsearch-a36c905465",
+        "jsearch-d5d709aa8f",
+        "jsearch-c815dc17c8",
+        "jsearch-06dba2b248",
+        "jsearch-9d9de0117a",
+        "jsearch-084e530cd1",
+        "jsearch-6221b60750",
+        "jsearch-9d46889d82",
+        "jsearch-4a17e9619c",
+        "jsearch-a1ce9d3dff"
+      ],
+      "source": "postings",
+      "market_total": null,
+      "query": null
+    }
+  ],
+  "recommendations": {
+    "skill_categories": {
+      "Kubernetes": "Cloud",
+      "Python": "Programming",
+      "Amazon Web Services": "Cloud",
+      "React": "Programming"
+    },
+    "suggested_title": "Software Engineer",
+    "title_note": "add the level you are hiring for (see the job ad tips)",
+    "salary_band": {
+      "currency": "USD",
+      "period": "annual",
+      "p25": 185789.525,
+      "median": 212750.0,
+      "p75": 239850.0,
+      "sample_size": 14,
+      "disclosure_rate": 0.5172413793103449,
+      "confidence": "Medium",
+      "confidence_reason": "14 salaries, IQR/median 0.25; skewed toward senior roles (13 of 18 that state a level)"
+    },
+    "lead_skills": [
+      "Kubernetes",
+      "Python",
+      "Amazon Web Services",
+      "React",
+      "TypeScript"
+    ],
+    "lead_skills_confidence": "Low",
+    "lead_skills_reason": "24 postings list skills, top skill in 9 of 24; from 29 full-text postings",
+    "ad_tips": [
+      {
+        "key": "tip.level_in_title",
+        "text": "Make the senior level explicit in the title (e.g., 'Senior Software Engineer' or 'Software Engineer II'); 72% of postings that state a level are senior, so an ad without a level competes with them.",
+        "posting_count": 13,
+        "evidence_ids": [
+          "jsearch-651bfa1ff5",
+          "jsearch-008ef67446",
+          "jsearch-9d46889d82",
+          "jsearch-4a17e9619c",
+          "jsearch-2084cf1f96",
+          "jsearch-a1ce9d3dff",
+          "jsearch-d5d709aa8f",
+          "jsearch-278c6f6245",
+          "jsearch-e02981cc84",
+          "jsearch-084e530cd1",
+          "jsearch-482841b0e6",
+          "jsearch-ef78152abb",
+          "jsearch-c815dc17c8"
+        ]
+      },
+      {
+        "key": "tip.post_soon",
+        "text": "Post the ad soon and refresh it weekly: 93% of postings (27 of 29) went up in the last 14 days, so newer ads quickly push older ones down.",
+        "posting_count": 27,
+        "evidence_ids": [
+          "jsearch-651bfa1ff5",
+          "jsearch-13489cadc1",
+          "jsearch-008ef67446",
+          "jsearch-4ab418df88",
+          "jsearch-9d46889d82",
+          "jsearch-1e8de7b0c1",
+          "jsearch-26536b2529",
+          "jsearch-9d9de0117a",
+          "jsearch-97520fd5df",
+          "jsearch-4a17e9619c",
+          "jsearch-6c10b0a851",
+          "jsearch-792d6f942e",
+          "jsearch-262caab507",
+          "jsearch-20f42e159a",
+          "jsearch-2084cf1f96",
+          "jsearch-a1ce9d3dff",
+          "jsearch-b33b06e031",
+          "jsearch-84a429d865",
+          "jsearch-a36c905465",
+          "jsearch-d5d709aa8f",
+          "jsearch-278c6f6245",
+          "jsearch-e02981cc84",
+          "jsearch-084e530cd1",
+          "jsearch-ef78152abb",
+          "jsearch-6221b60750",
+          "jsearch-c815dc17c8",
+          "jsearch-06dba2b248"
+        ]
+      }
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Hard to fill",
+    "lean": null,
+    "reason": "Hiring is hard because many new ads (27 of 29 posted in the last 14 days) increase competition and the top five employers hold 17 % of postings, spreading demand across many firms. Market size is unknown without an API total. Only available signals count.",
+    "score": 0.8328414425219822,
+    "confidence": "Medium",
+    "confidence_reason": "3 of 5 signals had enough data",
+    "caveat": "Outlook reflects employer demand and competition; candidate supply isn't observable from job postings."
+  },
+  "run_notes": {
+    "display_currency": null,
+    "questions_asked": [],
+    "plan_edits": [
+      "title_variants: ['software engineer', 'software developer'] -> ['software engineer']"
+    ],
+    "postings_fetched": 29,
+    "postings_after_dedupe": 29,
+    "postings_relevant_by_title": 27,
+    "postings_analysed": 29,
+    "market_total": null,
+    "data_gaps": [
+      "no employer posted more than one of the 29 postings; no top employers to name"
+    ],
+    "broaden_attempts": 2,
+    "source_split": {
+      "JSearch": 29
+    },
+    "duplicates_removed": 0,
+    "publishers": {
+      "Talents By Vaia": 6,
+      "LinkedIn": 4,
+      "Indeed": 4,
+      "Built In NYC": 3,
+      "EFinancialCareers": 1,
+      "Mediabistro": 1,
+      "Dice": 1,
+      "Citi Careers": 1,
+      "Higher Education Recruitment Consortium (HERC), HERC Jobs": 1,
+      "Monster": 1,
+      "DoorDash": 1,
+      "Welcome To The Jungle": 1,
+      "Comcast Careers - Xfinity": 1,
+      "Amazon Jobs | Impact The Future, Today": 1,
+      "ICIMS": 1,
+      "Adzuna": 1
+    },
+    "searches": [
+      "'software engineer' in New York, US, posted in the last 30 days: 29 postings (Adzuna: none, JSearch 29)",
+      "'software engineer' in New York, US, posted in the last 90 days: no results available",
+      "'software engineer' in all of US, posted in the last 90 days: no results available"
+    ],
+    "assumptions": [
+      "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+      "A posting's pay is the midpoint of its stated range.",
+      "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+      "A stated salary with no currency is taken to be in the country's currency.",
+      "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+      "Skill shares are counted over the 29 postings with the full ad text (JSearch); Adzuna's snippets name too few skills to count alongside them.",
+      "Location analysed: New York."
+    ],
+    "warnings": [
+      "Only 27 relevant postings (target 30): widened to postings from the last 90 days (was 30).",
+      "Only 27 relevant postings (target 30): widened the search from New York to all of US.",
+      "Only 27 relevant postings after 2 of 2 broadening step(s) (target 30); figures from this sample carry lower confidence.",
+      "Removed outlier salaries by 1.5 x IQR fences (postings jsearch-20f42e159a)."
+    ],
+    "technical": {
+      "notes": [
+        "No replay fixture for Adzuna 'software engineer' in new york (us) page 1 (fixtures/live/adzuna/dc7c485cf59c5caa.json). Record it once with ADZUNA_MODE=live.",
+        "Skipped 'software engineer in new york' (us, month) page 4: JSEARCH_MODE=replay never calls the API.",
+        "No replay fixture for Adzuna 'software engineer' in new york (us) page 1 (fixtures/live/adzuna/e3218d43f70d7879.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'software engineer in new york' (us, all) page 1 (fixtures/live/jsearch/91fbf48d6323b0ae.json). Record it once with JSEARCH_MODE=live.",
+        "No replay fixture for Adzuna 'software engineer' country-wide (us) page 1 (fixtures/live/adzuna/f701ea0ca81a1af7.json). Record it once with ADZUNA_MODE=live.",
+        "No replay fixture for JSearch 'software engineer in us' (us, all) page 1 (fixtures/live/jsearch/03ca8dc502a786d7.json). Record it once with JSEARCH_MODE=live.",
+        "Dropped 2 extracted skill(s) across 2 posting(s) because the posting text does not name them: C++23, Electron.",
+        "The brief was worded by groq:openai/gpt-oss-120b: google:gemini-3.5-flash-lite failed or was out of quota."
+      ],
+      "queries_run": [
+        "Model call 1: search_jobs(title_variants=['software engineer'], location='New York', country='us', max_days_old=30, target_postings=100)",
+        "Adzuna 'software engineer' in new york (us) page 1: 0 postings [unrecorded]",
+        "JSearch 'software engineer in new york' (us, month) page 1: 10 postings [fixture]",
+        "JSearch 'software engineer in new york' (us, month) page 2: 10 postings [fixture]",
+        "JSearch 'software engineer in new york' (us, month) page 3: 9 postings [fixture]",
+        "Model call 2: search_jobs(title_variants=['software engineer'], location='New York', country='us', max_days_old=90, target_postings=100)",
+        "Adzuna 'software engineer' in new york (us) page 1: 0 postings [unrecorded]",
+        "JSearch 'software engineer in new york' (us, all) page 1: 0 postings [unrecorded]",
+        "Model call 3: search_jobs(title_variants=['software engineer'], location='US', country='us', max_days_old=90, target_postings=100, scope='country')",
+        "Adzuna 'software engineer' country-wide (us) page 1: 0 postings [unrecorded]",
+        "JSearch 'software engineer in us' (us, all) page 1: 0 postings [unrecorded]"
+      ],
+      "models_used": [
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "google:gemini-3.5-flash-lite",
+        "groq:openai/gpt-oss-120b"
+      ],
+      "models_out_of_quota": [
+        "google:gemini-3.8-flash: quota used up until 14 Dec 2026 08:00 UTC (daily quota)"
+      ],
+      "extraction_cache_hits": 29
+    }
+  }
+}
