@@ -311,14 +311,14 @@ signal that most supports the label (the easiest one for Favourable).
 Every LLM call names a `purpose`; each purpose has an ordered chain of `provider:model` specs in
 .env, tried in turn on an API error or invalid output (each model gets one repair retry):
 `FAST_MODELS=google:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b` and
-`QUALITY_MODELS=google:gemini-3.8-flash,google:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b`.
+`QUALITY_MODELS=google:gemini-3.5-flash-lite,google:gemini-3.8-flash,groq:openai/gpt-oss-120b`.
 
 | Node | Purpose | First model in the chain |
 |---|---|---|
 | intake | fast | gemini-3.5-flash-lite |
 | plan | fast | gemini-3.5-flash-lite |
 | analyse_batch (extraction) | fast | gemini-3.5-flash-lite, 50 postings per call |
-| write_brief | quality | gemini-3.8-flash |
+| write_brief | quality | gemini-3.5-flash-lite |
 
 Quota ledger (model_quota.py, `.cache/model_quota.sqlite`): a 429 that says when it ends is
 recorded: Gemini's daily quota until the next midnight Pacific, otherwise Retry-After or Google's
@@ -333,7 +333,9 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
   extraction prompt and Python skill verification against the posting text address this.
 - Intake: Flash took 22-74s per turn and Flash-Lite 1.2-10s, with identical decisions on 4 tricky
   inputs (clear request, ambiguous "Cambridge", remote/senior qualifiers, unsupported country).
-- write_brief is one client-facing call per run, so Flash's slower, better prose is worth it there.
+- write_brief A/B (13 Dec 2026, 9 recorded searches, same state per pair): Flash-Lite passed every
+  check first time in 9 of 9 (2.4-6.1s); Flash failed both attempts in 5 of 5 (the sample-size
+  rule), 63-92s each, then ran out of daily quota. Flash-Lite leads the quality chain.
   Every quality model with a successor has a 50s deadline and no SDK retries
   (HANDOVER_TIMEOUT_S), so a hung or 504ing model hands over within a minute. Every model gets
   one repair retry with the validator's problems when its draft breaks a rule.

@@ -14,6 +14,7 @@ import math
 import sqlite3
 import threading
 import time
+from collections import deque
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -65,24 +66,28 @@ class StructuredCallError(Exception):
 # Pacing and concurrency
 # ---------------------------------------------------------------------------
 class CallPacer:
-    """Caps in-flight requests (semaphore) and spaces request starts per model.
+    """Caps in-flight requests (semaphore) and request starts per model per minute.
 
-    Per model, because each provider meters its own requests per minute. The next start time
-    is reserved under a lock before sleeping, so parallel batches queue in order instead of
-    all waking at once.
+    Per model, because each provider meters its own requests per minute. A sliding 60s window
+    enforces exactly that limit: a run's handful of calls never waits, and a burst of batches
+    queues only once it would exceed the provider's quota. (A fixed gap between every call,
+    the earlier design, spent 21s of a 26s replay run sleeping.) Start times are reserved
+    under a lock in order, so parallel batches queue in turn instead of waking at once.
     """
+
+    WINDOW_S = 60.0
 
     def __init__(
         self,
-        min_interval_s: float,
+        per_minute: int,
         max_concurrent: int,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        self.min_interval_s = min_interval_s
+        self.per_minute = per_minute
         self._semaphore = threading.BoundedSemaphore(max_concurrent)
         self._lock = threading.Lock()
-        self._next_start: dict[str, float] = {}
+        self._starts: dict[str, deque[float]] = {}
         self._clock = clock
         self._sleep = sleep
 
@@ -93,10 +98,17 @@ class CallPacer:
             yield
 
     def _wait_turn(self, model: str) -> None:
+        if not self.per_minute:
+            return
         with self._lock:
             now = self._clock()
-            start = max(now, self._next_start.get(model, now))
-            self._next_start[model] = start + self.min_interval_s
+            starts = self._starts.setdefault(model, deque())
+            while starts and starts[0] <= now - self.WINDOW_S:
+                starts.popleft()
+            start = max(now, starts[-1]) if starts else now
+            if len(starts) >= self.per_minute:
+                start = max(start, starts[-self.per_minute] + self.WINDOW_S)
+            starts.append(start)
         if start > now:
             logger.debug("Pacing %s: waiting %.1fs", model, start - now)
             self._sleep(start - now)
@@ -106,7 +118,7 @@ class CallPacer:
 def get_pacer() -> CallPacer:
     """One pacer per process, so every node and parallel batch shares the same limits."""
     settings = get_settings()
-    return CallPacer(settings.llm_min_seconds_between_calls, settings.llm_max_concurrent_calls)
+    return CallPacer(settings.llm_requests_per_minute, settings.llm_max_concurrent_calls)
 
 
 # ---------------------------------------------------------------------------

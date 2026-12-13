@@ -374,9 +374,9 @@ def test_other_groq_models_keep_default_reasoning(valid_env: dict[str, str]) -> 
 
 
 def test_pacing_and_batching_defaults(valid_env: dict[str, str]) -> None:
-    os.environ.pop("LLM_MIN_SECONDS_BETWEEN_CALLS")
+    os.environ.pop("LLM_REQUESTS_PER_MINUTE")
     settings = get_settings()
-    assert settings.llm_min_seconds_between_calls == 6.0
+    assert settings.llm_requests_per_minute == 10
     assert settings.llm_max_concurrent_calls == 2
     assert settings.groq_max_request_tokens == 6000
 
@@ -384,7 +384,7 @@ def test_pacing_and_batching_defaults(valid_env: dict[str, str]) -> None:
 @pytest.mark.parametrize(
     ("variable", "value"),
     [
-        ("LLM_MIN_SECONDS_BETWEEN_CALLS", "-1"),
+        ("LLM_REQUESTS_PER_MINUTE", "-1"),
         ("LLM_MAX_CONCURRENT_CALLS", "0"),
         ("GROQ_MAX_REQUEST_TOKENS", "100"),
     ],

@@ -244,19 +244,29 @@ class FakeTime:
         self.now += seconds
 
 
-def test_pacer_spaces_request_starts_per_model() -> None:
+def test_a_runs_few_calls_never_wait() -> None:
+    """Six calls (intake, plan, three fetches, the brief) stay under 10 a minute: no sleep."""
     fake = FakeTime()
-    pacer = CallPacer(6.0, 2, clock=fake.clock, sleep=fake.sleep)
+    pacer = CallPacer(10, 2, clock=fake.clock, sleep=fake.sleep)
+    for _ in range(6):
+        with pacer.slot("google:flash-lite"):
+            fake.now += 1
+    assert fake.sleeps == []
+
+
+def test_the_call_past_the_per_minute_limit_waits_for_the_window() -> None:
+    fake = FakeTime()
+    pacer = CallPacer(3, 2, clock=fake.clock, sleep=fake.sleep)
     starts = []
-    for _ in range(3):
+    for _ in range(5):
         with pacer.slot("google:flash"):
             starts.append(fake.now)
-    assert starts == [0.0, 6.0, 12.0]
+    assert starts == [0.0, 0.0, 0.0, 60.0, 60.0]
 
 
 def test_pacer_does_not_delay_a_different_model() -> None:
     fake = FakeTime()
-    pacer = CallPacer(6.0, 2, clock=fake.clock, sleep=fake.sleep)
+    pacer = CallPacer(1, 2, clock=fake.clock, sleep=fake.sleep)
     with pacer.slot("google:flash"):
         pass
     with pacer.slot("groq:gpt-oss"):
@@ -264,18 +274,18 @@ def test_pacer_does_not_delay_a_different_model() -> None:
     assert fake.sleeps == []
 
 
-def test_pacer_does_not_sleep_when_enough_time_has_passed() -> None:
+def test_old_starts_leave_the_window() -> None:
     fake = FakeTime()
-    pacer = CallPacer(6.0, 2, clock=fake.clock, sleep=fake.sleep)
+    pacer = CallPacer(1, 2, clock=fake.clock, sleep=fake.sleep)
     with pacer.slot("m"):
-        fake.now += 10
+        fake.now += 61
     with pacer.slot("m"):
         pass
     assert fake.sleeps == []
 
 
 def test_pacer_semaphore_caps_concurrent_requests() -> None:
-    pacer = CallPacer(0.0, 2)
+    pacer = CallPacer(0, 2)
     with pacer.slot("a"), pacer.slot("b"):
         assert pacer._semaphore.acquire(blocking=False) is False
 
@@ -285,7 +295,7 @@ def test_every_attempt_is_paced(
 ) -> None:
     """Repair retries and fallback requests go through the pacer too."""
     seen: list[str] = []
-    pacer = CallPacer(0.0, 2)
+    pacer = CallPacer(0, 2)
     original = pacer.slot
     monkeypatch.setattr(pacer, "slot", lambda model: (seen.append(model), original(model))[1])
     monkeypatch.setattr("scout.llm.get_pacer", lambda: pacer)

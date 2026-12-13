@@ -146,6 +146,8 @@ All settings live in `.env`; `.env.example` documents each one.
 | `JSEARCH_CALL_BUDGET` | 150 | JSearch requests per calendar month; each 10-posting page is one request. |
 | `ADZUNA_MAX_CALLS_PER_RUN`, `JSEARCH_MAX_PAGES_PER_RUN` | 6, 5 | Per-run caps, so one run cannot spend the budget. |
 | `ALLOW_LIVE_MODE` | `false` | Enables capped public JSearch runs. Adzuna stays offline in the API. Keep it off on a shared deployment. |
+| `LLM_REQUESTS_PER_MINUTE` | 10 | Request starts per model in any 60s window (free-tier limit). A run makes about 6 calls, so it never waits. |
+| `EXPOSE_DOCS`, `LOG_FORMAT` | `false`, `text` | Serve `/docs`; `json` logs one object per line with the run id (the Docker image sets it). |
 
 `uv run scout-budget` shows each source's calls used and remaining before you start a live run.
 
@@ -234,6 +236,22 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pyt
 ```
 
 All tests run offline: HTTP is mocked with respx, or replayed from the synthetic fixtures.
+
+### Speed
+
+A replay run from request to brief (pauses answered at once, 13 Dec 2026, Gemini free tier):
+**5.1-5.4s** when the extractions are cached and **13-15s** cold (30 postings extracted in
+one 10s call). The brief is written by Flash-Lite: in an A/B on the nine recorded searches it
+passed every grounding check first time (2.4-6.1s) while Flash failed all five drafts it
+attempted (63-92s each) and then hit its daily quota. A fixed 6s gap between model calls once
+made runs take 24-51s; pacing is now a per-minute window, so a run's few calls never wait.
+
+### Production
+
+The API compresses responses (GZip), caches content-hashed build assets for a year, sends a
+hash-based Content-Security-Policy (`frame-ancestors 'none'`), `X-Frame-Options`,
+`Permissions-Policy` and `nosniff` on every response, and logs JSON with the run id. A React
+error boundary keeps a rendering fault in one panel from blanking the page.
 
 ## Known limitations
 

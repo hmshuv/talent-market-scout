@@ -43,7 +43,7 @@ VALID_ENV = {
     "ANTHROPIC_API_KEY": "sk-ant-test-secret",
     "OPENAI_API_KEY": "sk-openai-test-secret",
     # Pacing is tested with a fake clock; real sleeps would only slow the suite.
-    "LLM_MIN_SECONDS_BETWEEN_CALLS": "0",
+    "LLM_REQUESTS_PER_MINUTE": "0",
 }
 
 

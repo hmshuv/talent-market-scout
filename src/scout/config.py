@@ -161,11 +161,12 @@ class Settings(BaseSettings):
     google_api_key: SecretStr | None = Field(None, validate_default=True)
     groq_api_key: SecretStr | None = Field(None, validate_default=True)
 
-    llm_min_seconds_between_calls: float = Field(
-        6.0,
+    llm_requests_per_minute: int = Field(
+        10,
         ge=0,
-        description="Minimum gap between request starts to one model. Free tiers cap requests "
-        "per minute (Gemini Flash ~10); 6s stays under that without a retry storm.",
+        description="Request starts per model in any 60s window. Free tiers cap requests per "
+        "minute (Gemini Flash ~10), so this stays under them without a retry storm, while a "
+        "run's few calls never wait. 0 turns pacing off (tests).",
     )
     llm_max_concurrent_calls: int = Field(
         2, ge=1, description="Semaphore on in-flight LLM requests across parallel batches."
