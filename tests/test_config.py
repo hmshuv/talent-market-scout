@@ -20,9 +20,7 @@ from langchain_openai import ChatOpenAI
 
 from scout import config
 from scout.config import (
-    HANDOVER_TIMEOUT_S,
-    LLM_SDK_MAX_RETRIES,
-    LLM_TIMEOUT_S,
+    ATTEMPT_TIMEOUT_S,
     ConfigError,
     ModelSpec,
     Provider,
@@ -328,18 +326,17 @@ def test_get_llm_builds_each_provider(
     assert type(llm) is cls
     assert getattr(llm, "model", None) == "m-1" or getattr(llm, "model_name", None) == "m-1"
     assert getattr(llm, key_attr).get_secret_value() == "secret-1"
-    assert llm.max_retries == LLM_SDK_MAX_RETRIES  # type: ignore[attr-defined]
-    assert getattr(llm, TIMEOUT_ATTRS[cls]) == LLM_TIMEOUT_S
+    assert llm.max_retries == 0, "the next model is the retry"  # type: ignore[attr-defined]
+    assert getattr(llm, TIMEOUT_ATTRS[cls]) == ATTEMPT_TIMEOUT_S["fast"]
 
 
 @pytest.mark.parametrize(("provider", "key_var", "cls", "key_attr"), PROVIDER_CASES)
-def test_a_quick_model_hands_over_without_sdk_retries(
+def test_the_provider_is_told_the_attempt_limit(
     valid_env: dict[str, str], provider: Provider, key_var: str, cls: type[Any], key_attr: str
 ) -> None:
     os.environ |= {"FAST_MODELS": f"{provider}:m-1", key_var: "secret-1"}
-    llm = get_llm(ModelSpec(provider, "m-1"), quick=True)
-    assert getattr(llm, TIMEOUT_ATTRS[cls]) == HANDOVER_TIMEOUT_S
-    assert llm.max_retries == 0, "the next model is the retry"  # type: ignore[attr-defined]
+    llm = get_llm(ModelSpec(provider, "m-1"), ATTEMPT_TIMEOUT_S["quality"])
+    assert getattr(llm, TIMEOUT_ATTRS[cls]) == ATTEMPT_TIMEOUT_S["quality"]
 
 
 def test_groq_gpt_oss_uses_low_reasoning_effort(valid_env: dict[str, str]) -> None:
@@ -406,7 +403,7 @@ def test_extract_batch_size_bounds(valid_env: dict[str, str], value: str, ok: bo
         assert "EXTRACT_BATCH_SIZE:" in config_error_message()
 
 
-def test_get_llm_is_cached_per_spec_and_speed(valid_env: dict[str, str]) -> None:
+def test_get_llm_is_cached_per_spec_and_attempt_limit(valid_env: dict[str, str]) -> None:
     spec = ModelSpec("anthropic", "quality-model")
     assert get_llm(spec) is get_llm(spec)
-    assert get_llm(spec) is not get_llm(spec, quick=True)
+    assert get_llm(spec) is not get_llm(spec, ATTEMPT_TIMEOUT_S["quality"])

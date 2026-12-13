@@ -345,9 +345,13 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
 - write_brief A/B (13 Dec 2026, 9 recorded searches, same state per pair): Flash-Lite passed every
   check first time in 9 of 9 (2.4-6.1s); Flash failed both attempts in 5 of 5 (the sample-size
   rule), 63-92s each, then ran out of daily quota. Flash-Lite leads the quality chain.
-  Every quality model with a successor has a 50s deadline and no SDK retries
-  (HANDOVER_TIMEOUT_S), so a hung or 504ing model hands over within a minute. Every model gets
-  one repair retry with the validator's problems when its draft breaks a rule.
+  Stall limits (config.py, enforced on a worker thread in llm.py): each attempt 30s (fast) or
+  45s (quality), then the next model, with no SDK retries; each node's model calls end within
+  60s; and model time from approval to the brief is capped at 80s, so the worst replay run
+  ends in under 90s, in a template brief that lists every attempt. Every model gets one repair
+  retry with the validator's problems when its draft breaks a rule (never after a stall).
+  Flash's 5 A/B failures hit the sample-size rule, which then misread 'only 19% of postings'
+  as a sample-size excuse (fixed 13 Dec 2026); rerun the A/B before reading them as quality.
 - Groq is asked for JSON-schema output, not a tool call: gpt-oss-120b invented a 'write_brief'
   tool on real runs, which Groq rejects with a 400.
 - Extractions are cached in `.cache/extractions.sqlite`, keyed by (posting id, prompt version,

@@ -24,6 +24,7 @@ from pydantic import BaseModel
 
 from scout import schemas
 from scout.config import get_settings
+from scout.llm import bounded
 from scout.nodes.analyse_batch import BatchTask, analyse_batch
 from scout.nodes.approve_plan import approve_plan
 from scout.nodes.broaden import broaden, should_broaden
@@ -74,6 +75,7 @@ def fan_out(state: ScoutState, batch_size: int) -> list[Send]:
                     if state.get("wider_ids")
                     else state.get("approved_scope", state["plan"])
                 ).place,
+                approved_at=state.get("approved_at"),
             ),
         )
         for number, batch in enumerate(batches, start=1)
@@ -137,18 +139,18 @@ def build_graph(
     """
     size = batch_size or get_settings().extract_batch_size
     graph = StateGraph(ScoutState)
-    graph.add_node("intake", traced(intake))
-    graph.add_node("clarify", traced(clarify))
-    graph.add_node("stop", traced(stop))
-    graph.add_node("plan", traced(plan))
-    graph.add_node("approve_plan", traced(approve_plan))
-    graph.add_node("fetch", traced(fetch))
-    graph.add_node("broaden", traced(broaden))
-    graph.add_node("analyse_batch", traced(analyse_batch), input_schema=BatchTask)
-    graph.add_node("merge", traced(merge))
-    graph.add_node("compute_metrics", traced(compute_metrics))
-    graph.add_node("write_brief", traced(write_brief))
-    graph.add_node("render", traced(render))
+    graph.add_node("intake", traced(bounded(intake)))
+    graph.add_node("clarify", traced(bounded(clarify)))
+    graph.add_node("stop", traced(bounded(stop)))
+    graph.add_node("plan", traced(bounded(plan)))
+    graph.add_node("approve_plan", traced(bounded(approve_plan)))
+    graph.add_node("fetch", traced(bounded(fetch)))
+    graph.add_node("broaden", traced(bounded(broaden)))
+    graph.add_node("analyse_batch", traced(bounded(analyse_batch)), input_schema=BatchTask)
+    graph.add_node("merge", traced(bounded(merge)))
+    graph.add_node("compute_metrics", traced(bounded(compute_metrics)))
+    graph.add_node("write_brief", traced(bounded(write_brief)))
+    graph.add_node("render", traced(bounded(render)))
 
     graph.add_edge(START, "intake")
     graph.add_conditional_edges("intake", route_after_intake)

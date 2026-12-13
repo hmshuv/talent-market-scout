@@ -13,6 +13,7 @@ again. Clients should resume with {interrupt.id: value}, as the CLI does.
 from __future__ import annotations
 
 import sqlite3
+import time
 from collections.abc import Mapping
 from typing import Any
 
@@ -130,6 +131,7 @@ def approve_plan(state: ScoutState) -> dict[str, Any]:
     report("approve_plan", f"Plan approved {status}: {describe_plan(approved)}")
     return {
         "plan": approved,
+        "approved_at": time.time(),
         "approved_scope": approved,
         "plan_edits": log,
         "warnings": [*warnings, *edit_warnings],

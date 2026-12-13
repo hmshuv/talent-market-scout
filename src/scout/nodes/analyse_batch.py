@@ -36,6 +36,8 @@ class BatchTask(TypedDict):
     batch_count: int
     role: str
     location: str
+    approved_at: float | None
+    """When the plan was approved: the batch's model calls share the run's deadline."""
 
 
 def _first_per_posting(

@@ -38,6 +38,8 @@ class ScoutState(TypedDict, total=False):
     """Persisted event log, including runs that stop before a brief is available."""
     approved_scope: SearchPlan
     """Retain the approved geography when broadening a retrieval query."""
+    approved_at: float
+    """Epoch seconds of plan approval: model calls end by RUN_DEADLINE_S after it."""
     wider_ids: list[str]
     """New posting IDs first observed on the country pass, before relevance checks."""
     latest_answer_count: int

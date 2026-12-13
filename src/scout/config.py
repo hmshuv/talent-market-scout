@@ -39,23 +39,24 @@ SOURCE_NAMES: tuple[SourceName, ...] = get_args(SourceName)
 SOURCE_LABELS: dict[SourceName, str] = {"adzuna": "Adzuna", "jsearch": "JSearch"}
 """How the brief and the run notes name each source."""
 
-LLM_TIMEOUT_S = 120.0
-"""Per-request timeout. Measured: 3 postings took 21s on the Gemini Flash free tier (thinking
-low); a 50-posting batch writes ~15x the output, so 60s would time out real batches."""
+ATTEMPT_TIMEOUT_S: dict[Purpose, float] = {"fast": 30.0, "quality": 45.0}
+"""How long one model attempt may take before the next model in the chain takes over.
+Measured (Gemini free tier, 13 Dec 2026): Flash-Lite extracts 50 postings in ~10s and writes a
+brief in 2-6s, so a model still silent at 3x that has stalled. One limit covers the pacing
+wait and the request: a stall costs this long once, never x SDK retries."""
+
+NODE_DEADLINE_S = 60.0
+"""All of one node's model calls (chain, repair retry, fetch's tool turns) end by then; models
+left in the chain are skipped and the node falls back (direct search, template brief)."""
+
+RUN_DEADLINE_S = 80.0
+"""Model time from plan approval to the brief. With the per-node deadline alone, three stalled
+nodes could take 3 x 60s; this cap keeps the worst replay run under 90s (the rest is
+search, metrics and rendering, about a second in replay)."""
 
 EXTRACT_BATCH_SIZE_DEFAULT = 50
 """Measured on Flash-Lite (thinking low): 10s per 50 postings, 6x under a 60s budget, with no
 quality loss against batches of 10 or 25. One batch per Adzuna page keeps calls few under pacing."""
-
-LLM_SDK_MAX_RETRIES = 2
-"""Transport retries inside the provider SDK (429, 5xx, dropped connections, with backoff).
-structured_call adds the repair retry and the next model in the chain on top of these."""
-
-HANDOVER_TIMEOUT_S = 50.0
-"""A quality-chain model that has a successor gets this deadline and no SDK retries: the next
-model is its retry, so a hung or 504ing Flash hands over within about a minute instead of
-3 x 120s. google-genai sends it as the server deadline, so Flash answers 504 at ~51s (two
-replay runs, 12 Dec 2026); the next model then wrote a valid brief in 8s, repair included."""
 
 _KEY_FIELD_PROVIDER: dict[str, Provider] = {
     "anthropic_api_key": "anthropic",
@@ -546,19 +547,21 @@ def supports_temperature(spec: ModelSpec) -> bool:
 
 
 @lru_cache(maxsize=8)
-def get_llm(spec: ModelSpec, quick: bool = False) -> BaseChatModel:
+def get_llm(spec: ModelSpec, timeout: float = ATTEMPT_TIMEOUT_S["fast"]) -> BaseChatModel:
     """Return the chat model for a spec, built from settings and cached per process.
 
-    ``quick`` models hand over fast (HANDOVER_TIMEOUT_S, no SDK retries) because a later model
-    in their chain is their retry. Pin sampling only on models that accept it.
-    Leave reasoning-only providers that restrict sampling parameters at their defaults.
+    ``timeout`` is the purpose's attempt limit, sent to the provider so a stalled request is
+    also ended on its side; llm.py enforces it on ours. No SDK retries: retrying a stalled or
+    failing provider is the wait the chain exists to avoid, so the next model is the retry.
+    Pin sampling only on models that accept it; leave reasoning-only providers that restrict
+    sampling parameters at their defaults.
     """
     settings = get_settings()
     kwargs: dict[str, Any] = {
         "model": spec.model,
         "api_key": settings.api_key_for(spec.provider),
-        "timeout": HANDOVER_TIMEOUT_S if quick else LLM_TIMEOUT_S,
-        "max_retries": 0 if quick else LLM_SDK_MAX_RETRIES,
+        "timeout": timeout,
+        "max_retries": 0,
     }
     if supports_temperature(spec):
         kwargs["temperature"] = 0

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
@@ -22,6 +23,12 @@ Reply = dict[str, Any] | str | Exception | AIMessage | Callable[[list[BaseMessag
 """A scripted reply: tool-call args (dict), plain text with no tool call (str), an error, a
 full AIMessage (e.g. several tool calls in one turn), or a function of the prompt returning
 one of those (e.g. an extraction for whichever postings the prompt contains)."""
+
+
+HANG = "<hang>"
+"""A scripted reply that never comes: the provider stalls until RELEASE is set."""
+RELEASE = threading.Event()
+"""Set by the deadline tests' teardown so abandoned worker threads end."""
 
 
 class ScriptedChatModel(BaseChatModel):
@@ -51,6 +58,9 @@ class ScriptedChatModel(BaseChatModel):
         if not self.replies:
             raise AssertionError("ScriptedChatModel called more times than scripted")
         reply = self.replies.pop(0)
+        if reply is HANG:
+            RELEASE.wait(30)
+            raise TimeoutError("released after the test")
         if callable(reply):
             reply = reply(list(messages))
         if isinstance(reply, Exception):

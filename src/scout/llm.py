@@ -8,17 +8,19 @@ batches, and never touch a chat model directly.
 
 from __future__ import annotations
 
+import contextvars
 import json
 import logging
 import math
+import queue
 import sqlite3
 import threading
 import time
 from collections import deque
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import lru_cache, wraps
 from typing import Any, Generic, TypeVar, cast
 
 from langchain_core.language_models import BaseChatModel
@@ -27,7 +29,16 @@ from langchain_core.tools import BaseTool
 from langgraph.config import get_config
 from pydantic import BaseModel
 
-from scout.config import ModelSpec, Provider, Purpose, get_llm, get_settings
+from scout.config import (
+    ATTEMPT_TIMEOUT_S,
+    NODE_DEADLINE_S,
+    RUN_DEADLINE_S,
+    ModelSpec,
+    Provider,
+    Purpose,
+    get_llm,
+    get_settings,
+)
 from scout.model_quota import Exhaustion, get_quota_ledger, quota_reset
 from scout.prompts.repair import build_repair_message
 from scout.trace import emit, timed
@@ -36,6 +47,8 @@ logger = logging.getLogger(__name__)
 
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
 ItemT = TypeVar("ItemT")
+ResultT = TypeVar("ResultT")
+NodeT = TypeVar("NodeT", bound=Callable[..., Any])
 
 _FAILURE_TEXT_CHARS = 300
 """Each failure is summarised to this length in logs and errors; full detail stays chained."""
@@ -53,6 +66,10 @@ class InvalidOutputError(Exception):
     """The model replied, but not with output that validates against the requested schema."""
 
 
+class StalledError(Exception):
+    """The model did not answer within its attempt limit; the next model takes over."""
+
+
 class StructuredCallError(Exception):
     """Every attempt failed. Nodes catch this and record a warning instead of crashing."""
 
@@ -60,6 +77,87 @@ class StructuredCallError(Exception):
         self.failures = failures
         attempts = "; ".join(failures)
         super().__init__(f"No valid {schema_name} after {len(failures)} attempt(s): {attempts}")
+
+
+# ---------------------------------------------------------------------------
+# Deadlines: per attempt, per node and from approval to the brief
+# ---------------------------------------------------------------------------
+_deadline: contextvars.ContextVar[float | None] = contextvars.ContextVar(
+    "llm_deadline", default=None
+)
+"""Wall-clock time by which the running node's model calls must end (None: no node)."""
+
+
+def node_deadline(state: object, now: float | None = None) -> float:
+    """NODE_DEADLINE_S from now, and never past RUN_DEADLINE_S after the plan was approved
+    (state's approved_at), so stalls in successive nodes cannot add up past the run's cap."""
+    now = time.time() if now is None else now
+    deadline = now + NODE_DEADLINE_S
+    approved = state.get("approved_at") if isinstance(state, Mapping) else None
+    if isinstance(approved, int | float):
+        deadline = min(deadline, approved + RUN_DEADLINE_S)
+    return deadline
+
+
+def bounded(node: NodeT) -> NodeT:
+    """Give a graph node its model deadline. Applied in graph.py, so every node has one and
+    no node can forget it; routing and the node's own contract are unchanged."""
+
+    @wraps(node)
+    def run(state: Any, *args: Any, **kwargs: Any) -> Any:
+        token = _deadline.set(node_deadline(state))
+        try:
+            return node(state, *args, **kwargs)
+        finally:
+            _deadline.reset(token)
+
+    return cast(NodeT, run)
+
+
+def _time_left() -> float:
+    deadline = _deadline.get()
+    return math.inf if deadline is None else deadline - time.time()
+
+
+def _within(limit: float, label: str, call: Callable[[], ResultT]) -> ResultT:
+    """Run call (pacing wait included) on a worker thread and wait at most ``limit`` seconds.
+
+    Why a thread: an SDK timeout is a request option some providers apply only per read, and
+    a hung connection or a fake model ignores it; waiting on the result bounds the stall on
+    our side whatever the provider does. A stalled worker is abandoned (daemon thread); the
+    provider-side timeout passed to get_llm ends its request.
+    """
+    box: queue.Queue[tuple[bool, Any]] = queue.Queue(maxsize=1)
+    context = contextvars.copy_context()
+
+    def work() -> None:
+        try:
+            box.put((True, context.run(call)))
+        # The caller re-raises it on its own thread, where _attempt records it.
+        except BaseException as exc:
+            box.put((False, exc))
+
+    threading.Thread(target=work, name=f"llm-{label}", daemon=True).start()
+    try:
+        ok, value = box.get(timeout=limit)
+    except queue.Empty:
+        raise StalledError(f"no answer within {limit:.3g}s; handed to the next model") from None
+    if ok:
+        return cast(ResultT, value)
+    raise value
+
+
+def _out_of_time(model: _Model, attempts: _Attempts) -> bool:
+    """True, and the skip recorded, once the node's deadline is spent."""
+    if _time_left() > 0:
+        return False
+    attempts.failures.append(f"{model.label}: skipped, the node's model deadline was spent")
+    emit("model_skip", f"Skipping {model.label}: deadline", model=model.label)
+    return True
+
+
+def _limit(model: _Model) -> float:
+    return min(ATTEMPT_TIMEOUT_S[model.purpose], _time_left())
 
 
 # ---------------------------------------------------------------------------
@@ -166,8 +264,8 @@ into requests of at most GROQ_MAX_REQUEST_TOKENS for them."""
 @dataclass(frozen=True)
 class _Model:
     spec: ModelSpec
-    quick: bool
-    """A quality model with a successor: it hands over fast (see HANDOVER_TIMEOUT_S)."""
+    purpose: Purpose
+    """Sets the attempt limit (ATTEMPT_TIMEOUT_S)."""
 
     @property
     def label(self) -> str:
@@ -200,12 +298,12 @@ def _models(purpose: Purpose, attempts: _Attempts) -> list[_Model]:
     """The chain for this purpose, minus models out of quota (each skip is a failure line)."""
     chain = get_settings().chain(purpose)
     models: list[_Model] = []
-    for position, spec in enumerate(chain):
+    for spec in chain:
         exhaustion = _blocked(spec)
         if exhaustion is not None:
             attempts.failures.append(f"{spec.label}: skipped, {exhaustion.describe()}")
             continue
-        models.append(_Model(spec, quick=purpose == "quality" and position < len(chain) - 1))
+        models.append(_Model(spec, purpose))
     return models
 
 
@@ -284,10 +382,19 @@ def _attempt(
     attempts: _Attempts,
     check: Check | None = None,
 ) -> SchemaT | None:
-    """Run one paced attempt; a failure of any kind is logged and recorded, never raised."""
+    """Run one paced attempt within its limit; a failure of any kind (a stall included) is
+    logged and recorded, never raised."""
+    if _out_of_time(model, attempts):
+        return None
+    llm = get_llm(model.spec, ATTEMPT_TIMEOUT_S[model.purpose])
+
+    def call() -> SchemaT:
+        with get_pacer().slot(model.label):
+            return _invoke_structured(llm, schema, messages, check)
+
     try:
-        with get_pacer().slot(model.label), timed("model", model.label, model=model.label):
-            return _invoke_structured(get_llm(model.spec, model.quick), schema, messages, check)
+        with timed("model", model.label, model=model.label):
+            return _within(_limit(model), model.label, call)
     # Provider SDKs raise unrelated exception types for timeouts, rate limits and outages;
     # every one of them must become a recorded failure so the next attempt can run.
     except Exception as exc:
@@ -309,7 +416,7 @@ def _with_repair(
     """One model once; if it replied with invalid output, once more with the error appended.
 
     Only invalid output earns the retry: feeding the error back lets the model correct itself,
-    while an API failure was already retried by the SDK and repeating it would not help.
+    while repeating an API failure or a stall would only spend the node's deadline.
     """
     result = _attempt(model, schema, messages, attempts, check)
     if result is None and isinstance(attempts.last_error, InvalidOutputError):
@@ -418,10 +525,17 @@ def tool_turn(
     """
     attempts = _Attempts()
     for model in _models(purpose, attempts):
+        if _out_of_time(model, attempts):
+            continue
+        bound = get_llm(model.spec, ATTEMPT_TIMEOUT_S[model.purpose]).bind_tools(list(tools))
+
+        def call(runnable: Any = bound, label: str = model.label) -> Any:
+            with get_pacer().slot(label):
+                return runnable.invoke(list(messages))
+
         try:
-            with get_pacer().slot(model.label), timed("model", model.label, model=model.label):
-                llm = get_llm(model.spec, model.quick)
-                reply = llm.bind_tools(list(tools)).invoke(list(messages))
+            with timed("model", model.label, model=model.label):
+                reply = _within(_limit(model), model.label, call)
         # As in _attempt: provider SDKs raise unrelated types for timeouts, limits and outages.
         except Exception as exc:
             attempts.failures.append(f"{model.label}: {_summarise(exc)}")

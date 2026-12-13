@@ -274,8 +274,12 @@ error boundary keeps a rendering fault in one panel from blanking the page.
 - **Free quotas are small.** Adzuna's key allows 25 calls in total and JSearch 150 requests a month.
   Responses are cached, and the guards stop live calls before a budget is exceeded.
 - **Countries:** India, the US and the UK only.
-- **One stalled model call can hold a run.** Fast-chain models have a 120s timeout with two SDK
-  retries; one cold extraction took 223s once (the same run took 15s on retry).
+- **A stalled provider costs up to 80s, then the brief comes from templates.** Each model
+  attempt is cut at 30s (fast) or 45s (quality) and handed to the next model; a node's model
+  calls end within 60s; and model time from approval to the brief is capped at 80s. So the
+  worst replay run ends in under 90s, but if every provider stalls the brief is the template
+  version, with each attempt listed in its technical notes. Live searches add the job APIs'
+  own time on top. A run resumed after a server restart past its 80s has no model time left.
 - **GZip, not Brotli.** Brotli would add a dependency for a few kilobytes on a static export.
 - **Adzuna's remote matching is a keyword.** Adzuna has no remote filter, so "remote" is added to
   its query and only ads that say it are found. When Adzuna's total is below the postings found

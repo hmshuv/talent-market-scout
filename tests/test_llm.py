@@ -442,38 +442,20 @@ def test_a_one_model_chain_reports_a_failed_batch_without_raising(
     assert outcome.failures == ["anthropic:fast-model: ConnectionError: down"]
 
 
-def test_purpose_selects_its_chain_and_only_quality_models_hand_over_fast(
+def test_purpose_selects_its_chain_and_its_attempt_limit(
     install_models: InstallModels, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    asked: list[tuple[str, bool]] = []
+    asked: list[tuple[str, float]] = []
     first, _ = install_models([VALID, VALID])
 
-    def record(spec: ModelSpec, quick: bool = False) -> ScriptedChatModel:
-        asked.append((spec.label, quick))
+    def record(spec: ModelSpec, timeout: float = 0) -> ScriptedChatModel:
+        asked.append((spec.label, timeout))
         return first
 
     monkeypatch.setattr("scout.llm.get_llm", record)
     structured_call(ClarityAssessment, PROMPT, purpose="fast")
     structured_call(ClarityAssessment, PROMPT, purpose="quality")
-    assert asked == [(FAST, False), (PRIMARY, True)]
-
-
-def test_the_last_quality_model_keeps_its_full_timeout(
-    install_models: InstallModels, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    asked: list[bool] = []
-    _, second = install_models([], [VALID])
-    blocked = TimeoutError("first down")
-
-    def record(spec: ModelSpec, quick: bool = False) -> ScriptedChatModel:
-        asked.append(quick)
-        if spec.label == PRIMARY:
-            raise blocked
-        return second
-
-    monkeypatch.setattr("scout.llm.get_llm", record)
-    structured_call(ClarityAssessment, PROMPT, purpose="quality")
-    assert asked == [True, False]
+    assert asked == [(FAST, 30.0), (PRIMARY, 45.0)]
 
 
 # ---------------------------------------------------------------------------
