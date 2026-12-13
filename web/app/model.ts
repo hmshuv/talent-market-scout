@@ -1,4 +1,10 @@
-export type Sample = { title: string; id: string; pages: number }
+export type Sample = {
+  title: string
+  id: string
+  pages: number
+  postings: number | null
+  recorded_at: string | null
+}
 export type Catalog = { samples: Sample[]; configured: boolean; live: boolean }
 export type Plan = {
   title_variants: string[]
@@ -53,6 +59,8 @@ type Pay = {
   evidence_ids: string[]
   disclosure_rate: number
   disclosed_ids: string[]
+  /** Intern stipends are shown per month; the stored figures stay annual. */
+  period: 'annual' | 'monthly'
 }
 type Metrics = {
   demand: {
@@ -100,7 +108,14 @@ export type Brief = {
   generated_at: string
   insights: Citation[]
   run_notes: Notes
-  hiring_outlook: { label: string | null; reason: string; caveat: string; confidence: string }
+  hiring_outlook: {
+    label: string | null
+    /** At Low confidence the label is Competitive; this says which way it leans. */
+    lean: 'favourable' | 'hard to fill' | null
+    reason: string
+    caveat: string
+    confidence: string
+  }
   recommendations: {
     suggested_title: string
     title_note: string
@@ -109,6 +124,31 @@ export type Brief = {
   }
 }
 export type Fact = { text: string; evidence_ids: string[]; query: string | null }
+export type Confidence = 'High' | 'Medium' | 'Low'
+export type Tile = {
+  label: string
+  value: string
+  caption: string
+  evidence_ids: string[]
+  confidence: Confidence | null
+}
+export type StripMark = { label: string; value: string; at: number; evidence_ids: string[] }
+export type PayStrip = {
+  title: string
+  marks: StripMark[]
+  band: [number, number]
+  description: string
+}
+export type SkillBar = {
+  label: string
+  count: number
+  share: number
+  category: string
+  evidence_ids: string[]
+}
+export type SkillChart = { bars: SkillBar[]; more: SkillBar[]; base: string }
+export type EmployerChart = { bars: Count[]; note: string | null }
+export type Change = { text: string; evidence_ids: string[] }
 export type Report = {
   trace?: Line[]
   facts: Fact[]
@@ -118,6 +158,11 @@ export type Report = {
   fresh: string | null
   disclosure: string
   metrics: Metrics
+  tiles: Tile[]
+  pay_strip: PayStrip | null
+  skill_chart: SkillChart | null
+  employer_chart: EmployerChart
+  changes: Change[]
   categories: Record<string, string>
   evidence: Record<string, Evidence>
   brief?: Brief
@@ -155,17 +200,18 @@ export class MissingRecording extends Error {
     this.check = check
   }
 }
+/** What the agent asked at a pause, as the thread shows it: one clarify question per line. */
+export function pauseLine(pause: Pause) {
+  return pause.kind === 'clarify'
+    ? pause.payload.questions.join('\n')
+    : 'Search plan · ' + pause.payload.plan.title_variants.join(', ')
+}
 export function thread(items: HistoryItem[]) {
   const turns: { agent?: string; user?: string }[] = []
   for (const [i, item] of items.entries()) {
     if (item.type === 'request') turns.push({ user: item.text })
     if (item.type === 'pause' && items[i + 1]?.type === 'answer')
-      turns.push({
-        agent:
-          item.kind === 'clarify'
-            ? item.payload.questions.join(' ')
-            : 'Search plan · ' + item.payload.plan.title_variants.join(', '),
-      })
+      turns.push({ agent: pauseLine(item) })
     if (item.type === 'answer')
       turns.push({
         user: Array.isArray(item.value)
@@ -183,12 +229,24 @@ export async function api<T>(
   body?: unknown,
   method = body ? 'POST' : 'GET',
 ): Promise<T> {
-  const response = await fetch(url, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined,
-  })
-  const data = await response.json()
+  let response: Response
+  try {
+    response = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new Error('The server could not be reached. Check your connection and try again.')
+  }
+  // A proxy error page or an empty body is not JSON; say what happened instead of a parse error.
+  const data = await response.json().catch(() => undefined)
+  if (data === undefined)
+    throw new Error(
+      response.ok
+        ? 'The server sent an unreadable response. Try again.'
+        : `The server answered ${response.status}${response.statusText ? ' ' + response.statusText : ''}. Try again shortly.`,
+    )
   if (!response.ok && data.detail?.nothing_recorded) throw new MissingRecording(data.detail)
   if (!response.ok)
     throw new Error(
@@ -216,14 +274,14 @@ export function stages(trace: Line[], pause?: Pause, ended = false) {
 export function preferenceLabel(space: string, key: string, value: string | string[]) {
   const label = Array.isArray(value) ? value.join(', ') : value
   if (space === 'clarifications')
-    return 'When you say ‘' + key.slice(key.indexOf(':') + 1) + '’, I’ll suggest ' + label + '.'
+    return 'Suggested answer for “' + key.slice(key.indexOf(':') + 1) + '”: ' + label
   const countries: Record<string, string> = { in: 'India', gb: 'the UK', us: 'the US' }
   const phrases: Record<string, string> = {
-    country_code: 'Search in ' + (countries[label] ?? label) + ' by default.',
-    work_mode: 'Default work mode: ' + label,
-    seniority: 'Default seniority: ' + label,
-    currency: 'Preferred currency: ' + label,
-    sources: 'Preferred sources: ' + label,
+    country_code: 'Search in ' + (countries[label] ?? label) + ' unless you name a place',
+    work_mode: 'Look for ' + label + ' roles unless you say otherwise',
+    seniority: 'Assume ' + label + ' level unless you name one',
+    currency: 'Show pay in ' + label,
+    sources: 'Search ' + label + ' only',
   }
   return phrases[key] ?? label
 }
@@ -241,6 +299,44 @@ export function planFields(form: FormData, titles: string[]) {
     target_postings: Number(form.get('target')),
   }
 }
+/** '1 posting', '2 postings', '1 salary', '3 salaries': counts read naturally. */
+export function plural(count: number, noun: string) {
+  if (count === 1) return '1 ' + noun
+  const word = /[^aeiou]y$/.test(noun) ? noun.slice(0, -1) + 'ies' : noun + 's'
+  return count.toLocaleString() + ' ' + word
+}
+const recordedFormat = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+/** A gallery row's subtitle: '30 postings · recorded 12 Dec'. */
+export function sampleLine(sample: Sample) {
+  const parts = []
+  if (sample.postings != null) parts.push(plural(sample.postings, 'posting'))
+  if (sample.recorded_at)
+    parts.push('recorded ' + recordedFormat.format(new Date(sample.recorded_at)))
+  return parts.join(' · ')
+}
+const STEP_NAMES: Record<string, string> = {
+  intake: 'Read your request',
+  clarify: 'Asked you a question',
+  plan: 'Planned the searches',
+  approve_plan: 'Waited for your approval',
+  fetch: 'Searched job sources',
+  broaden: 'Widened the search',
+  analyse_batch: 'Read the postings',
+  merge: 'Combined the readings',
+  compute_metrics: 'Computed the figures',
+  write_brief: 'Wrote the brief',
+  render: 'Saved the brief',
+  stop: 'Stopped the search',
+}
+/** The trace in plain words: what each step did, never its function name. */
+export function stepName(node: string) {
+  return STEP_NAMES[node] ?? node.replaceAll('_', ' ')
+}
+
 export function safeLink(link: string | null) {
   return link && /^https?:\/\//i.test(link) ? link : null
 }

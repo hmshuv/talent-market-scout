@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  api,
   candidates,
   fragments,
   stages,
@@ -9,6 +10,9 @@ import {
   preferenceLabel,
   reportTitle,
   planFields,
+  plural,
+  sampleLine,
+  stepName,
 } from '../app/model.ts'
 
 test('stopped runs distinguish reached steps from skipped work', () => {
@@ -48,13 +52,26 @@ test('remembered suggestions and answered questions survive reload', () => {
     ]),
     [{ user: 'Analyst' }, { agent: 'Where?' }, { user: 'India' }],
   )
+  assert.deepEqual(
+    thread([
+      { type: 'request', text: 'Analyst' },
+      { type: 'pause', kind: 'clarify', payload: { questions: ['Which city?', 'What level?'] } },
+      { type: 'answer', value: ['Pune', 'Senior'] },
+    ])[1],
+    { agent: 'Which city?\nWhat level?' },
+  )
 })
 
 test('preference labels and incomplete titles use plain language', () => {
   assert.equal(
     preferenceLabel('clarifications', 'role:analyst', 'Data Analyst'),
-    'When you say ‘analyst’, I’ll suggest Data Analyst.',
+    'Suggested answer for “analyst”: Data Analyst',
   )
+  assert.equal(
+    preferenceLabel('prefs', 'country_code', 'gb'),
+    'Search in the UK unless you name a place',
+  )
+  assert.equal(preferenceLabel('prefs', 'currency', 'INR'), 'Show pay in INR')
   assert.equal(reportTitle(undefined, 'CEO · location needed'), 'CEO · location needed')
   assert.equal(reportTitle(), 'Market brief')
 })
@@ -71,4 +88,46 @@ test('the recording check and approval read current fields including remote', ()
   assert.equal(edited.remote, false)
   assert.equal(edited.max_days_old, 30)
   assert.deepEqual(edited.title_variants, ['Data Analyst'])
+})
+
+test('counts read naturally in the singular and the plural', () => {
+  assert.equal(plural(1, 'posting'), '1 posting')
+  assert.equal(plural(0, 'job API call'), '0 job API calls')
+  assert.equal(plural(7, 'stated salary'), '7 stated salaries')
+  assert.equal(plural(2, 'day'), '2 days')
+})
+test('gallery rows give the sample size and the recording date', () => {
+  const row = { id: 'a', title: 'Data Analyst, Bangalore', pages: 3 }
+  assert.equal(
+    sampleLine({ ...row, postings: 30, recorded_at: '2026-12-12T21:50:33+00:00' }),
+    '30 postings · recorded ' +
+      new Intl.DateTimeFormat(undefined, {
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+      }).format(new Date('2026-12-12T21:50:33Z')),
+  )
+  assert.equal(sampleLine({ ...row, postings: 1, recorded_at: null }), '1 posting')
+  assert.equal(sampleLine({ ...row, postings: null, recorded_at: null }), '')
+})
+test('trace steps are named for what they did, not their function', () => {
+  assert.equal(stepName('analyse_batch'), 'Read the postings')
+  assert.equal(stepName('approve_plan'), 'Waited for your approval')
+  assert.equal(stepName('new_node'), 'new node')
+})
+
+test('api() reports unreachable servers and non-JSON replies in plain words', async () => {
+  const real = globalThis.fetch
+  try {
+    globalThis.fetch = async () => {
+      throw new TypeError('Failed to fetch')
+    }
+    await assert.rejects(api('/x'), /could not be reached/)
+    globalThis.fetch = async () => new Response('<html>Bad gateway</html>', { status: 502 })
+    await assert.rejects(api('/x'), /answered 502/)
+    globalThis.fetch = async () => new Response('', { status: 200 })
+    await assert.rejects(api('/x'), /unreadable response/)
+  } finally {
+    globalThis.fetch = real
+  }
 })

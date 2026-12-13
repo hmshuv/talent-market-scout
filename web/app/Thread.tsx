@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, planFields, stages, type Recordings, type Pause, type Line } from './model'
+import {
+  api,
+  planFields,
+  plural,
+  stages,
+  stepName,
+  type Recordings,
+  type Pause,
+  type Line,
+} from './model'
 
 export function Steps({ lines, pause, ended }: { lines: Line[]; pause?: Pause; ended: boolean }) {
   return (
@@ -38,8 +47,8 @@ export function Trace({
     <details className="trace">
       <summary>
         {working ? 'Working…' : 'Worked for ' + time(elapsed)}
-        {sources > 0 && ' · ' + sources + ' sources'}
-        {count > 0 && ' · ' + count + ' postings'} · {credits} API credits
+        {sources > 0 && ' · ' + plural(sources, 'source')}
+        {count > 0 && ' · ' + plural(count, 'posting')} · {plural(credits, 'job API call')}
       </summary>
       <ol>
         {[...groups].map(([id, items]) => {
@@ -47,7 +56,7 @@ export function Trace({
           return (
             <li key={id}>
               <div className="flex justify-between">
-                <strong>{items[0].node.replaceAll('_', ' ')}</strong>
+                <strong>{stepName(items[0].node)}</strong>
                 <span>
                   {end?.status === 'paused'
                     ? 'Waiting for input'
@@ -129,7 +138,12 @@ export function Question({
         </fieldset>
       ))}
       <label className="flex items-center gap-2">
-        <input type="checkbox" checked={remember} onChange={(e) => save(e.target.checked)} />{' '}
+        <input
+          type="checkbox"
+          name="remember"
+          checked={remember}
+          onChange={(e) => save(e.target.checked)}
+        />{' '}
         Remember this
       </label>
       <div className="actions">
@@ -151,7 +165,11 @@ export function PlanCard({
   reply,
   runId,
   alternative,
-}: CardProps & { pause: Approval; runId: string; alternative: (title: string) => void }) {
+}: CardProps & {
+  pause: Approval
+  runId: string
+  alternative: (title: string) => void
+}) {
   const { plan } = pause.payload
   const [recordings, show] = useState(pause.payload.recordings)
   const [checking, check] = useState(false)
@@ -229,7 +247,7 @@ export function PlanCard({
       }}
     >
       <h3 tabIndex={-1}>The agent needs your input</h3>
-      <h2>Review the search plan</h2>
+      <h4 className="pause-title">Review the search plan</h4>
       <p className="muted">{plan.rationale}</p>
       {Object.entries(pause.payload.saved ?? {}).map(([key, value]) => (
         <p key={key}>
@@ -240,11 +258,14 @@ export function PlanCard({
             aria-label={'Remove saved preference ' + value}
             onClick={() => reply({ remove_default: key }, 'Removed ' + value)}
           >
-            remove
+            Remove
           </button>
         </p>
       ))}
-      {checking && <p role="status">Checking recordings…</p>}
+      {/* Always mounted: a live region added together with its text is often not announced. */}
+      <p role="status" className={checking ? undefined : 'sr-only'}>
+        {checking ? 'Checking recordings…' : ''}
+      </p>
       <fieldset>
         <legend>Job titles, most specific first</legend>
         <div className="flex flex-wrap gap-2 mt-2">
@@ -269,7 +290,10 @@ export function PlanCard({
               autoComplete="off"
               maxLength={100}
               value={draft}
-              onChange={(e) => edit(e.target.value)}
+              onChange={(e) => {
+                edit(e.target.value)
+                if (!e.target.value.trim()) warn('') // the pending-title error no longer applies
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault()

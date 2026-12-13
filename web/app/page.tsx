@@ -3,8 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import {
   api,
   MissingRecording,
+  pauseLine,
+  plural,
   preferenceLabel,
   reportTitle,
+  sampleLine,
   thread,
   type Catalog,
   type EventData,
@@ -23,7 +26,7 @@ const ReportPanel = dynamic(() => import('./Report').then((m) => m.ReportPanel),
     </p>
   ),
 })
-import { Mark, Modal } from './shared'
+import { ErrorBoundary, Mark, Modal } from './shared'
 
 type Turn = { user?: string; agent?: string }
 type Prefs = Record<string, Record<string, string | string[]>>
@@ -55,9 +58,10 @@ function Preferences() {
                     {preferenceLabel(name, k, v)} ·{' '}
                     <button
                       aria-label={'Delete ' + preferenceLabel(name, k, v)}
-                      onClick={() =>
-                        void read('DELETE', '/prefs/' + name + '?key=' + encodeURIComponent(k))
-                      }
+                      onClick={() => {
+                        if (confirm('Delete “' + preferenceLabel(name, k, v) + '”?'))
+                          void read('DELETE', '/prefs/' + name + '?key=' + encodeURIComponent(k))
+                      }}
                     >
                       Delete
                     </button>
@@ -82,13 +86,23 @@ function Preferences() {
   )
 }
 
-export default function Workspace() {
+export default function Page() {
+  return (
+    <ErrorBoundary area="workspace">
+      <Workspace />
+    </ErrorBoundary>
+  )
+}
+
+function Workspace() {
   const [catalog, setCatalog] = useState(blank)
   const [panel, open] = useState<'samples' | 'memory'>()
   const [turns, setTurns] = useState<Turn[]>([])
   const [mode, setMode] = useState('replay')
   const [sample, setSample] = useState<Sample>()
   const [report, setReport] = useState<Report>()
+  // The brief being refined: shown dimmed until the follow-up's first figures arrive.
+  const [previous, keep] = useState<Report>()
   const [pause, ask] = useState<Pause>()
   const [busy, work] = useState(false)
   const [lines, trace] = useState<Line[]>([])
@@ -119,6 +133,7 @@ export default function Workspace() {
     setTurns([])
     ask(undefined)
     setReport(undefined)
+    keep(undefined)
     work(false)
     progress('')
     fetched(0)
@@ -130,6 +145,7 @@ export default function Workspace() {
   }
   function problem(e: unknown) {
     fail(message(e))
+    keep(undefined)
     work(false)
     progress('')
   }
@@ -159,8 +175,10 @@ export default function Workspace() {
       if (data.stop) finish(data.stop)
       else if (data.brief) setReport(data)
       else throw new Error('This run has ended. Start another search.')
+      keep(undefined)
       trace(data.trace)
-      progress('')
+      // The status region announces the outcome; clearing it would leave silence.
+      progress(data.stop ? 'Search stopped.' : 'Brief ready.')
       work(false)
     } catch (e) {
       if (gen === revision.current) problem(e)
@@ -190,6 +208,7 @@ export default function Workspace() {
           break
         case 'metrics':
           setReport(data)
+          keep(undefined)
           break
         case 'pause':
           source.close()
@@ -232,7 +251,9 @@ export default function Workspace() {
     }
     const old = refine ? key : undefined
     const historyTurns = refine ? turns : []
+    const shown = refine ? report : undefined
     reset()
+    keep(shown)
     work(true)
     progress('Reading the request…')
     setTurns([...historyTurns, { user: text }])
@@ -257,7 +278,11 @@ export default function Workspace() {
     fail('')
     work(true)
     try {
-      await api('/runs/' + key + '/resume', { pause_id: pause.id, value, remember: keep })
+      await api('/runs/' + key + '/resume', {
+        pause_id: pause.id,
+        value,
+        remember: keep,
+      })
       if (value === 'cancel') {
         reset()
         if (alt) {
@@ -267,16 +292,7 @@ export default function Workspace() {
         }
         return
       }
-      setTurns((t) => [
-        ...t,
-        {
-          agent:
-            pause.kind === 'clarify'
-              ? pause.payload.questions.join(' ')
-              : 'Search plan · ' + pause.payload.plan.title_variants.join(', '),
-        },
-        { user: label },
-      ])
+      setTurns((t) => [...t, { agent: pauseLine(pause) }, { user: label }])
       ask(undefined)
       progress('Continuing…')
       listen(key)
@@ -291,8 +307,6 @@ export default function Workspace() {
     let ignore = false
     const url = new URL(location.href)
     const run = url.searchParams.get('run')
-    const theme = localStorage.getItem('scout-theme')
-    if (theme) document.documentElement.dataset.theme = theme
     const savedRun =
       run && /^[a-f0-9]{32}$/.test(run) ? api<Result>('/runs/' + run) : Promise.resolve(null)
     const panel = url.searchParams.get('panel')
@@ -389,7 +403,8 @@ export default function Workspace() {
       >
         {item.title}
         <span>
-          {item.pages} {item.pages === 1 ? 'page' : 'pages'} ↗
+          {sampleLine(item) || plural(item.pages, 'recorded page')}{' '}
+          <span aria-hidden="true">↗</span>
         </span>
       </a>
     ))
@@ -405,17 +420,21 @@ export default function Workspace() {
         Skip to brief
       </a>
       <header>
-        <button
+        <h1 className="sr-only">Talent Market Scout</h1>
+        <a
+          href="/"
           translate="no"
           className="brand"
-          disabled={busy}
-          onClick={() => {
-            if (!pause || confirm('Leave this paused search?')) reset()
+          aria-disabled={busy || undefined}
+          onClick={(e) => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return
+            e.preventDefault()
+            if (!busy && (!pause || confirm('Leave this paused search?'))) reset()
           }}
         >
           <Mark />
           Talent Market Scout
-        </button>
+        </a>
         {catalog.live ? (
           <select
             name="mode"
@@ -428,13 +447,13 @@ export default function Workspace() {
             <option value="live">Live · JSearch</option>
           </select>
         ) : (
-          <span className="mode">Replay · {credits} job API calls</span>
+          <span className="mode">Replay · {plural(credits, 'job API call')}</span>
         )}
         <nav>
           <button disabled={busy || !!pause} onClick={() => panelState('samples')}>
             Sample runs
           </button>
-          <button onClick={() => panelState('memory')}>What I remember</button>
+          <button onClick={() => panelState('memory')}>Saved preferences</button>
           <button className="square" onClick={theme} aria-label="Toggle light or dark theme">
             <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
               <circle cx="10" cy="10" r="8" stroke="currentColor" fill="none" strokeWidth="1.6" />
@@ -450,14 +469,15 @@ export default function Workspace() {
             <button
               disabled={busy}
               onClick={() => {
-                if (pause) void answer('cancel', '')
-                else {
+                if (pause) {
+                  if (confirm('Leave this paused search?')) void answer('cancel', '')
+                } else {
                   reset()
                   input.current?.focus()
                 }
               }}
             >
-              ＋ New search
+              <span aria-hidden="true">＋</span> New search
             </button>
           </div>
           {key && <Steps lines={lines} pause={pause} ended={done || (!!error && !pause)} />}
@@ -488,7 +508,7 @@ export default function Workspace() {
                       input.current?.focus()
                     }}
                   >
-                    {s} ↗
+                    {s} <span aria-hidden="true">↗</span>
                   </button>
                 ))}
               </>
@@ -528,7 +548,7 @@ export default function Workspace() {
                 sources={Object.keys(report?.brief?.run_notes.source_split ?? {}).length}
               />
             )}
-            <p role="status" className="status">
+            <p role="status" className={done ? 'status sr-only' : 'status'}>
               {activity}
             </p>
             {done && !sample && report?.brief && (
@@ -564,7 +584,7 @@ export default function Workspace() {
             {error && (
               <div role="alert" tabIndex={-1} className="caution">
                 {error}
-                <button onClick={() => panelState('samples')}>Open samples</button>
+                <button onClick={() => panelState('samples')}>Open sample runs</button>
               </div>
             )}
             <div ref={end} />
@@ -604,13 +624,15 @@ export default function Workspace() {
                   }}
                 />
                 <button className="primary" disabled={busy} aria-busy={busy}>
-                  {busy ? 'Working…' : refine ? 'Run follow-up' : 'Run search'} ↑
+                  {busy ? 'Working…' : refine ? 'Run follow-up' : 'Run search'}{' '}
+                  <span aria-hidden="true">↑</span>
                 </button>
               </div>
               {!refine && (
                 <label className="flex gap-2 items-center">
                   <input
                     type="checkbox"
+                    name="remember"
                     checked={remember}
                     onChange={(e) => save(e.target.checked)}
                   />{' '}
@@ -626,18 +648,25 @@ export default function Workspace() {
           tabIndex={-1}
           key={key || sample?.id || 'start'}
         >
-          {report ? (
-            <ReportPanel data={report} sample={!!sample} title={title} />
+          {report || previous ? (
+            <ErrorBoundary area="brief">
+              <ReportPanel
+                data={(report ?? previous)!}
+                sample={!!sample}
+                title={title}
+                updating={!report}
+              />
+            </ErrorBoundary>
           ) : (
             <article className="report">
               <div className="reportbar">
-                {key ? 'Market brief · ' + (stop ? 'Stopped' : 'Drafting') : 'Recorded markets'}
+                {key ? 'Market brief · ' + (stop ? 'Stopped' : 'Drafting…') : 'Recorded markets'}
               </div>
               {key || sample ? (
                 <>
-                  <h1>{title}</h1>
+                  <h2 className="headline">{title}</h2>
                   <p>{stop?.message ?? (pause ? 'Waiting for your input.' : activity)}</p>
-                  {count > 0 && <p>{count} postings collected</p>}
+                  {count > 0 && <p>{plural(count, 'posting')} collected</p>}
                   {!stop && (
                     <div className="placeholder">
                       {[
@@ -646,18 +675,28 @@ export default function Workspace() {
                         'Pay and skills',
                         'Ad recommendations',
                       ].map((t) => (
-                        <h2 key={t}>{t}</h2>
+                        <p className="head" key={t}>
+                          {t}
+                        </p>
                       ))}
                     </div>
                   )}
                 </>
               ) : (
                 <>
-                  <h1>Explore a market brief</h1>
+                  <h2 className="headline">Explore a market brief</h2>
                   <p>
                     Open a recorded search to inspect pay, skills and employers. No keys required.
                   </p>
-                  <section className="library">{samples(gallery)}</section>
+                  <section className="library">
+                    {gallery.length ? (
+                      samples(gallery)
+                    ) : (
+                      <p className="muted">
+                        No recorded searches yet. Run a search to create the first one.
+                      </p>
+                    )}
+                  </section>
                 </>
               )}
             </article>
@@ -666,10 +705,18 @@ export default function Workspace() {
       </main>
       {panel && (
         <Modal
-          title={panel === 'samples' ? 'Sample runs' : 'What I remember'}
+          title={panel === 'samples' ? 'Sample runs' : 'Saved preferences'}
           close={() => panelState()}
         >
-          {panel === 'samples' ? samples(gallery) : <Preferences />}
+          {panel === 'samples' ? (
+            gallery.length ? (
+              samples(gallery)
+            ) : (
+              <p className="muted">No recorded searches yet.</p>
+            )
+          ) : (
+            <Preferences />
+          )}
         </Modal>
       )}
     </>

@@ -19,6 +19,9 @@
 !web/app/*.ts
 !web/app/*.tsx
 !web/app/*.css
+!web/app/icon.svg
+!web/app/opengraph-image.png
+!web/app/opengraph-image.alt.txt
 **/__pycache__/
 **/*.pyc
 web/node_modules/

@@ -59,9 +59,25 @@ a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+/* Rings for keyboard users only: :focus-visible never matches a mouse click on a control. */
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
+}
+/* Text fields match :focus-visible on click too (the caret needs a place), so they mark
+   focus with their border instead of a ring; script-focused landmarks (tabindex -1) are
+   focused to be announced, not operated, and get no ring. */
+input:not([type='checkbox']):focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex='-1']:focus {
+  outline: none;
+}
+input:not([type='checkbox']):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 button,
 input,
@@ -166,7 +182,7 @@ li {
   background: var(--sheet);
   padding: 12px;
 }
-.skip:focus {
+.skip:focus-visible {
   top: 4px;
 }
 header,
@@ -189,6 +205,14 @@ header {
   gap: 10px;
   font-size: 1.4rem;
   letter-spacing: -0.04em;
+}
+.brand,
+.brand:hover {
+  color: inherit;
+  text-decoration: none;
+}
+.brand[aria-disabled] {
+  cursor: default;
 }
 .brand svg {
   color: var(--accent);
@@ -315,6 +339,11 @@ footer a {
   color: var(--accent);
   font-weight: 500;
 }
+.example,
+.recording {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
 .recording span {
   flex-shrink: 0;
   color: var(--accent);
@@ -336,6 +365,7 @@ footer a {
   margin: 5px 0 20px auto;
 }
 .agent {
+  white-space: pre-line; /* one clarify question per line */
   margin: 15px 0 15px;
   border-left: 2px solid var(--accent);
   padding-left: 13px;
@@ -351,7 +381,12 @@ footer a {
   color: var(--accent);
   margin: 0 0 12px;
 }
-.pause h2 {
+.pause-title {
+  font:
+    550 1.36rem/1.12 var(--display),
+    serif;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
   margin-bottom: 6px;
 }
 .pause legend {
@@ -407,6 +442,10 @@ fieldset {
 }
 .composer > div:focus-within {
   border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.composer textarea:focus {
+  box-shadow: none;
 }
 .composer textarea {
   padding: 3px;
@@ -477,8 +516,22 @@ pre {
   margin: auto;
   padding: clamp(26px, 3vw, 60px) clamp(26px, 4vw, 76px) 60px;
 }
-.report h1 {
+/* The brief's title is the page's second level (the app name is the h1) but reads as a
+   headline; its sections are h3s styled as section heads, not as captions. */
+.report .headline {
   font-size: clamp(34px, 3.5vw, 58px);
+  letter-spacing: -0.035em;
+  margin: 15px 0 10px;
+}
+.report .head {
+  font:
+    550 1.36rem/1.12 var(--display),
+    serif;
+  letter-spacing: -0.022em;
+  color: var(--ink);
+  text-wrap: balance;
+  margin: 0;
+  scroll-margin-top: 20px;
 }
 .reportbar {
   padding-bottom: 13px;
@@ -565,32 +618,133 @@ u:hover {
   padding: 18px 0;
   border-top: 1px solid var(--rule);
 }
-.charts h2 {
+.charts .head {
   margin-bottom: 14px;
 }
 .charts p {
   margin: 12px 0;
 }
-.strip {
-  margin: 34px 6% 16px;
-  height: 10px;
-  background: var(--accent);
-  position: relative;
+.paystrip {
+  margin: 30px 0 6px;
 }
-.strip i {
-  display: block;
+.strip {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--rule);
+}
+.strip .band {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 6px;
+  background: var(--accent);
+}
+.strip .median {
+  position: absolute;
+  top: -9px;
   width: 4px;
   height: 30px;
-  position: absolute;
-  top: -10px;
+  margin-left: -2px;
+  border-radius: 2px;
   background: var(--ink);
+}
+.paystrip .marker {
+  position: relative;
+  height: 50px;
+}
+/* Centred over the median, but clamped so its label never runs past either end. */
+.paystrip .marker button {
+  position: absolute;
+  bottom: 12px;
+  left: clamp(48px, var(--at), calc(100% - 48px));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.paystrip .ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.paystrip .ends button {
+  display: flex;
+  flex-direction: column;
+  font-size: 15px;
+}
+.paystrip .ends button:last-child {
+  align-items: flex-end;
+}
+.paystrip small {
+  font: 12px var(--body);
+  color: var(--muted);
+}
+.band-note {
+  font-size: 14px;
+  color: var(--muted);
+}
+.confidence {
+  display: inline-block;
+  margin: 2px 0 3px;
+  padding: 1px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--warn);
+  background: var(--warning);
+}
+.confidence[data-level='Low'] {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--rule);
+}
+.report[data-updating] > :not(.updating) {
+  opacity: 0.45;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.updating {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: -6px 0 12px;
+  padding: 8px 14px;
+  border-radius: 5px;
+  background: var(--wash);
+  color: var(--accent);
+  font-weight: 600;
+}
+.changes {
+  margin: 22px 0;
+}
+.changes .head {
+  font-size: 1.5rem;
+  margin-bottom: 10px;
+}
+.changes small {
+  color: var(--muted);
+}
+.more summary {
+  padding: 6px 0;
+  color: var(--accent);
+  font-size: 14px;
+}
+.fallback {
+  margin: 24px;
+}
+.fallback button {
+  width: auto;
+  border: 0;
 }
 .bins {
   display: flex;
   align-items: flex-end;
   gap: 4px;
   overflow: auto;
-  padding: 4px;
+  padding: 8px; /* room for the 3px focus ring and its 4px offset inside the scroller */
 }
 .bins button {
   flex: 1;
@@ -651,7 +805,7 @@ u:hover {
   margin: 35px 0;
   color: var(--muted);
 }
-.placeholder h2 {
+.placeholder .head {
   padding: 28px 0;
   border-top: 1px solid var(--rule);
 }
@@ -706,6 +860,10 @@ dialog::backdrop {
   .mode {
     font-size: 10px;
   }
+}
+/* Under 1024px two columns leave the brief too narrow to read: the conversation stacks
+   above it and the page scrolls as one document. */
+@media (max-width: 1023px) {
   main {
     display: block;
     height: auto;
@@ -718,7 +876,7 @@ dialog::backdrop {
   .scroll,
   .composer,
   .report {
-    padding-inline: 20px;
+    padding-inline: max(20px, env(safe-area-inset-left));
   }
   .steps {
     margin-inline: 20px;
@@ -751,7 +909,7 @@ dialog::backdrop {
   font: 500 clamp(18px, 1.53vw, 24px) var(--display);
   padding: 15px 5px;
 }
-[aria-busy='true']::before {
+button[aria-busy='true']::before {
   content: '';
   display: inline-block;
   width: 12px;
@@ -776,8 +934,7 @@ dd {
 dialog {
   scroll-padding-top: 90px;
 }
-.scroll:focus-visible,
-#brief:focus-visible {
+.scroll:focus-visible {
   outline-offset: -4px;
 }
 .pause h3 {
