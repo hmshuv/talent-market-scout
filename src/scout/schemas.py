@@ -528,6 +528,32 @@ class AdTip(BaseModel):
         return self
 
 
+class Finding(BaseModel):
+    """A recruiter-facing sentence built by code from the metrics, with the postings behind
+    it. Why: the bottom line and the channel line are read first and forwarded most, so
+    they are templates over computed figures, never model wording."""
+
+    key: str = Field(description="What it answers, e.g. 'bottom.offer' or 'channels'.")
+    text: str
+    evidence_ids: list[str] = Field(default_factory=list)
+
+
+class SkillTiers(BaseModel):
+    """Skills by how many skill-listing postings ask for them (scout.brief.recruiter).
+
+    Why: 'lead with SQL, Python, Power BI' hides that SQL is in 71% of ads and Power BI in
+    47%; an ad lists the first as requirements and the rest as nice-to-haves.
+    """
+
+    must_have: list[Counted] = Field(default_factory=list, description=">= 50% of the base.")
+    common: list[Counted] = Field(default_factory=list, description="20% to under 50%.")
+    differentiators: list[Counted] = Field(
+        default_factory=list, description="Under 20%: the three most asked for."
+    )
+    base: int = Field(ge=0, description="Postings that list skills: every share's base.")
+    caveat: str | None = Field(None, description="Set when skills are a thin, rough figure.")
+
+
 class Recommendations(BaseModel):
     skill_categories: dict[str, str] = Field(
         default_factory=dict, description="Curated categories of the selected lead skills."
@@ -547,12 +573,13 @@ class Recommendations(BaseModel):
     lead_skills_confidence: Confidence | None = None
     lead_skills_reason: str = ""
     ad_tips: list[AdTip] = Field(default_factory=list)
+    skill_tiers: SkillTiers | None = Field(None, description="None while skills are a gap.")
+    channels: Finding | None = Field(
+        None, description="Where competitors advertise; None while the mix is a data gap."
+    )
 
 
-OUTLOOK_CAVEAT = (
-    "Outlook reflects employer demand and competition; candidate supply isn't observable "
-    "from job postings."
-)
+OUTLOOK_CAVEAT = "We can see how many companies are hiring, not how many people are looking."
 """Fixed text for every brief: the score has no supply-side signal, and the reader must know."""
 
 
@@ -568,6 +595,9 @@ class HiringOutlook(BaseModel):
     confidence: Confidence = "Low"
     confidence_reason: str = ""
     caveat: str = OUTLOOK_CAVEAT
+    implication: str = Field(
+        "", description="What the label means for the recruiter: fixed text per label and lean."
+    )
 
 
 class TechnicalNotes(BaseModel):
@@ -628,6 +658,10 @@ class MarketBrief(BaseModel):
     recommendations: Recommendations
     hiring_outlook: HiringOutlook
     run_notes: RunNotes
+    bottom_line: list[Finding] = Field(
+        default_factory=list,
+        description="Three lines by code: what to offer, how hard, what to lead the ad with.",
+    )
 
     @field_validator("summary")
     @classmethod
@@ -790,6 +824,23 @@ class ConversionMetrics(BaseModel):
     mentions: Counted = Field(description="Postings that mention it; share of analysed_count.")
 
 
+class ChannelMetrics(BaseModel):
+    """Where the analysed ads were posted (scout.analysis.channels).
+
+    JSearch names the job board that carried each ad; Adzuna is a job search engine that
+    does not, so its ads are counted apart and never called a channel.
+    """
+
+    analysed_count: int = Field(ge=0, description="Relevant postings: the search engine's base.")
+    named_count: int = Field(ge=0, description="Postings whose job board is named: the base.")
+    boards: list[Counted] = Field(
+        default_factory=list, description="Each board, largest first; share of named_count."
+    )
+    search_engine: Counted | None = Field(
+        None, description="Postings found through Adzuna; share of analysed_count."
+    )
+
+
 class MetricConfidence(BaseModel):
     level: Confidence
     reason: str
@@ -843,7 +894,14 @@ class Coverage(BaseModel):
 
 
 CoverageKey = Literal[
-    "pay", "skills", "seniority", "work_mode", "posting_age", "employer", "top_employers"
+    "pay",
+    "skills",
+    "seniority",
+    "work_mode",
+    "posting_age",
+    "employer",
+    "top_employers",
+    "channels",
 ]
 
 
@@ -874,6 +932,9 @@ class MarketMetrics(BaseModel):
     assumptions: list[str] = Field(default_factory=list)
     conversion: ConversionMetrics | None = Field(
         None, description="Set for intern searches only: PPO or full-time conversion mentions."
+    )
+    channels: ChannelMetrics | None = Field(
+        None, description="Job boards behind the ads; None in runs saved before it existed."
     )
 
     @property

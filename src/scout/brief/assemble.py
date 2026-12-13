@@ -16,6 +16,7 @@ from datetime import datetime
 from scout.brief.ad_tips import LEVEL_TIP, display_title, titled
 from scout.brief.facts import Fact
 from scout.brief.money import format_money, percent
+from scout.brief.recruiter import complete
 from scout.brief.validate import DraftRules, canonical
 from scout.knowledge import entries
 from scout.schemas import (
@@ -168,7 +169,7 @@ def _brief(
             " Market size is unknown without an API total. Only available signals count."
         )
     summary = scope_summary(summary, context.role, context.location, context.metrics)
-    return MarketBrief(
+    brief = MarketBrief(
         role=context.role,
         location=context.location,
         generated_at=context.generated_at,
@@ -178,6 +179,7 @@ def _brief(
         hiring_outlook=hiring_outlook(context.metrics, outlook_reason),
         run_notes=context.run_notes,
     )
+    return complete(brief, context.metrics)
 
 
 def _cited(keys: list[str], rules: DraftRules) -> list[str]:
@@ -267,7 +269,8 @@ def size_and_pace(role: str, location: str, metrics: MarketMetrics) -> str:
 
 
 def _caveat(metrics: MarketMetrics, metric: CoverageKey) -> str:
-    """The plain-words caveat of a thin metric ('; directional: based on 7 of 50 postings')."""
+    """The plain-words caveat of a thin metric ('; based on only 7 salaries, so treat it as a
+    rough guide')."""
     coverage = metrics.coverage.get(metric)
     return f"; {coverage.caveat}" if coverage is not None and coverage.caveat else ""
 

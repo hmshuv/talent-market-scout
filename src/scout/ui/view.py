@@ -15,8 +15,8 @@ from scout.analysis.coverage import repeat_employers
 from scout.analysis.scoring import skills_confidence
 from scout.brief.assemble import salary_band
 from scout.brief.facts import MIN_SKILL_MENTIONS, build_facts, ranked_skills
-from scout.brief.markdown import source_split
 from scout.brief.money import pay_noun, percent, short_money
+from scout.brief.recruiter import COMMON_FROM, MUST_HAVE_FROM, channel_finding
 from scout.knowledge import entries
 from scout.schemas import Confidence, Counted, MarketMetrics, RunNotes, SearchPlan
 from scout.ui.runner import Pause
@@ -118,13 +118,20 @@ def _flag(level: Confidence) -> Confidence | None:
 
 
 def _volume_tile(metrics: MarketMetrics, notes: RunNotes | None) -> Tile:
+    """How many ads were read; Adzuna's own total only when it is at least the sample (below
+    that it measures Adzuna's keyword match, not the market). ``notes`` is unused: the tile
+    reads the same before and after the brief exists."""
     demand = metrics.demand
-    listed = f"; {demand.market_size} listed on Adzuna" if demand.market_size else ""
-    split = source_split(notes) if notes is not None and notes.source_split else "after review"
+    total = demand.market_size
+    caption = (
+        f"Adzuna lists {total:,} live ads for this search"
+        if total is not None and total >= demand.relevant_count
+        else "from the job sites we searched"
+    )
     return Tile(
-        "Relevant postings",
+        "Job ads read",
         str(demand.relevant_count),
-        f"{split}{listed}",
+        caption,
         tuple(demand.evidence_ids),
         _flag(metrics.confidence["demand"].level),
     )
@@ -134,7 +141,7 @@ def _freshness_tile(metrics: MarketMetrics) -> Tile:
     window = next((w for w in metrics.demand.posted_within if "14" in w.label), None)
     if window is None or not metrics.demand.dated_count:
         return Tile("Posted in the last 14 days", "n/a", "no posting dates")
-    caption = f"{window.count} of {metrics.demand.dated_count} dated postings"
+    caption = f"{window.count} of {metrics.demand.dated_count} ads with a date"
     return Tile(
         "Posted in the last 14 days",
         percent(window.share),
@@ -148,7 +155,7 @@ def _pay_tile(metrics: MarketMetrics) -> Tile:
     band, pay = salary_band(metrics), metrics.pay
     label = f"Median {pay_noun(pay.period)}"
     if band is None:
-        stated = f"{pay.disclosed_count} of {metrics.demand.relevant_count} postings state pay"
+        stated = f"{pay.disclosed_count} of {metrics.demand.relevant_count} ads state pay"
         return Tile(label, "Not enough data", stated, tuple(pay.disclosed_ids))
     # Short figures ('₹14.5 LPA'): a tile is a glance; the brief spells out the full amounts.
     # The label names the period ('Median monthly stipend'), so the figures don't repeat it.
@@ -157,8 +164,8 @@ def _pay_tile(metrics: MarketMetrics) -> Tile:
     )
     middle = f"{low} to {high}"
     coverage = metrics.coverage.get("pay")
-    thin = f"; {coverage.caveat}" if coverage is not None and coverage.caveat else ""
-    caption = f"middle 50% {middle}; {plural(band.sample_size, 'stated salary')}{thin}"
+    thin = "; treat it as a rough guide" if coverage is not None and coverage.caveat else ""
+    caption = f"typical range {middle}; {plural(band.sample_size, 'stated salary')}{thin}"
     value = short_money(band.median, band.currency, band.period, per=False)
     ids = tuple(pay.evidence_ids)
     return Tile(label, value, caption, ids, _flag(band.confidence))
@@ -168,10 +175,9 @@ def _skill_tile(metrics: MarketMetrics) -> Tile:
     coverage = metrics.coverage.get("skills")
     ranked = ranked_skills(metrics.skills)
     if coverage is None or not coverage.eligible or not ranked:
-        return Tile("Top skill", "Not enough data", "too few postings list skills")
+        return Tile("Top skill", "Not enough data", "too few ads list skills")
     top, base = ranked[0], metrics.skills.with_skills_count
-    noun = "full-text postings" if metrics.skills.basis == "full_text" else "postings"
-    caption = f"in {top.count} of {base} {noun} that list skills"
+    caption = f"in {top.count} of {base} ads that list skills{_full_ads(metrics)}"
     level = skills_confidence(metrics.skills, top).level
     return Tile("Top skill", top.label, caption, tuple(top.evidence_ids), _flag(level))
 
@@ -182,7 +188,7 @@ def _conversion_tile(metrics: MarketMetrics) -> list[Tile]:
     if conversion is None or not conversion.analysed_count:
         return []
     item, n = conversion.mentions, conversion.analysed_count
-    noun = "full-text postings" if conversion.basis == "full_text" else "postings"
+    noun = "ads we could read in full" if conversion.basis == "full_text" else "ads"
     caption = f"{item.count} of {n} {noun}"
     return [Tile("Mention a PPO", percent(item.share), caption, tuple(item.evidence_ids))]
 
@@ -222,8 +228,8 @@ class StripMark:
 
 @dataclass(frozen=True)
 class PayStrip:
-    """Min and max at the ends, the middle 50% shaded, a median marker, and the same facts
-    as one sentence for screen readers."""
+    """Min and max at the ends, the typical range (middle half of salaries) shaded, a median
+    marker, and the same facts as one sentence for screen readers."""
 
     title: str
     """'Annual pay', or 'Monthly stipend' for an intern search."""
@@ -244,9 +250,9 @@ def pay_strip(metrics: MarketMetrics) -> PayStrip | None:
     low, high = pay.minimum, pay.maximum
     points = (
         ("Lowest", low, pay.minimum_ids),
-        ("25th percentile", band.p25, pay.evidence_ids),
+        ("Typical range from", band.p25, pay.evidence_ids),
         ("Median", band.median, pay.evidence_ids),
-        ("75th percentile", band.p75, pay.evidence_ids),
+        ("Typical range to", band.p75, pay.evidence_ids),
         ("Highest", high, pay.maximum_ids),
     )
     marks = tuple(
@@ -261,7 +267,8 @@ def pay_strip(metrics: MarketMetrics) -> PayStrip | None:
     title = pay_noun(band.period).capitalize()
     description = (
         f"{title} from {plural(band.sample_size, 'stated salary')}{caveat}: lowest {lowest}, "
-        f"middle 50% {p25} to {p75}, median {median}, highest {highest}."
+        f"typical range (middle half of salaries) {p25} to {p75}, median {median}, "
+        f"highest {highest}."
     )
     return PayStrip(title, marks, (marks[1].at, marks[3].at), description)
 
@@ -273,6 +280,9 @@ CHART_SKILLS = 10
 """Bars drawn; more skills turn the chart into a list nobody reads, so they fold away."""
 
 
+Tier = Literal["Must-have", "Common", "Differentiator"]
+
+
 @dataclass(frozen=True)
 class SkillBar:
     label: str
@@ -280,6 +290,8 @@ class SkillBar:
     share: float
     category: str
     evidence_ids: tuple[str, ...]
+    tier: Tier = "Differentiator"
+    """By share of the ads that list skills, on the same cut-offs as the brief's tiers."""
 
 
 @dataclass(frozen=True)
@@ -288,7 +300,7 @@ class SkillChart:
     more: tuple[SkillBar, ...]
     """Ranked skills past the top 10, and single mentions: listed under '+N more'."""
     base: str
-    """What a share is of: 'of 22 postings that list skills'."""
+    """What a share is of: 'of 22 ads that list skills'."""
 
 
 def skill_chart(metrics: MarketMetrics) -> SkillChart | None:
@@ -300,17 +312,54 @@ def skill_chart(metrics: MarketMetrics) -> SkillChart | None:
     skills = metrics.skills
     shown = [s for s in skills.top_skills if s.count >= MIN_SKILL_MENTIONS][:CHART_SKILLS]
     rest = [s for s in skills.top_skills if s not in shown]
-    noun = "full-text postings" if skills.basis == "full_text" else "postings"
     return SkillChart(
         tuple(_bar(item) for item in shown),
         tuple(_bar(item) for item in rest),
-        f"of {skills.with_skills_count} {noun} that list skills",
+        f"of {skills.with_skills_count} ads that list skills{_full_ads(metrics)}",
     )
+
+
+def _full_ads(metrics: MarketMetrics) -> str:
+    """Say when skill shares are counted over full-text ads only (analysis/skill_stats)."""
+    return " (full ads only)" if metrics.skills.basis == "full_text" else ""
+
+
+def tier_of(share: float) -> Tier:
+    if share >= MUST_HAVE_FROM:
+        return "Must-have"
+    return "Common" if share >= COMMON_FROM else "Differentiator"
 
 
 def _bar(item: Counted) -> SkillBar:
     category = entries("skills").get(item.label, {}).get("category", "Other")
-    return SkillBar(item.label, item.count, item.share, category, tuple(item.evidence_ids))
+    return SkillBar(
+        item.label, item.count, item.share, category, tuple(item.evidence_ids), tier_of(item.share)
+    )
+
+
+# ---------------------------------------------------------------------------
+# Where competitors advertise
+# ---------------------------------------------------------------------------
+CHART_CHANNELS = 6
+"""Boards drawn; the long tail of one-ad boards is summed in the note."""
+
+
+@dataclass(frozen=True)
+class ChannelChart:
+    headline: str
+    """'Competitors advertise mostly on LinkedIn (30%) and Naukri (20%), ...', scope stated."""
+    bars: tuple[Counted, ...]
+    """Boards by ads carried, largest first; share of the ads whose board is named."""
+    evidence_ids: tuple[str, ...]
+
+
+def channel_chart(metrics: MarketMetrics) -> ChannelChart | None:
+    """The board mix behind the brief's channel line; None while it is a data gap."""
+    finding, channels = channel_finding(metrics), metrics.channels
+    if finding is None or channels is None:
+        return None
+    bars = tuple(channels.boards[:CHART_CHANNELS])
+    return ChannelChart(finding.text, bars, tuple(finding.evidence_ids))
 
 
 # ---------------------------------------------------------------------------

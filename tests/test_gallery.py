@@ -41,6 +41,26 @@ def test_opening_a_sample_re_presents_its_figures_with_current_code(sample: Path
     assert len(shown["brief"]["recommendations"]["lead_skills"]) <= 5
 
 
+def test_a_saved_brief_gains_the_recruiter_views_and_a_current_markdown(sample: Path) -> None:
+    """A sample saved before the bottom line existed still opens with it, and its download
+    is rendered by the current code rather than served stale."""
+    shown = load(library()[0])
+    assert [line["key"] for line in shown["brief"]["bottom_line"]] == [
+        "bottom.offer",
+        "bottom.difficulty",
+        "bottom.lead",
+    ]
+    assert shown["brief"]["hiring_outlook"]["implication"]
+    assert "{link}" in shown["email"]
+    assert shown["ad_starter"].splitlines()[2].startswith("Pay: ")
+    assert shown["scale"].startswith("We read ")
+    assert len(shown["plain"]["insights"]) == len(shown["brief"]["insights"])
+    assert "IQR" not in " ".join(shown["plain"]["insights"])
+    assert shown["markdown"].startswith("# Talent market brief")
+    assert "## Bottom line" in shown["markdown"]
+    assert "How this brief was made" in shown["markdown"]
+
+
 def test_a_sample_the_schemas_reject_is_rebuilt_and_a_valid_one_kept(sample: Path) -> None:
     assert _servable(sample)
     brief = json.loads((sample / "brief.json").read_text())

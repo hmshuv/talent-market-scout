@@ -10,6 +10,7 @@ import sqlite3
 from typing import Any
 
 from scout import memory
+from scout.analysis.channels import channel_metrics
 from scout.analysis.conversion import conversion_assumptions, conversion_metrics
 from scout.analysis.coverage import MIN_POSTINGS_WITH_DATA, cap, metric_coverage
 from scout.analysis.demand import AGE_ASSUMPTION, demand_metrics, level_name
@@ -104,7 +105,8 @@ def build_metrics(state: ScoutState) -> tuple[MarketMetrics, list[str]]:
     pay, warnings = pay_metrics(postings, extractions, run_currency(state), intern)
     skills = skill_metrics(*skill_basis(extractions, postings), role=state["request"].role or "")
     snippets = sum(1 for pid in extractions if pid in postings and not postings[pid].full_text)
-    coverage = metric_coverage(demand, pay, skills)
+    channels = channel_metrics(postings, demand.evidence_ids)
+    coverage = metric_coverage(demand, pay, skills, channels)
     conversion = conversion_metrics(extractions, postings) if intern else None
     label, outside, unknown = analysed_location(state)
     metrics = MarketMetrics(
@@ -128,6 +130,7 @@ def build_metrics(state: ScoutState) -> tuple[MarketMetrics, list[str]]:
             *(conversion_assumptions(conversion, snippets) if conversion else []),
         ],
         conversion=conversion,
+        channels=channels,
     )
     return metrics, warnings
 

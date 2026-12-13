@@ -176,7 +176,7 @@ def test_an_intern_brief_shows_a_ppo_tile() -> None:
     metrics, _ = build_metrics(intern_state(3, 12))
     with_ppo: Any = base.model_copy(update={"conversion": metrics.conversion})
     tile = view.tiles(with_ppo)[-1]
-    assert (tile.label, tile.value, tile.caption) == ("Mention a PPO", "25%", "3 of 12 postings")
+    assert (tile.label, tile.value, tile.caption) == ("Mention a PPO", "25%", "3 of 12 ads")
 
 
 # ---------------------------------------------------------------------------

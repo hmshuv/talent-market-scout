@@ -61,7 +61,7 @@ def _signal(
     return next(s for s in outlook.signals if s.name == name)
 
 
-SPREAD = "the middle 50% of salaries spans {} of the median"
+SPREAD = "the typical pay range is {} as wide as the median salary"
 CASES: list[tuple[str, dict[str, float], Direction, str]] = [
     ("market_size", {"ads": 20}, "harder", "20 ads listed on Adzuna"),
     ("market_size", {"ads": 200}, "neutral", "200 ads listed on Adzuna"),

@@ -1,8 +1,10 @@
 """The client-facing Markdown brief.
 
-Why: a CSM forwards this as is, so it reads top-down the way a hiring client asks questions
-(what's the market, how hard is it, what should I do, what backs that) and ends with the run
-notes a reviewer needs. Deterministic templating keeps the format stable and golden-testable.
+Why: a CSM forwards this as is, so it opens with the bottom line (what to offer, how hard,
+what to lead the ad with), then reads top-down the way a hiring client asks questions (what's
+the market, how hard is it, what should I do, what backs that) in plain words, and folds how
+the brief was made into a closed section a reviewer opens. Deterministic templating keeps the
+format stable and golden-testable.
 """
 
 from __future__ import annotations
@@ -11,13 +13,17 @@ from collections.abc import Mapping
 
 from scout.analysis.scoring import describe_label
 from scout.brief.money import format_money, percent
+from scout.brief.plain import PAY_RANGE_LABEL, plain_reason
+from scout.brief.recruiter import scale_line
 from scout.schemas import (
+    Counted,
     HiringOutlook,
     Insight,
     MarketBrief,
     Posting,
     Recommendations,
     RunNotes,
+    SkillTiers,
     TechnicalNotes,
 )
 
@@ -66,14 +72,12 @@ def publisher_mix(notes: RunNotes) -> str:
 
 
 def _header(brief: MarketBrief, request_text: str) -> list[str]:
-    notes = brief.run_notes
-    listed = f"; {notes.market_total} listed on Adzuna" if notes.market_total is not None else ""
     return [
         f"# Talent market brief: {brief.role}, {brief.location}",
         "",
         f'**Request:** "{request_text}"  ',
-        f"**Date:** {_date(brief)} · **Sources:** {source_split(notes)}; "
-        f"{notes.postings_analysed} analysed{listed}",
+        f"**Date:** {_date(brief)} · {scale_line(brief)}",
+        *bottom_line_lines(brief),
         "",
         "## Summary",
         "",
@@ -81,63 +85,87 @@ def _header(brief: MarketBrief, request_text: str) -> list[str]:
     ]
 
 
+def bottom_line_lines(brief: MarketBrief) -> list[str]:
+    """The three lines a recruiter reads first; absent in a brief saved before them."""
+    if not brief.bottom_line:
+        return []
+    return ["", "## Bottom line", "", *(f"- {line.text}" for line in brief.bottom_line)]
+
+
 def _outlook(outlook: HiringOutlook) -> list[str]:
     label = describe_label(outlook.label, outlook.lean)
+    reason = plain_reason(outlook.confidence_reason)
     return [
         "",
         f"## Hiring outlook: {label}",
         "",
-        f"**{label}** · confidence {outlook.confidence} ({outlook.confidence_reason})",
-        "",
+        *([f"**What it means:** {outlook.implication}", ""] if outlook.implication else []),
         outlook.reason,
+        "",
+        f"Confidence: {outlook.confidence} ({reason}).",
         "",
         f"> {outlook.caveat}",
     ]
 
 
 def _confidence(level: str, reason: str) -> str:
-    """'Low confidence: directional: based on 7 of 50 postings' (the caveat, in italics)."""
-    return f"_{level} confidence: {reason}_" if reason else f"_{level} confidence_"
+    """'Low confidence: based on only 7 salaries, so treat it as a rough guide' (italics)."""
+    return f"_{level} confidence: {plain_reason(reason)}_" if reason else f"_{level} confidence_"
 
 
 def _pay_line(recommendations: Recommendations, notes: RunNotes) -> str:
     band = recommendations.salary_band
     if band is None:
         gap = next((g for g in notes.data_gaps if g.startswith("pay")), "too few stated salaries")
-        return f"Not reported: {gap}. See run notes."
+        return f"Not reported: {plain_reason(gap)}. See run notes."
     values = (band.p25, band.median, band.p75)
     low, mid, high = (format_money(v, band.currency, band.period) for v in values)
     display = f"{band.currency} " if notes.display_currency == band.currency else ""
     return (
-        f"{display}median {mid}; middle half {low} to {high}; from {band.sample_size} stated "
-        f"salaries ({percent(band.disclosure_rate)} of postings state pay). "
+        f"{display}{low} to {high}; median {mid}, from {band.sample_size} stated salaries "
+        f"({percent(band.disclosure_rate)} of ads state pay). "
         f"{_confidence(band.confidence, band.confidence_reason)}"
     )
 
 
-def _skills_line(recs: Recommendations) -> str:
-    if not recs.lead_skills:
-        return "Not reported: too few postings list skills. See run notes."
-    skills = ", ".join(recs.lead_skills)
-    if recs.lead_skills_confidence is None:
-        return skills
-    return f"{skills}. {_confidence(recs.lead_skills_confidence, recs.lead_skills_reason)}"
+def _tier(name: str, items: list[Counted]) -> list[str]:
+    shown = ", ".join(f"{item.label} ({percent(item.share)})" for item in items)
+    return [f"  - {name}: {shown}"] if items else []
+
+
+def skill_tier_lines(recs: Recommendations) -> list[str]:
+    """Must-have, common and differentiating skills, with the share each is asked for."""
+    tiers: SkillTiers | None = recs.skill_tiers
+    if tiers is None:
+        return ["- **Skills:** Not reported: too few ads list skills. See run notes."]
+    confidence = (
+        f" {_confidence(recs.lead_skills_confidence, recs.lead_skills_reason)}"
+        if recs.lead_skills_confidence
+        else ""
+    )
+    return [
+        f"- **Skills** (share of the {tiers.base} ads that list skills):{confidence}",
+        *_tier("Must-have", tiers.must_have),
+        *_tier("Common", tiers.common),
+        *_tier("Differentiators", tiers.differentiators),
+    ]
 
 
 def recommendation_lines(brief: MarketBrief) -> list[str]:
     """The recommendations as Markdown bullets (brief.md and the UI show the same text)."""
     recs = brief.recommendations
-    tips = [f"  - {tip.text} _({tip.posting_count} postings)_" for tip in recs.ad_tips]
+    tips = [f"  - {tip.text} _({tip.posting_count} ads)_" for tip in recs.ad_tips]
     return [
         f"- **Title to advertise:** {recs.suggested_title}"
         + (f"; {recs.title_note}" if recs.title_note else ""),
-        f"- **Salary band (annual):** {_pay_line(recs, brief.run_notes)}",
-        f"- **Lead skills:** {_skills_line(recs)}",
+        f"- **{PAY_RANGE_LABEL}:** {_pay_line(recs, brief.run_notes)}",
+        *skill_tier_lines(recs),
         *(
             ["- **Skill areas:** " + ", ".join(dict.fromkeys(recs.skill_categories.values()))]
             if recs.skill_categories
             else []
         ),
+        *([f"- **Where competitors advertise:** {recs.channels.text}"] if recs.channels else []),
         *(["- **Job ad tips:**", *tips] if tips else []),
     ]
 
@@ -156,7 +184,7 @@ def _insight_table(insights: list[Insight]) -> list[str]:
         "",
         "## Insights",
         "",
-        "| # | Dimension | Insight | Confidence | Postings |",
+        "| # | Dimension | Insight | Confidence | Ads |",
         "|---|---|---|---|---|",
         *rows,
     ]
@@ -186,9 +214,9 @@ def _evidence_line(index: int, insight: Insight, postings: Mapping[str, Posting]
     lines = [f"{index}. **{insight.statement}**"]
     if insight.source == "api_count":
         lines.append(f"   Total reported by {insight.query}.")
-        sample = f"Analysed sample: {sample}"
-    lines.append(f"   {sample}." if sample else "   No postings.")
-    lines.append(f"   Confidence {insight.confidence}: {insight.confidence_reason}.")
+        sample = f"Ads we read: {sample}"
+    lines.append(f"   {sample}." if sample else "   No ads.")
+    lines.append(f"   Confidence {insight.confidence}: {plain_reason(insight.confidence_reason)}.")
     return lines
 
 
@@ -227,7 +255,18 @@ def _posting_counts(notes: RunNotes) -> str:
 
 
 def run_notes_lines(notes: RunNotes) -> list[str]:
-    """What a client needs to trust the figures (brief.md and the UI show the same text)."""
+    """What a client must read to trust the figures: caveats and what could not be
+    reported (brief.md and the UI show the same text). The rest is in made_lines."""
+    lines = [
+        *_bullets("Caveats", notes.warnings),
+        *_bullets("Not enough data to report", [plain_reason(g) for g in notes.data_gaps]),
+    ]
+    return lines or ["No caveats: every figure had enough data.", ""]
+
+
+def made_lines(notes: RunNotes) -> list[str]:
+    """How this brief was made: the counts, sources, questions, searches and assumptions a
+    reviewer checks, folded away from the client (brief.md and the UI show the same text)."""
     steps = notes.broaden_attempts
     broadened = f"; the search was broadened {steps} time(s) to find enough" if steps else ""
     counts = f"{_posting_counts(notes)}{broadened}."
@@ -238,11 +277,9 @@ def run_notes_lines(notes: RunNotes) -> list[str]:
         f"**Sources:** {source_split(notes)}.",
         "",
         *([f"**Publishers:** {publisher_mix(notes)}.", ""] if notes.publishers else []),
-        *_bullets("Data gaps (too few postings to report)", notes.data_gaps),
         *_bullets("Questions asked", questions),
         *_bullets("Plan edits", notes.plan_edits),
         *_bullets("Searches run", notes.searches),
-        *_bullets("Caveats", notes.warnings),
         *_bullets("Assumptions", notes.assumptions),
     ]
 
@@ -259,15 +296,18 @@ def technical_lines(tech: TechnicalNotes) -> list[str]:
 
 
 def _run_notes(notes: RunNotes) -> list[str]:
-    """Client notes, then the technical ones collapsed: in any Markdown viewer that renders
-    HTML a reviewer opens them, a client reading a forwarded brief need not."""
+    """Client caveats, then how the brief was made, collapsed: in any Markdown viewer that
+    renders HTML a reviewer opens it, a client reading a forwarded brief need not."""
     return [
         "",
         "## Run notes",
         "",
         *run_notes_lines(notes),
         "<details>",
-        "<summary>Technical details</summary>",
+        "<summary>How this brief was made</summary>",
+        "",
+        *made_lines(notes),
+        "**Technical details**",
         "",
         *technical_lines(notes.technical),
         "",

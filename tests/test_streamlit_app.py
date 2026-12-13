@@ -106,7 +106,7 @@ def test_example_request_runs_through_the_plan_card_to_the_brief(
     assert len(searcher.searches) == 1
     assert at.header[0].value == "Data Analyst, Bangalore"
     assert [m.label for m in at.metric] == [
-        "Relevant postings", "Posted in the last 14 days", "Median annual pay", "Top skill",
+        "Job ads read", "Posted in the last 14 days", "Median annual pay", "Top skill",
     ]  # fmt: skip
     assert at.metric[0].value == "50"
     assert "Jobs by Adzuna" in page_text(at)

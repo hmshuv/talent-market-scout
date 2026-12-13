@@ -369,10 +369,10 @@ def test_below_the_floor_is_a_data_gap_with_a_run_note() -> None:
 
 
 def test_under_30_percent_is_shown_but_demoted_with_its_caveat() -> None:
-    """Bangalore's pay: 7 salaries of 50 postings is reported, but only as directional."""
+    """Bangalore's pay: 7 salaries of 50 postings is reported, but only as a rough guide."""
     shown = coverage("pay", 7, 50)
     assert (shown.eligible, shown.demoted, shown.gap_note) == (True, True, None)
-    assert shown.caveat == "directional: based on 7 of 50 postings"
+    assert shown.caveat == "based on only 7 salaries, so treat it as a rough guide"
     full = coverage("pay", 15, 50)  # exactly 30%
     assert (full.eligible, full.demoted, full.caveat) == (True, False, None)
 
@@ -381,7 +381,7 @@ def test_demoted_coverage_caps_confidence_at_low() -> None:
     high = MetricConfidence(level="High", reason="40 salaries")
     capped = cap(high, coverage("pay", 40, 200))
     assert (capped.level, capped.reason) == (
-        "Low", "40 salaries; directional: based on 40 of 200 postings",
+        "Low", "40 salaries; based on only 40 salaries, so treat it as a rough guide",
     )  # fmt: skip
     assert cap(high, coverage("pay", 40, 100)) == high
 

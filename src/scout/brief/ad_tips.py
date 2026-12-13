@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from scout.analysis.coverage import MIN_POSTINGS_WITH_DATA
 from scout.analysis.demand import level_name
+from scout.brief.facts import named_boards
 from scout.brief.money import percent
+from scout.brief.recruiter import skill_tiers
 from scout.schemas import AdTip, Counted, MarketMetrics, Seniority
 
 SHOW_SALARY_BELOW = 0.40
@@ -23,6 +25,13 @@ FRESH_ABOVE = 0.50
 """Over half the ads posted in 14 days means new ads keep arriving and push older ones down."""
 FRESH_WINDOW = "last 14 days"
 LEVEL_TIP = "tip.level_in_title"
+NICE_TO_HAVE = 4
+"""Nice-to-haves named in the skills tip: more and the ad reads as a wish list again."""
+CHANNEL_TIP_MIN_NAMED = 10
+"""Under 10 ads with a named board, one ad moves a board's share by 10 points or more."""
+CHANNEL_TIP_SHARE = 0.25
+"""A board carrying a quarter of the ads is where a client's candidates are already looking."""
+SEARCHED_ONLY = "This reflects the sources we searched, not the whole market."
 
 
 def _tip(key: str, text: str, ids: list[str]) -> AdTip:
@@ -121,8 +130,58 @@ def _post_soon(metrics: MarketMetrics) -> AdTip | None:
     )
 
 
+def _split_skills(metrics: MarketMetrics) -> AdTip | None:
+    """Must-haves as requirements, the rest as nice-to-haves: fires once a skill is in half
+    the ads that list skills and at least one other skill is asked for less often."""
+    tiers = skill_tiers(metrics)
+    if tiers is None or not tiers.must_have:
+        return None
+    nice = [*tiers.common, *tiers.differentiators][:NICE_TO_HAVE]
+    if not nice:
+        return None
+    must = _listed([f"{item.label} ({percent(item.share)})" for item in tiers.must_have])
+    ids = list(dict.fromkeys(pid for item in tiers.must_have for pid in item.evidence_ids))
+    return _tip(
+        "tip.split_skills",
+        f"List {must} as must-haves and {_listed([item.label for item in nice])} as "
+        f"nice-to-haves (shares of the {tiers.base} ads that list skills), so the ad doesn't "
+        "read as a wish list.",
+        ids,
+    )
+
+
+def _where_to_post(metrics: MarketMetrics) -> AdTip | None:
+    """Post where competitors already are: fires when 10+ ads name their board and one
+    board carries a quarter of them."""
+    channels, coverage = metrics.channels, metrics.coverage.get("channels")
+    if channels is None or coverage is None or not coverage.eligible:
+        return None
+    if channels.named_count < CHANNEL_TIP_MIN_NAMED:
+        return None
+    boards = [b for b in named_boards(channels) if b.share >= CHANNEL_TIP_SHARE]
+    if not boards:
+        return None
+    names = _listed([b.label for b in boards])
+    shares = _listed([percent(b.share) for b in boards])
+    counts = _listed([str(b.count) for b in boards])
+    verb = "carries" if len(boards) == 1 else "carry"
+    ids = list(dict.fromkeys(pid for b in boards for pid in b.evidence_ids))
+    return _tip(
+        "tip.where_to_post",
+        f"Post on {names} first: {'it' if len(boards) == 1 else 'they'} {verb} {shares} of the "
+        f"competing ads whose job board we know ({counts} of {channels.named_count}). "
+        f"{SEARCHED_ONLY}",
+        ids,
+    )
+
+
+def _listed(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
+
+
 def ad_tips(metrics: MarketMetrics, role: str, requested: Seniority = "any") -> list[AdTip]:
-    """Every tip whose rule fires, in a fixed order: pay, work mode, title, timing.
+    """Every tip whose rule fires, in a fixed order: pay, work mode, title, timing, skills,
+    channels.
 
     ``requested`` is the level the client asked for ('any' if none), so the title tip's
     example matches the title the brief recommends.
@@ -132,5 +191,7 @@ def ad_tips(metrics: MarketMetrics, role: str, requested: Seniority = "any") -> 
         _state_work_mode(metrics),
         _level_in_title(metrics, role, requested),
         _post_soon(metrics),
+        _split_skills(metrics),
+        _where_to_post(metrics),
     ]
     return [tip for tip in tips if tip is not None]

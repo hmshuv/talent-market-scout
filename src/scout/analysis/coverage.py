@@ -3,13 +3,14 @@
 Why "show, but demote": in markets where few ads state pay (14% in Bangalore), hiding pay
 would hide the one figure a client asks for first. A metric is reported once it clears a small
 floor of postings with data; if those are under 30% of the analysed postings it is capped at
-Low confidence and says so ('directional: based on 7 of 50 postings'). Below the floor a
-figure is anecdote, so it becomes a data gap in the run notes instead.
+Low confidence and says so ('based on only 7 salaries, so treat it as a rough guide'). Below
+the floor a figure is anecdote, so it becomes a data gap in the run notes instead.
 """
 
 from __future__ import annotations
 
 from scout.schemas import (
+    ChannelMetrics,
     Counted,
     Coverage,
     CoverageKey,
@@ -38,7 +39,24 @@ _GAP_WORDING: dict[CoverageKey, str] = {
     "work_mode": "work mode not stated",
     "posting_age": "posting date missing",
     "employer": "employer name missing",
+    "channels": "job board not named",  # replaced by _channel_coverage's own note
 }
+_DATA_NOUN: dict[CoverageKey, str] = {
+    "pay": "salaries",
+    "skills": "ads that list skills",
+    "seniority": "ads that state a level",
+    "work_mode": "ads that state a work mode",
+    "posting_age": "dated ads",
+    "employer": "ads that name the employer",
+    "channels": "ads whose job board is named",
+}
+"""What the postings with data are, so a caveat says 'only 7 salaries', not '7 postings'."""
+
+
+def rough_guide(key: CoverageKey, with_data: int) -> str:
+    """The thin-figure caveat in plain words: 'based on only 7 salaries, so treat it as a
+    rough guide'. Recruiters read 'directional' as jargon; this says what to do with it."""
+    return f"based on only {with_data} {_DATA_NOUN[key]}, so treat it as a rough guide"
 
 
 def coverage(key: CoverageKey, with_data: int, base: int, extra_floor_ok: bool = True) -> Coverage:
@@ -58,7 +76,7 @@ def coverage(key: CoverageKey, with_data: int, base: int, extra_floor_ok: bool =
         share=share,
         eligible=eligible,
         demoted=demoted,
-        caveat=f"directional: based on {with_data} of {base} postings" if demoted else None,
+        caveat=rough_guide(key, with_data) if demoted else None,
         gap_note=note,
     )
 
@@ -83,7 +101,10 @@ def _stated(mix: list[Counted], base: int) -> int:
 
 
 def metric_coverage(
-    demand: DemandMetrics, pay: PayMetrics, skills: SkillMetrics
+    demand: DemandMetrics,
+    pay: PayMetrics,
+    skills: SkillMetrics,
+    channels: ChannelMetrics | None = None,
 ) -> dict[CoverageKey, Coverage]:
     """Coverage of every metric family over the analysed (relevant) postings."""
     base = demand.relevant_count
@@ -99,7 +120,21 @@ def metric_coverage(
         "posting_age": coverage("posting_age", demand.dated_count, base),
         "employer": coverage("employer", base - demand.unknown_employer_count, base),
         "top_employers": _top_employer_coverage(demand),
+        **({"channels": _channel_coverage(channels)} if channels else {}),
     }
+
+
+def _channel_coverage(channels: ChannelMetrics) -> Coverage:
+    """Like any metric, but its gap says why: Adzuna never names the board an ad came from,
+    so an Adzuna-only run has no channel mix rather than a mix nobody stated."""
+    found = coverage("channels", channels.named_count, channels.analysed_count)
+    if found.gap_note is None:
+        return found
+    note = (
+        f"where competitors advertise: {channels.named_count} of {channels.analysed_count} "
+        "postings name their job board (Adzuna's never do); too few to report"
+    )
+    return found.model_copy(update={"gap_note": note})
 
 
 def repeat_employers(demand: DemandMetrics) -> list[Counted]:

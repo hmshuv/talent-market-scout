@@ -38,13 +38,14 @@ def metrics() -> MarketMetrics:
 def test_tiles_show_volume_freshness_pay_and_top_skill(metrics: MarketMetrics) -> None:
     volume, fresh, pay, skill = view.tiles(metrics, fixed_brief().run_notes)
     assert (volume.value, fresh.value, skill.value) == ("50", "66%", "SQL")
-    assert volume.caption.endswith("1 duplicate removed; 211 listed on Adzuna")
-    assert fresh.caption == "33 of 50 dated postings"
+    assert volume.label == "Job ads read"
+    assert volume.caption == "Adzuna lists 211 live ads for this search"
+    assert fresh.caption == "33 of 50 ads with a date"
     assert pay.value == "₹14.5 LPA"
     assert pay.caption == (
-        "middle 50% ₹11 LPA to ₹15.5 LPA; 7 stated salaries; directional: based on 7 of 50 postings"
+        "typical range ₹11 LPA to ₹15.5 LPA; 7 stated salaries; treat it as a rough guide"
     )
-    assert skill.caption == "in 4 of 11 postings that list skills"
+    assert skill.caption == "in 4 of 11 ads that list skills"
     assert (volume.confidence, pay.confidence) == (None, "Low"), "badge only below High"
     assert len(pay.evidence_ids) == 7
     assert len(fresh.evidence_ids) == 33
@@ -52,7 +53,16 @@ def test_tiles_show_volume_freshness_pay_and_top_skill(metrics: MarketMetrics) -
 
 def test_tiles_need_no_brief_so_streamed_metrics_show_them(metrics: MarketMetrics) -> None:
     volume = view.tiles(metrics)[0]
-    assert (volume.value, volume.caption) == ("50", "after review; 211 listed on Adzuna")
+    assert (volume.value, volume.caption) == ("50", "Adzuna lists 211 live ads for this search")
+
+
+def test_an_adzuna_total_below_the_sample_is_not_shown_as_the_market(
+    metrics: MarketMetrics,
+) -> None:
+    """Below the sample, Adzuna's total measures its keyword match, not the market."""
+    small = metrics.model_copy(deep=True)
+    small.demand.market_size = 12
+    assert view.tiles(small)[0].caption == "from the job sites we searched"
 
 
 def test_tiles_say_not_enough_data_instead_of_a_number(metrics: MarketMetrics) -> None:
@@ -62,15 +72,15 @@ def test_tiles_say_not_enough_data_instead_of_a_number(metrics: MarketMetrics) -
     thin.demand.dated_count = 0
     _, fresh, pay, skill = view.tiles(thin)
     assert (fresh.value, fresh.caption) == ("n/a", "no posting dates")
-    assert (pay.value, pay.caption) == ("Not enough data", "7 of 50 postings state pay")
-    assert (skill.value, skill.caption) == ("Not enough data", "too few postings list skills")
+    assert (pay.value, pay.caption) == ("Not enough data", "7 of 50 ads state pay")
+    assert (skill.value, skill.caption) == ("Not enough data", "too few ads list skills")
     assert view.skill_rows(thin) == []
 
 
 def test_full_text_basis_is_named_on_the_skill_tile(metrics: MarketMetrics) -> None:
     full = metrics.model_copy(deep=True)
     full.skills.basis = "full_text"
-    assert view.tiles(full)[3].caption == ("in 4 of 11 full-text postings that list skills")
+    assert view.tiles(full)[3].caption == "in 4 of 11 ads that list skills (full ads only)"
 
 
 def test_chart_rows_hold_the_metric_figures(metrics: MarketMetrics) -> None:
@@ -402,7 +412,7 @@ def test_the_skills_chart_draws_ten_and_folds_the_rest(metrics: MarketMetrics) -
     assert chart is not None
     assert [bar.count for bar in chart.bars] == list(range(14, 4, -1))
     assert [bar.label for bar in chart.more] == [f"Skill {i}" for i in range(10, 14)]
-    assert chart.base == "of 11 postings that list skills"
+    assert chart.base == "of 11 ads that list skills"
 
 
 def test_a_single_mention_is_folded_not_drawn(metrics: MarketMetrics) -> None:

@@ -20,6 +20,7 @@ from collections.abc import Sequence
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
+from scout.brief.plain import plain_reason
 from scout.brief.required import required_lines
 from scout.brief.validate import DraftRules
 from scout.schemas import QA, HiringRequest
@@ -35,12 +36,16 @@ figure you write is checked against these and the draft is rejected if one does 
 
 summary: exactly 3 sentences.
 1. Market size and pace: how many ads are listed or analysed, and how fresh they are.
-2. The most important pay or skills finding. If its metric is directional, the same \
-sentence must say so (e.g. "directional, based on 7 of 50 postings"). Never write a \
-confidence label ("Low confidence") in the summary: state the limit in plain words.
+2. The most important pay or skills finding. If its metric's reason says "rough guide", the \
+same sentence must say so (e.g. "based on only 7 salaries, so treat it as a rough guide"). \
+Never write a confidence label ("Low confidence") in the summary: state the limit in plain words.
 3. What the client should do, drawn from AD TIPS.
 Code appends the dated trend.* facts verbatim. Leave them out of the draft insights.
-Never infer difficulty from sample size. Only an API total measures market size.
+Never infer difficulty from sample size. Only Adzuna's listed total measures market size.
+Write for a busy recruiter who forwards the brief to a client: plain words, no statistics \
+or pipeline terms. Never write IQR, quartile, percentile, p25, p75, directional, "middle \
+50%", "relevant postings" or API: say "typical pay range (middle half of salaries)", "job \
+ads" and "treat it as a rough guide" instead.
 Sentence one names the REQUEST role and place as written there, not the client's own words.
 Never mention a score (the outlook's is internal) in the summary or the outlook_reason.
 
@@ -53,13 +58,13 @@ analysed"). Cover demand first, then compensation and skills.
 - Each REQUIRED line is one insight (the summary does not count): put the metric_keys it \
 shows in metric_keys and state every name and figure on the line, e.g. "The top hiring \
 employers are Lumenics (3), Marketsense, NovaHR, Orb and Pinery Detection (2 each)." A line \
-with two facts is one sentence with both: "Median stated pay is ₹14.5 LPA and the middle 50% \
-runs from ₹11 LPA to ₹15.5 LPA, from 7 salaries." Write the REQUIRED insights first; add \
-optional groups (seniority, work mode) only if there is room.
+with two facts is one sentence with both: "Median stated pay is ₹14.5 LPA and the typical \
+pay range (middle half of salaries) is ₹11 LPA to ₹15.5 LPA, from 7 salaries." Write the \
+REQUIRED insights first; add optional groups (seniority, work mode) only if there is room.
 - Do not write a confidence level (High, Medium, Low) in a statement: the brief prints it \
-beside each insight. If a metric's reason says "directional", call the figure directional \
-and give its base; for another Low or Medium metric, name its limit in plain words \
-("from 7 stated salaries").
+beside each insight. If a metric's reason says "rough guide", say so and give its base \
+("based on only 7 salaries, so treat it as a rough guide"); for another Low or Medium \
+metric, name its limit in plain words ("from 7 stated salaries").
 - A seniority metric explains the pay: if most postings that state a level are senior, \
 say the pay figures lean towards senior roles.
 - A dimension missing from METRICS is a data gap; do not write insights about it.
@@ -119,7 +124,7 @@ def build_write_brief_messages(
     """The brief conversation: fixed rules, then this run's request, facts, tips and notes."""
     metrics = [
         f"- {fact.key} [{fact.group}]: {fact.text} [confidence {fact.confidence.level}: "
-        f"{fact.confidence.reason}]"
+        f"{plain_reason(fact.confidence.reason)}]"
         for fact in rules.facts.values()
     ]
     tips = [f"- {tip.key}: {tip.text}" for tip in rules.tips.values()]

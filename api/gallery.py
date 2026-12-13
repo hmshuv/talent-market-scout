@@ -12,7 +12,7 @@ from scout.schemas import MarketBrief, MarketMetrics
 from scout.sources.library import RecordedSearch, library, recorded_on
 from scout.state import ScoutState
 
-from .reports import present, project
+from .reports import present, project, saved_markdown
 
 
 def identifier(item: RecordedSearch) -> str:
@@ -42,11 +42,12 @@ def load(item: RecordedSearch) -> dict[str, Any]:
     if meta.pop("recording") != asdict(item):
         raise ValueError("Recording changed")
     stored = {key: meta[key] for key in ("weeks", "synthetic", "evidence")}
+    metrics, brief = _saved(path)
     return {
         **stored,
-        **present(*_saved(path)),
+        **present(metrics, brief),
         "trace": json.loads((path / "trace.json").read_text()),
-        "markdown": (path / "brief.md").read_text(),
+        "markdown": saved_markdown(metrics, brief, stored["evidence"], item.request_text),
     }
 
 

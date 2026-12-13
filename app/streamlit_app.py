@@ -27,11 +27,14 @@ from langchain_core.runnables import RunnableConfig
 from scout.analysis.scoring import describe_label
 from scout.brief.markdown import (
     ADZUNA_ATTRIBUTION,
+    bottom_line_lines,
+    made_lines,
     recommendation_lines,
     run_notes_lines,
     technical_lines,
 )
 from scout.brief.money import pay_noun
+from scout.brief.plain import plain_reason
 from scout.config import ConfigError, SourceMode, config_problems, get_settings
 from scout.durable import durable_graph, restore
 from scout.memory import profile
@@ -425,8 +428,11 @@ def outlook(record: RunRecord) -> None:
     label = describe_label(hiring.label, hiring.lean)
     colour = view.OUTLOOK_COLOURS.get(hiring.label or "", "gray")
     st.badge(f"Hiring outlook: {label}", color=colour)
+    if hiring.implication:
+        st.write(hiring.implication)
     st.write(hiring.reason)
-    st.caption(f"Confidence {hiring.confidence}: {hiring.confidence_reason}. {hiring.caveat}")
+    reason = plain_reason(hiring.confidence_reason)
+    st.caption(f"Confidence {hiring.confidence}: {reason}. {hiring.caveat}")
 
 
 def headline(record: RunRecord, metrics: MarketMetrics) -> None:
@@ -478,10 +484,10 @@ def insight_card(insight: Insight, record: RunRecord) -> None:
     with st.container(border=True):
         st.badge(insight.confidence, color=view.CONFIDENCE_COLOURS[insight.confidence])
         st.markdown(f"**{insight.statement}**")
-        st.caption(f"{insight.posting_count} postings · {insight.confidence_reason}")
+        st.caption(f"{insight.posting_count} ads · {plain_reason(insight.confidence_reason)}")
         links = view.evidence_links(insight.evidence_ids, record.evidence)
         if links:
-            with st.expander(f"Evidence ({len(insight.evidence_ids)} postings)"):
+            with st.expander(f"Evidence ({len(insight.evidence_ids)} ads)"):
                 st.markdown("\n".join(f"- {link}" for link in links))
 
 
@@ -492,6 +498,7 @@ def downloads(record: RunRecord) -> None:
 
 
 def brief_tab(record: RunRecord) -> None:
+    st.markdown("\n".join(bottom_line_lines(record.brief)))
     outlook(record)
     st.markdown(record.brief.summary)
     if record.metrics is None:
@@ -511,7 +518,9 @@ def brief_tab(record: RunRecord) -> None:
 def notes_tab(record: RunRecord) -> None:
     notes = record.brief.run_notes
     st.markdown("\n".join(run_notes_lines(notes)))
-    with st.expander("Technical details"):
+    with st.expander("How this brief was made"):
+        st.markdown("\n".join(made_lines(notes)))
+        st.markdown("**Technical details**")
         st.markdown("\n".join(technical_lines(notes.technical)))
 
 

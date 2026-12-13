@@ -20,6 +20,7 @@ from scout.analysis.scoring import (
 )
 from scout.brief.money import format_money, pay_noun, percent
 from scout.schemas import (
+    ChannelMetrics,
     ConversionMetrics,
     Counted,
     CoverageKey,
@@ -42,6 +43,10 @@ MAX_LEAD_SKILLS = 5
 """An ad that leads with more than five skills reads as a wish list and deters applicants."""
 MIN_LEAD_SKILL_SHARE = 0.15
 """A skill fewer than 15% of skill-listing postings ask for is a niche extra, not a lead."""
+TOP_CHANNEL_FACTS = 3
+"""Three boards say where most ads are; a longer list is the run notes' publisher mix."""
+MIN_CHANNEL_POSTINGS = 2
+"""A board that carried one ad is where one employer posted, not where competitors are."""
 
 
 class Fact(BaseModel):
@@ -114,7 +119,7 @@ def _volume(sheet: _Sheet, demand: DemandMetrics, confidence: MetricConfidence) 
         sheet.add(
             Fact(
                 key="demand.market_total",
-                text=f"{demand.market_size} ads listed on Adzuna; {n} analysed",
+                text=f"{demand.market_size} live ads listed on Adzuna; {n} analysed",
                 evidence_ids=demand.evidence_ids,
                 source="api_count",
                 market_total=demand.market_size,
@@ -127,7 +132,7 @@ def _volume(sheet: _Sheet, demand: DemandMetrics, confidence: MetricConfidence) 
     sheet.add(
         Fact(
             key="demand.relevant_count",
-            text=f"{n} relevant postings analysed",
+            text=f"{n} job ads analysed",
             evidence_ids=demand.evidence_ids,
             group="volume",
             dimension="demand",
@@ -251,9 +256,9 @@ def _pay_level(sheet: _Sheet, pay: PayMetrics, confidence: MetricConfidence) -> 
     p25, median, p75 = shown
     figures = {
         "salary.median": f"median {pay_noun(pay.period)} {median}",
-        "salary.p25": f"lower quartile {p25}",
-        "salary.p75": f"upper quartile {p75}",
-        "salary.range": f"middle 50% of salaries {p25} to {p75}",
+        "salary.p25": f"low end of the typical pay range {p25}",
+        "salary.p75": f"high end of the typical pay range {p75}",
+        "salary.range": f"typical pay range (middle half of salaries) {p25} to {p75}",
     }
     for key, text in figures.items():
         fact = Fact(
@@ -308,6 +313,42 @@ def _skills(sheet: _Sheet, skills: SkillMetrics) -> None:
             dimension="skills",
         )
         sheet.add(fact, "skills")
+
+
+def named_boards(channels: ChannelMetrics) -> list[Counted]:
+    """The boards a brief may name: the top three, each carrying 2+ of the ads."""
+    top = channels.boards[:TOP_CHANNEL_FACTS]
+    return [item for item in top if item.count >= MIN_CHANNEL_POSTINGS]
+
+
+def _channels(sheet: _Sheet, channels: ChannelMetrics) -> None:
+    """'LinkedIn: 12 of 40 ads whose job board is named (30%)', over JSearch's named boards
+    only (scout.analysis.channels says why Adzuna is not a board)."""
+    n = channels.named_count
+    for i, item in enumerate(named_boards(channels)):
+        fact = Fact(
+            key=f"channels.top[{i}]",
+            group="channels",
+            dimension="demand",
+            text=_share_text(item, n, "ads whose job board is named"),
+            evidence_ids=item.evidence_ids,
+            confidence=_sample_confidence(n, "ads whose job board is named"),
+            complement=complement(item.count, n, "ads whose job board is named"),
+        )
+        sheet.add(fact, "channels")
+    if engine := channels.search_engine:
+        sheet.add(
+            Fact(
+                key="channels.search_engine",
+                group="channels",
+                dimension="demand",
+                text=f"{engine.count} of {channels.analysed_count} ads found through Adzuna, "
+                "which does not name the job board",
+                evidence_ids=engine.evidence_ids,
+                confidence=_sample_confidence(channels.analysed_count, "ads analysed"),
+            ),
+            "channels",
+        )
 
 
 CONVERSION_KEY = "intern.ppo_mentions"
@@ -402,6 +443,8 @@ def build_facts(metrics: MarketMetrics) -> FactSheet:
         _skills(sheet, metrics.skills)
     if metrics.conversion is not None:
         _conversion(sheet, metrics.conversion)
+    if metrics.channels is not None and sheet.reported("channels"):
+        _channels(sheet, metrics.channels)
     _trends(sheet, metrics)
     return {fact.key: fact for fact in sheet.facts}
 

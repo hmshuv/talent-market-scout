@@ -222,7 +222,7 @@ def _pay_spread(pay: PayMetrics) -> OutlookSignal:
         shown = f"Not scored: {pay.sample_size} stated salaries (needs {MIN_SIGNAL_POSTINGS})."
         return _signal("pay_spread", None, None, shown)
     difficulty = 1 - _clamp(spread / MAX_PAY_SPREAD)
-    shown = f"the middle 50% of salaries spans {spread:.0%} of the median"
+    shown = f"the typical pay range is {spread:.0%} as wide as the median salary"
     return _signal("pay_spread", spread, difficulty, shown)
 
 

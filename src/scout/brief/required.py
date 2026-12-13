@@ -1,7 +1,7 @@
 """The facts every brief must state in its insights, when the run has them.
 
 Why: the assignment fixes the minimum a brief answers. Demand: how many relevant postings,
-how recent, and who is hiring. Pay: the median, the middle 50% and how many ads state pay.
+how recent, and who is hiring. Pay: the median, the typical range and how many ads state pay.
 Skills: the most requested ones. A model left to choose 3-8 insights sometimes drops one (a
 real draft skipped the employers), so code lists what this run can support and rejects a
 draft that leaves any of it out. A fact below its floor is not required: it is a data gap.
@@ -58,12 +58,12 @@ def _volume(facts: FactSheet, metrics: MarketMetrics) -> list[Requirement]:
         return []
     demand = metrics.demand
     n = str(demand.relevant_count)
-    statement = f"{n} relevant postings were analysed."
+    statement = f"{n} job ads were analysed."
     if "demand.market_total" in keys and demand.market_size is not None:
-        statement = f"Adzuna lists {demand.market_size} ads for this search; {statement}"
+        statement = f"Adzuna lists {demand.market_size} live ads for this search; {statement}"
     return [
         Requirement(
-            what="the relevant postings count",
+            what="how many job ads were analysed",
             group="volume",
             keys=keys,
             hint=f"{n} postings analysed",
@@ -131,11 +131,11 @@ def _pay(facts: FactSheet, metrics: MarketMetrics) -> list[Requirement]:
         low, high = (short_money(v, pay.currency, pay.period) for v in (pay.p25, pay.p75))
         found.append(
             Requirement(
-                what="the middle 50% of pay",
+                what="the typical pay range",
                 group="pay_level",
                 keys=("salary.range", "salary.p25", "salary.p75"),
                 hint=f"{low} to {high}",
-                statement=f"The middle 50% of stated salaries run from {low} to {high}.",
+                statement=f"The typical pay range (middle half of salaries) is {low} to {high}.",
                 figures=((low,), (high,)),
             )
         )
@@ -262,7 +262,7 @@ def required_lines(required: Sequence[Requirement]) -> list[str]:
     """The REQUIRED section of the write_brief prompt: one line, so one insight, per group.
 
     Why per group: a line per fact let a model put the median and the disclosure share in one
-    insight (two groups) or the median and the middle 50% in two (one group twice). Only each
+    insight (two groups) or the median and the typical range in two (one group twice). Only each
     fact's first key is shown: five employer keys broke metric_keys' limit of 4, and assembly
     adds a list's other keys to the evidence anyway.
     """

@@ -25,8 +25,13 @@ from scout.brief.required import Requirement, required_problems
 from scout.schemas import AdTip, BriefDraft, InsightDraft, Posting, count_sentences
 
 SCORE_WORD = re.compile(r"\bscore", re.IGNORECASE)
-CAVEAT_WORDS = re.compile(r"\bdirectional|\bsmall sample", re.IGNORECASE)
-"""Ways a sentence can flag a figure from too few postings; the insights use 'directional'."""
+CAVEAT_WORDS = re.compile(r"rough guide|\bbased on only\b|\bsmall sample", re.IGNORECASE)
+"""Ways a sentence can flag a figure from too few postings ('so treat it as a rough guide')."""
+JARGON = re.compile(
+    r"(?i)\b(?:IQR|inter-?quartile|quartiles?|percentiles?|p25|p75|directional|"
+    r"middle 50 ?%|relevant postings|API)(?!\w)"
+)
+"""Words a recruiter reads as jargon; the facts give a plain name for each figure."""
 SMALL_SAMPLE = re.compile(
     r"(?i)\b(?:small set|small pool|limited pool|few|only|just|small sample|thin sample|"
     r"low volume)\b(?P<between>.{0,55}?)\b(?:postings?|ads?|jobs?|listings?)\b"
@@ -139,7 +144,7 @@ def _caveat_problems(summary: str, facts: FactSheet) -> list[str]:
         return []
     return [
         f"summary quotes {flagged}, which come from too few postings; say so in the same "
-        "sentence, e.g. 'directional: based on 7 of 50 postings'."
+        "sentence, e.g. 'based on only 7 salaries, so treat it as a rough guide'."
     ]
 
 
@@ -159,7 +164,7 @@ def _summary_problems(summary: str, rules: DraftRules) -> list[str]:
     if CONFIDENCE_LABEL.search(summary):
         problems.append(
             "summary names a confidence level; say the limit in plain words instead, e.g. "
-            "'from 7 stated salaries' or 'directional: based on 7 of 50 postings'."
+            "'from 7 stated salaries' or 'based on only 7 salaries, so treat it as a rough guide'."
         )
     problems += _caveat_problems(summary, rules.facts)
     return problems + _figure_problems("summary", summary, rules.allowed_numbers)
@@ -194,7 +199,32 @@ def _lead_skill_problems(chosen: list[str], allowed: tuple[str, ...]) -> list[st
 def _cites_sample_size(text: str) -> bool:
     """'only 12 postings', 'a small pool of ads': a count of postings used as a reason.
     'only 19% of postings' is a share of the sample, not its size, so it does not count."""
-    return any(not SHARE_WORDS.search(m["between"]) for m in SMALL_SAMPLE.finditer(text))
+    return any(
+        not SHARE_WORDS.search(m["between"]) and not _is_caveat(text, m.start())
+        for m in SMALL_SAMPLE.finditer(text)
+    )
+
+
+def _is_caveat(text: str, start: int) -> bool:
+    """'based on only 7 ads that list skills' is the required thin-data caveat, not a
+    sample size offered as a reason."""
+    return text[:start].casefold().endswith("based on ")
+
+
+def _jargon_problems(draft: BriefDraft) -> list[str]:
+    """Recruiters forward the brief as is: no statistics or pipeline words in its prose."""
+    texts = {
+        "summary": draft.summary,
+        "outlook_reason": draft.outlook_reason,
+        **{f"Insight {i}": d.statement for i, d in enumerate(draft.insights, start=1)},
+        **{f"ad tip {t.tip_key}": t.text for t in draft.ad_tips},
+    }
+    return [
+        f"{where} uses {sorted(set(found))}; use the fact's plain words instead (e.g. 'typical "
+        "pay range (middle half of salaries)', 'job ads', 'treat it as a rough guide')."
+        for where, text in texts.items()
+        if (found := [m.group(0) for m in JARGON.finditer(text)])
+    ]
 
 
 def _sample_size_problems(draft: BriefDraft) -> list[str]:
@@ -214,6 +244,7 @@ def draft_problems(draft: BriefDraft, rules: DraftRules) -> list[str]:
     problems += _score_problems("outlook_reason", draft.outlook_reason, rules)
     problems += _figure_problems("outlook_reason", draft.outlook_reason, rules.allowed_numbers)
     problems += _sample_size_problems(draft)
+    problems += _jargon_problems(draft)
     problems += _tip_problems(draft, rules)
     problems += required_problems(draft.insights, rules.required)
     problems += _lead_skill_problems(draft.lead_skills, rules.lead_skills)

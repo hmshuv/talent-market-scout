@@ -497,8 +497,7 @@ def test_market_total_only_on_cited_api_count_insights(fields: dict[str, Any]) -
 def test_every_outlook_carries_the_supply_caveat() -> None:
     outlook = HiringOutlook(label="Competitive", reason="r", score=0.5)
     assert outlook.caveat == (
-        "Outlook reflects employer demand and competition; candidate supply isn't observable "
-        "from job postings."
+        "We can see how many companies are hiring, not how many people are looking."
     )
 
 

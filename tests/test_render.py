@@ -14,6 +14,8 @@ from scout.nodes.render import render, run_folder, slugify
 from scout.schemas import (
     QA,
     AdTip,
+    Counted,
+    Finding,
     HiringOutlook,
     HiringRequest,
     Insight,
@@ -23,6 +25,7 @@ from scout.schemas import (
     RunNotes,
     SalaryBand,
     SearchPlan,
+    SkillTiers,
     TechnicalNotes,
 )
 from scout.state import ScoutState
@@ -93,7 +96,8 @@ def fixed_brief() -> MarketBrief:
                 sample_size=3,
                 disclosure_rate=0.6,
                 confidence="Low",
-                confidence_reason="3 salaries; directional: based on 3 of 5 postings",
+                confidence_reason="3 salaries, IQR/median 0.31; based on only 3 salaries, so "
+                "treat it as a rough guide",
             ),
             lead_skills=["SQL", "Power BI"],
             lead_skills_confidence="Low",
@@ -106,13 +110,30 @@ def fixed_brief() -> MarketBrief:
                     evidence_ids=["p3", "p4"],
                 )
             ],
+            skill_tiers=SkillTiers(
+                must_have=[Counted(label="SQL", count=3, share=0.75, evidence_ids=ids[:3])],
+                common=[Counted(label="Power BI", count=2, share=0.5, evidence_ids=ids[:2])],
+                base=4,
+            ),
+            channels=Finding(
+                key="channels",
+                text="Competitors advertise mostly on LinkedIn (50%) and Naukri (50%), of the 2 "
+                "ads whose job board we know.",
+                evidence_ids=["p3", "p4"],
+            ),
         ),
+        bottom_line=[
+            Finding(key="bottom.offer", text="Offer around ₹14.5 LPA.", evidence_ids=ids[:3]),
+            Finding(key="bottom.difficulty", text="Competitive. Show pay.", evidence_ids=ids),
+            Finding(key="bottom.lead", text="Lead the ad with SQL.", evidence_ids=ids[:3]),
+        ],
         hiring_outlook=HiringOutlook(
             label="Competitive",
             reason="66% of postings went up in the last 14 days.",
             score=0.59,
             confidence="Medium",
             confidence_reason="3 of 5 signals had enough data",
+            implication="Other employers are hiring for this too.",
         ),
         run_notes=RunNotes(
             questions_asked=[QA(question="Which city?", answer="Bangalore")],
@@ -165,9 +186,10 @@ def test_missing_pay_and_skills_point_to_the_run_notes() -> None:
     brief.run_notes.data_gaps = ["pay not stated in 86% of postings (43 of 50)"]
     markdown = render_markdown(brief, postings(), "Data Analyst, Bangalore")
     assert (
-        "**Salary band (annual):** Not reported: pay not stated in 86% of postings (43 of 50)."
+        "**Typical pay range (middle half of salaries):** Not reported: pay not stated in 86% "
+        "of ads (43 of 50)."
     ) in markdown
-    assert "**Lead skills:** Not reported: too few postings list skills." in markdown
+    assert "**Skills:** Not reported: too few ads list skills." in markdown
 
 
 def state(brief: MarketBrief) -> ScoutState:
@@ -206,9 +228,8 @@ def test_render_writes_json_markdown_and_transcript(tmp_path: Path) -> None:
 
 def test_sources_publishers_and_attribution_are_shown() -> None:
     markdown = render_markdown(fixed_brief(), postings(), "Data Analyst, Bangalore")
-    assert "**Sources:** 5 postings: 3 Adzuna, 2 JSearch, 1 duplicate removed; 5 analysed" in (
-        markdown
-    )
+    assert "**Sources:** 5 postings: 3 Adzuna, 2 JSearch, 1 duplicate removed." in markdown
+    assert "We read 5 job ads; Adzuna lists 211 live ads for this search." in markdown
     assert "**Publishers:** Adzuna 3, LinkedIn 1, Naukri 1." in markdown
     assert markdown.rstrip().endswith("[Jobs by Adzuna](https://www.adzuna.com)")
 
@@ -227,13 +248,20 @@ def test_publishers_beyond_the_top_six_are_summed() -> None:
     assert "Site 5 5, 2 others (7)." in markdown
 
 
-def test_technical_notes_are_folded_below_the_client_notes() -> None:
+def test_how_the_brief_was_made_is_folded_below_the_client_notes() -> None:
     markdown = render_markdown(fixed_brief(), postings(), "Data Analyst, Bangalore")
     client, technical = markdown.split("<details>")
     technical = technical.split("</details>")[0]
-    assert "Searches run" in client
-    assert "1 posting could not be analysed" in client
-    for line in ("[fixture]", "not analysed (timeout)", "google:quality", "cache: 5"):
+    assert "<summary>How this brief was made</summary>" in technical
+    assert "1 posting could not be analysed" in client, "caveats stay in view"
+    for line in (
+        "Searches run",
+        "**Sources:**",
+        "[fixture]",
+        "not analysed (timeout)",
+        "google:quality",
+        "cache: 5",
+    ):
         assert line not in client
         assert line in technical
 

@@ -556,7 +556,11 @@ def test_replay_run_on_the_recorded_fixture_makes_no_http_calls(
     assert (folder / "brief.md").read_text() == result["brief_markdown"]
     total = brief.insights[0]
     assert (total.source, total.market_total, total.posting_count) == ("api_count", 211, 50)
-    assert "211 ads listed on Adzuna; 50 analysed;" in result["brief_markdown"]
+    assert (
+        "We read 50 job ads; Adzuna lists 211 live ads for this search."
+        in (result["brief_markdown"])
+    )
+    assert len(brief.bottom_line) == 3, "offer, difficulty and lead, built by code"
     cited = {pid for insight in brief.insights for pid in insight.evidence_ids}
     assert cited <= set(result["postings"])
     assert result["models_used"][-1] == QUALITY

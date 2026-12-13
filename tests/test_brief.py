@@ -63,7 +63,7 @@ def test_indian_grouping(amount: int, grouped: str) -> None:
 # ---------------------------------------------------------------------------
 FACT_TEXTS = [
     "median annual pay ₹14.5 LPA (₹14,50,000), from 7 stated salaries",
-    "lower quartile ₹11 LPA (₹11,00,000), from 7 stated salaries",
+    "low end of the typical pay range ₹11 LPA (₹11,00,000), from 7 stated salaries",
     "posted in the last 14 days: 33 of 50 dated postings (66%)",
     "Python 3: in 4 of 12 postings that list skills (33%)",
     "median annual pay $85,000, from 40 stated salaries",
@@ -128,14 +128,14 @@ def test_thin_pay_and_skills_are_shown_at_low_confidence_with_their_caveat() -> 
     median = facts["salary.median"]
     assert median.confidence.level == "Low"
     assert median.confidence.reason.endswith(
-        "; directional: based on 7 of 50 postings; "
+        "; based on only 7 salaries, so treat it as a rough guide; "
         "skewed toward senior roles (16 of 21 that state a level)"
     )
     sql = facts["skills.top[0]"]
     assert sql.text == "SQL: in 4 of 11 postings that list skills (36%)"
     assert (sql.confidence.level, sql.confidence.reason) == (
-        "Low", "11 postings list skills, SQL in 4 of 11; directional: based on 11 of 50 "
-        "postings",
+        "Low", "11 postings list skills, SQL in 4 of 11; based on only 11 ads that list "
+        "skills, so treat it as a rough guide",
     )  # fmt: skip
     assert "skills.top[3]" not in facts, "Excel and Tableau are each named once: anecdotes"
 
@@ -149,7 +149,7 @@ def test_facts_below_the_floor_are_left_out_and_the_api_total_is_cited() -> None
     )
     total = facts["demand.market_total"]
     assert (total.source, total.market_total, total.query) == ("api_count", 211, QUERY)
-    assert total.text == "211 ads listed on Adzuna; 50 analysed"
+    assert total.text == "211 live ads listed on Adzuna; 50 analysed"
     assert facts["demand.dominant_seniority"].text == (
         "senior level: 16 of 21 postings that state a level (76%)"
     )
@@ -201,8 +201,8 @@ GOOD = (
      "The top hiring employers are Lumen (3), Marketlens, Northgate, Orbit and TalentHive "
      "(2 each); the top 5 hold only 11 of 50 postings (22%)."),
     (["salary.median", "salary.range"],
-     "Median stated pay is ₹14.5 LPA and the middle 50% run from ₹11 LPA to ₹15.5 LPA "
-     "(directional: 7 of 50 postings)."),
+     "Median stated pay is ₹14.5 LPA and the typical pay range (middle half of salaries) is "
+     "₹11 LPA to ₹15.5 LPA, based on only 7 salaries, so treat it as a rough guide."),
     (["salary.disclosure"], "Only 7 of 50 postings (14%) state a salary."),
     (["skills.top[0]"], "SQL (4), Power BI (3) and Python (2) lead 11 skill-listing postings."),
 )  # fmt: skip
@@ -329,7 +329,7 @@ def test_thin_pay_and_skill_facts_are_marked_directional_and_others_are_not() ->
     directional = {key for key, fact in facts.items() if fact.directional}
     assert {"salary.median", "salary.range", "skills.top[0]"} <= directional
     assert not {"demand.market_total", "salary.disclosure"} & directional
-    assert facts["salary.median"].confidence.reason.count("directional") == 1
+    assert facts["salary.median"].confidence.reason.count("rough guide") == 1
 
 
 SUMMARY = "211 ads are listed on Adzuna and 50 were analysed. {finding}. Show the salary."
@@ -375,16 +375,18 @@ def test_a_directional_figure_in_the_summary_must_carry_its_caveat() -> None:
     problems = draft_problems(draft(*GOOD, summary=bare), rules)
     assert problems == [
         "summary quotes ['₹14.5 LPA'], which come from too few postings; say so in the same "
-        "sentence, e.g. 'directional: based on 7 of 50 postings'."
+        "sentence, e.g. 'based on only 7 salaries, so treat it as a rough guide'."
     ]
-    caveated = SUMMARY.format(finding="Median pay is ₹14.5 LPA, directional: 7 of 50 postings")
+    caveated = SUMMARY.format(
+        finding="Median pay is ₹14.5 LPA, based on only 7 salaries, so treat it as a rough guide"
+    )
     assert draft_problems(draft(*GOOD, summary=caveated), rules) == []
 
 
 @pytest.mark.parametrize("label", ["Low confidence", "medium-confidence", "HIGH CONFIDENCE"])
 def test_a_summary_naming_a_confidence_level_is_rejected(label: str) -> None:
     """Confidence is printed beside each figure; inside the summary it reads as jargon."""
-    caveated = SUMMARY.format(finding=f"Median pay is ₹14.5 LPA ({label}, directional)")
+    caveated = SUMMARY.format(finding=f"Median pay is ₹14.5 LPA ({label}, a rough guide)")
     problems = draft_problems(draft(*GOOD, summary=caveated), rules_for(fixture_state()))
     assert any("summary names a confidence level" in p for p in problems)
 
@@ -447,11 +449,11 @@ def test_a_summary_or_reason_quoting_the_score_is_rejected(field: str, quote: st
 def test_the_fixture_requires_the_assignments_facts() -> None:
     required = rules_for(fixture_state()).required
     assert [r.what for r in required] == [
-        "the relevant postings count",
+        "how many job ads were analysed",
         "how recent the postings are",
         "the top hiring employers with their counts",
         "the median pay",
-        "the middle 50% of pay",
+        "the typical pay range",
         "the pay disclosure share",
         "the most requested skills",
     ]
@@ -488,12 +490,12 @@ def test_an_employers_insight_must_name_each_employer_and_count() -> None:
     ]
 
 
-def test_the_middle_50_percent_needs_both_ends() -> None:
+def test_the_typical_pay_range_needs_both_ends() -> None:
     insights = list(GOOD)
     insights[3] = (["salary.median", "salary.range"], "Median pay is ₹14.5 LPA, up to ₹15.5 LPA.")
     problems = draft_problems(draft(*insights), rules_for(fixture_state()))
     assert problems == [
-        "Insight 4 cites the middle 50% of pay but leaves out ['₹11 LPA']; "
+        "Insight 4 cites the typical pay range but leaves out ['₹11 LPA']; "
         "state ₹11 LPA to ₹15.5 LPA."
     ]
 

@@ -53,12 +53,14 @@ def test_thin_pay_gives_a_low_confidence_band_with_its_caveat(
     assert band is not None
     assert (band.sample_size, band.confidence) == (7, "Low")
     assert band.confidence_reason.endswith(
-        "directional: based on 7 of 50 postings; "
+        "based on only 7 salaries, so treat it as a rough guide; "
         "skewed toward senior roles (16 of 21 that state a level)"
     )
     assert recs.lead_skills == ["SQL", "Power BI"], "the computed label's spelling"
     assert recs.lead_skills_confidence == "Low"
-    assert recs.lead_skills_reason.endswith("directional: based on 11 of 50 postings")
+    assert recs.lead_skills_reason.endswith(
+        "based on only 11 ads that list skills, so treat it as a rough guide"
+    )
     assert [tip.key for tip in recs.ad_tips] == [
         "tip.show_salary", "tip.state_work_mode", "tip.level_in_title", "tip.post_soon",
     ]  # fmt: skip
@@ -104,13 +106,13 @@ def test_both_models_failing_gives_a_template_brief_and_a_warning(
     assert brief.run_notes.technical.notes[-3:] == update["tech_notes"]
     statements = [i.statement for i in brief.insights]
     assert statements == [
-        "Adzuna lists 211 ads for this search; 50 relevant postings were analysed.",
+        "Adzuna lists 211 live ads for this search; 50 job ads were analysed.",
         "33 of 50 dated postings (66%) went up in the last 14 days.",
         "The top hiring employers are Lumen Analytics Labs (3), Marketlens Research (2), "
         "Northgate Systems (2), Orbit Digital (2) and TalentHive (2).",
         "Senior level: 16 of 21 postings that state a level (76%).",
         "Median stated pay is ₹14.5 LPA, from 7 salaries. "
-        "The middle 50% of stated salaries run from ₹11 LPA to ₹15.5 LPA.",
+        "The typical pay range (middle half of salaries) is ₹11 LPA to ₹15.5 LPA.",
         "7 of 50 postings (14%) state a salary.",
         "The most requested skills are SQL (4), Power BI (3) and Python (2), "
         "of 11 postings that list skills.",
@@ -125,7 +127,7 @@ def test_both_models_failing_gives_a_template_brief_and_a_warning(
     assert second.startswith("Median stated pay is ₹")
     assert "confidence" not in brief.summary.casefold(), "plain words, not a confidence label"
     assert "from 7 stated salaries" in second
-    assert "directional: based on 7 of 50 postings" in second
+    assert "based on only 7 salaries, so treat it as a rough guide" in second
     assert third.startswith("Next step: show the salary range in the ad: 86%")
     assert "score" not in brief.summary.casefold()
 
@@ -274,7 +276,7 @@ def test_required_facts_of_one_group_share_a_line_within_the_key_limit() -> None
         "- [skills",
     ]
     assert lines[3] == (
-        "- [pay_level] the median pay: ₹14.5 LPA + the middle 50% of pay: ₹11 LPA to ₹15.5 LPA "
+        "- [pay_level] the median pay: ₹14.5 LPA + the typical pay range: ₹11 LPA to ₹15.5 LPA "
         "| metric_keys: salary.median, salary.range"
     )
     for line in lines:

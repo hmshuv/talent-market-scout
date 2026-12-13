@@ -5,15 +5,18 @@ changes come from scout.ui.view, the same functions Streamlit draws, so the two 
 cannot disagree with each other or with brief.md.
 """
 
+from collections.abc import Mapping
 from dataclasses import asdict
 from typing import Any
 
 from scout.analysis.demand import _ages
 from scout.brief.facts import build_facts
-from scout.brief.markdown import public_url
+from scout.brief.markdown import public_url, render_markdown
 from scout.brief.money import percent, short_money
+from scout.brief.plain import plain_reason
+from scout.brief.recruiter import ad_starter, complete, email_text, scale_line
 from scout.knowledge import entries
-from scout.schemas import MarketBrief, MarketMetrics
+from scout.schemas import MarketBrief, MarketMetrics, Posting
 from scout.state import ScoutState
 from scout.ui import view
 
@@ -22,6 +25,7 @@ def present(metrics: MarketMetrics, brief: MarketBrief | None = None) -> dict[st
     """The figures that depend only on the metrics and the brief, so a saved sample is
     re-presented by the current code instead of serving a stale projection."""
     pay, chart, employers = metrics.pay, view.skill_chart(metrics), view.employer_chart(metrics)
+    channels = view.channel_chart(metrics)
     result: dict[str, Any] = {
         "salary": [
             short_money(v, pay.currency, pay.period)
@@ -40,7 +44,9 @@ def present(metrics: MarketMetrics, brief: MarketBrief | None = None) -> dict[st
             "bars": [item.model_dump() for item in employers.bars],
             "note": employers.note,
         },
+        "channel_chart": asdict(channels) if channels else None,
         "changes": [asdict(change) for change in view.changes(metrics)],
+        "reasons": {key: plain_reason(c.reason) for key, c in metrics.confidence.items()},
         "facts": _facts(metrics),
         "categories": {
             item.label: entries("skills").get(item.label, {}).get("category", "Other")
@@ -48,8 +54,47 @@ def present(metrics: MarketMetrics, brief: MarketBrief | None = None) -> dict[st
         },
     }
     if brief is not None:
-        result["brief"] = brief.model_dump(mode="json")
+        result |= _recruiter(complete(brief, metrics), metrics)
     return result
+
+
+def _recruiter(brief: MarketBrief, metrics: MarketMetrics) -> dict[str, Any]:
+    """The brief as recruiters read it: re-completed by the current code (so a saved brief
+    gains the bottom line), the email and ad texts, and each confidence reason in plain
+    words. brief.json itself keeps the technical reasons."""
+    notes = brief.run_notes
+    return {
+        "brief": brief.model_dump(mode="json"),
+        "scale": scale_line(brief),
+        "email": email_text(brief, metrics),
+        "ad_starter": ad_starter(brief, metrics),
+        "plain": {
+            "insights": [plain_reason(i.confidence_reason) for i in brief.insights],
+            "outlook": plain_reason(brief.hiring_outlook.confidence_reason),
+            "notes": [plain_reason(line) for line in [*notes.warnings, *notes.data_gaps]],
+        },
+    }
+
+
+def saved_markdown(
+    metrics: MarketMetrics,
+    brief: MarketBrief,
+    evidence: Mapping[str, Mapping[str, Any]],
+    request_text: str,
+) -> str:
+    """brief.md for a saved run, rendered by the current code from its brief and evidence
+    links, so a downloaded sample matches what the page shows."""
+    postings = {
+        pid: Posting(
+            id=pid,
+            title=item["title"],
+            company=item.get("company"),
+            url=item.get("url"),
+            source=item["source"],
+        )
+        for pid, item in evidence.items()
+    }
+    return render_markdown(complete(brief, metrics), postings, request_text)
 
 
 def _facts(metrics: MarketMetrics) -> list[dict[str, Any]]:
