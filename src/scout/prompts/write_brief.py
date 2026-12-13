@@ -41,7 +41,7 @@ confidence label ("Low confidence") in the summary: state the limit in plain wor
 3. What the client should do, drawn from AD TIPS.
 Code appends the dated trend.* facts verbatim. Leave them out of the draft insights.
 Never infer difficulty from sample size. Only an API total measures market size.
-Use the exact REQUEST place in sentence one.
+Sentence one names the REQUEST role and place as written there, not the client's own words.
 Never mention a score (the outlook's is internal) in the summary or the outlook_reason.
 
 insights: 3 to 8 sentences, at most ONE per metric group (the group is shown in brackets \
@@ -94,10 +94,17 @@ def _lines(title: str, items: Sequence[str]) -> str:
 
 
 def _request_line(request: HiringRequest, place: str) -> str:
-    """The request as searched: role, level, place (with its scope) and stated wishes."""
+    """The request as searched: role, level, place (with its scope) and stated wishes.
+
+    The role leads and the client's words come last: a model shown "Engineer, Texas" first
+    wrote "For Engineer, Texas" after the client had chosen Software Engineer.
+    """
     level = f"; level: {request.seniority}" if request.seniority != "any" else ""
     wishes = f"; preferences: {', '.join(request.preferences)}" if request.preferences else ""
-    return f'REQUEST: "{request.raw_text}" (role: {request.role}{level}; place: {place}{wishes})'
+    return (
+        f"REQUEST: role: {request.role}{level}; place: {place}{wishes} "
+        f'(the client wrote: "{request.raw_text}")'
+    )
 
 
 def build_write_brief_messages(

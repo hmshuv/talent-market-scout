@@ -363,3 +363,18 @@ def test_the_brief_title_keeps_the_requested_level(install_models: InstallModels
     brief = write_brief(state)["brief"]
     assert brief.role == "Data Analyst Intern"
     assert "Data Analyst Intern" in brief.summary
+
+
+def test_the_request_line_leads_with_the_resolved_role_not_the_clients_words() -> None:
+    """Tricky input: 'Engineer, Texas' clarified to Software Engineer. Shown the raw text
+    first, a model opened the summary 'For Engineer, Texas'."""
+    state = fixture_state()
+    request = state["request"].model_copy(
+        update={"raw_text": "Engineer, Texas", "role": "Software Engineer"}
+    )
+    messages = build_write_brief_messages(request, "Texas", [], rules_for(state), [], [], [])
+    prompt = str(messages[-1].content)
+    assert prompt.startswith(
+        'REQUEST: role: Software Engineer; place: Texas (the client wrote: "Engineer, Texas")'
+    )
+    assert "Sentence one names the REQUEST role and place" in SYSTEM_PROMPT
