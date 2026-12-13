@@ -155,10 +155,10 @@ def test_an_unrecorded_search_never_claims_the_search_ran() -> None:
 
 
 @pytest.mark.usefixtures("recorded")
-def test_a_search_that_ran_and_found_nothing_still_says_so() -> None:
+def test_empty_results_do_not_imply_a_live_call() -> None:
     notice = build_stop_notice(stopped(nothing_recorded=False))
     assert notice.reason == "no_postings"
-    assert "the search ran" in notice.message
+    assert "the search ran" not in notice.message
 
 
 def test_live_mode_suggestions_keep_what_was_understood() -> None:

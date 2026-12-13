@@ -90,7 +90,14 @@ def compute_metrics(state: ScoutState) -> dict[str, Any]:
     tech = []
     if memory.context()[0] is not None and "plan" in state:
         try:
-            old = memory.previous(state["plan"])
+            prior = memory.parent(state.get("parent_run", ""))
+            old = prior["sample"] if prior else memory.previous(state["plan"])
+            if prior:
+                fields = prior["fields"]
+                metrics.assumptions.append(
+                    f"Compared with the selected brief for {fields['role']} "
+                    f"in {fields['location']}. A change of scope can change the sample."
+                )
             if old:
                 metrics.previous = Comparison.model_validate(old)
                 tech.append(f"Prior sample evidence: {metrics.previous.run}/metrics.json")

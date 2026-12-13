@@ -38,3 +38,10 @@ htmlcov/
 .DS_Store
 .idea/
 .vscode/
+
+# Next.js build products
+web/node_modules/
+web/.next/
+web/out/
+web/*.tsbuildinfo
+web/next-env.d.ts

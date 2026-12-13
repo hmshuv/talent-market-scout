@@ -36,6 +36,8 @@ class ScoutState(TypedDict, total=False):
     # --- Intake & clarification -------------------------------------------
     trace_path: str
     """Persisted event log, including runs that stop before a brief is available."""
+    parent_run: str
+    """Explicitly selected earlier thread, scoped to this profile by the server."""
     owner: str
     """Opaque profile id for checking access before resuming a paused run."""
     tool_steps: int

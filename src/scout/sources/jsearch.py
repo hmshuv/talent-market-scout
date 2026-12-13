@@ -264,6 +264,10 @@ class JSearchClient(GuardedClient[JSearchQuery]):
         self.settings = settings
         self.max_pages_per_variant = settings.jsearch_max_pages_per_run
 
+    def has_next(self, previous: PageResult[JSearchQuery], variant: str) -> bool:
+        """JSearch can return eight or nine jobs with a valid continuation cursor."""
+        return bool((previous.body or {}).get("data", {}).get("cursor"))
+
     def page_query(
         self,
         variant: str,

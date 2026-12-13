@@ -379,3 +379,15 @@ Measured on the Gemini free tier with thinking `low` (one call per cell, Adzuna 
 - Build one node at a time; after each, run it and show me the output.
 - After writing any non-trivial piece, explain it to me in 5 bullet points so I can defend it in a live interview.
 - Ask before adding a dependency not listed above.
+## Conversation workspace
+
+- FastAPI serves the Next.js App Router static export. Keep Streamlit and the CLI on
+  the same compiled graph and runner. Keep all numeric projections in Python.
+- The browser sends a pause id, never a graph config. SQLite associates events,
+  approvals and prior runs with the browser profile. Resume streams after the saved
+  cursor. A refinement reads the specifically selected parent from the Store.
+- The public image ships only synthetic fixtures and no secrets. Sample previews
+  are offline. Real recordings and run files stay out of the build context.
+- Keep a single worker with durable SQLite storage for metered use. The web source
+  override is request-local. Adzuna always replays. Recheck the live switch on resume.
+- Test with pytest, npm --prefix web test, npm --prefix web run check and docker build .

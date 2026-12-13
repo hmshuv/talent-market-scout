@@ -189,7 +189,15 @@ def previous(plan: SearchPlan) -> dict[str, Any]:
     return read(store, namespace(plan), user)
 
 
-def snapshot(plan: SearchPlan, metrics: MarketMetrics, folder: str) -> None:
+def parent(thread: str) -> dict[str, Any]:
+    """Resolve an explicit refinement independently of later, unrelated searches."""
+    store, user, _ = context()
+    if not thread or not store:
+        return {}
+    return read(store, ("followups", user), thread)
+
+
+def snapshot(plan: SearchPlan, metrics: MarketMetrics, folder: str, request: HiringRequest) -> None:
     """Store only aggregates and the current evidence reference, never posting text."""
     store, user, thread = context()
     if not store or not metrics.demand.relevant_count:
@@ -206,3 +214,16 @@ def snapshot(plan: SearchPlan, metrics: MarketMetrics, folder: str) -> None:
     ns = namespace(plan)
     write(store, ns, f"snapshot:{user}:{thread}", row)
     write(store, ns, user, row)
+    # Use the approved search scope, which may differ from the original intake.
+    prior = request.model_dump(include={"role", "work_mode", "seniority", "preferences"})
+    prior.update(
+        country_code=plan.country_code,
+        location=plan.location,
+        location_scope=plan.location_scope,
+        role=plan.title_variants[0],
+    )
+    if plan.remote:
+        prior["work_mode"] = "remote"
+    elif prior["work_mode"] == "remote":
+        prior["work_mode"] = "any"
+    write(store, ("followups", user), thread, {"fields": prior, "sample": row})

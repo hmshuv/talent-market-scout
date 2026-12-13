@@ -72,7 +72,7 @@ def test_stop_notice_and_run_notes_are_shown(
     cli.run(build_graph(checkpointer=memory_checkpointer()), "data analyst", ask, said.append)
     output = "\n".join(said)
     assert "What is still missing:" in output
-    assert '  - "Data Analyst, Bangalore"' in output
+    assert "No searches have been recorded yet." in output
     assert "Caveats:\n  - Stopped: no usable country after 2 clarification rounds." in output
     assert "Questions and your answers:\n  - Which city? -> no idea" in output
 

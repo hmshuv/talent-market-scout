@@ -223,8 +223,18 @@ def intake(state: ScoutState, *, use_cache: bool = True) -> dict[str, Any]:
     known = _resolved(request.raw_text, clarifications)
     notes: list[str] = []
     report("intake", "Reading the request" if not rounds else "Reading your answers")
+    prompt_text = request.raw_text
     try:
-        assessment, models = _parse(request.raw_text, clarifications, known, notes, use_cache)
+        prior = memory.parent(state.get("parent_run", ""))
+        if prior:
+            prompt_text = (
+                f"Earlier approved fields: {prior['fields']}. Keep unmodified fields. "
+                f"The new request overrides them: {request.raw_text}"
+            )
+    except (sqlite3.Error, OSError) as exc:
+        notes.append(f"Earlier context unavailable: {exc}")
+    try:
+        assessment, models = _parse(prompt_text, clarifications, known, notes, use_cache)
     except StructuredCallError as exc:
         logger.warning("Intake failed: %s", exc)
         return {

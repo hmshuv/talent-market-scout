@@ -57,11 +57,15 @@ class RecordedSearch:
         return self.location.casefold() in {"", COUNTRY_SEARCH_NAMES[self.country].casefold()}
 
     @property
+    def display_location(self) -> str:
+        """Keep the UI and generated reports consistent with the case-folded query key."""
+        return COUNTRY_SEARCH_NAMES[self.country] if self.country_wide else _title(self.location)
+
+    @property
     def request_text(self) -> str:
         """'Software Engineer, Bangalore': what a user would type to ask for it."""
-        place = COUNTRY_SEARCH_NAMES[self.country] if self.country_wide else self.location
         remote = ", remote" if self.remote else ""
-        return f"{_title(self.variant)}{remote}, {_title(place)}"
+        return f"{_title(self.variant)}{remote}, {self.display_location}"
 
     def plan_edits(self) -> dict[str, Any]:
         """The plan edits that make a run replay exactly this recording."""
@@ -201,7 +205,7 @@ def _enabled() -> tuple[SourceName, ...]:
 def source_mode(name: SourceName) -> SourceMode | None:
     """A source's mode, or None if it cannot be set up (its own warning says why)."""
     try:
-        return CLIENTS[name]().guard.mode
+        return CLIENTS[name]().mode
     except ConfigError:
         return None
 

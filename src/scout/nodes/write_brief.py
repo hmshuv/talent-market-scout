@@ -106,7 +106,9 @@ def _sources(state: ScoutState) -> dict[str, Any]:
     }
 
 
-def run_notes(state: ScoutState, extra_notes: list[str], extra_models: list[str]) -> RunNotes:
+def run_notes(
+    state: ScoutState, extra_notes: list[str], extra_models: list[str], *, offline: bool = False
+) -> RunNotes:
     """Run notes come entirely from state: the client's record of what was asked, searched and
     kept, and the technical record of how it was served."""
     metrics = state["metrics"]
@@ -114,7 +116,7 @@ def run_notes(state: ScoutState, extra_notes: list[str], extra_models: list[str]
         notes=[*state.get("tech_notes", []), *extra_notes],
         queries_run=state.get("queries_run", []),
         models_used=[*state.get("models_used", []), *extra_models],
-        models_out_of_quota=_out_of_quota(),
+        models_out_of_quota=[] if offline else _out_of_quota(),
         extraction_cache_hits=state.get("extraction_cache_hits", 0),
     )
     return RunNotes(
@@ -166,7 +168,7 @@ def _fallback_note(brief: MarketBrief, label: str) -> dict[str, Any]:
     return {"tech_notes": [note]}
 
 
-def write_brief(state: ScoutState) -> dict[str, Any]:
+def write_brief(state: ScoutState, *, offline: bool = False) -> dict[str, Any]:
     """Write the brief with the quality model, or from templates if that fails."""
     report("write_brief", "Writing the brief around the computed figures")
     metrics = state["metrics"]
@@ -179,9 +181,13 @@ def write_brief(state: ScoutState) -> dict[str, Any]:
         generated_at=datetime.now(UTC),
         metrics=metrics,
         rules=_rules(state, facts, outlook, role),
-        run_notes=run_notes(state, [], []),
+        run_notes=run_notes(state, [], [], offline=offline),
         seniority=state["request"].seniority,
     )
+    if offline:
+        # The keyless preview never extracts work modes. Absence is not evidence of omission.
+        tips = {k: tip for k, tip in context.rules.tips.items() if k != "tip.state_work_mode"}
+        return {"brief": template_brief(replace(context, rules=replace(context.rules, tips=tips)))}
     groups = {fact.group for fact in facts.values()}
     attempts: list[str] = []
     if len(groups) < MIN_GROUPS_FOR_MODEL:

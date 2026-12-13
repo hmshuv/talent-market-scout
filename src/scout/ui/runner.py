@@ -53,7 +53,13 @@ def answer(pause: Pause, value: Any) -> Command[Any]:
     return Command(resume={pause.id: value})
 
 
-def step(graph: Any, payload: Any, config: RunnableConfig, on_event: OnEvent) -> Step:
+def step(
+    graph: Any,
+    payload: Any,
+    config: RunnableConfig,
+    on_event: OnEvent,
+    on_update: Callable[[dict[str, Any]], None] | None = None,
+) -> Step:
     """Run until the next pause or the end, calling on_event for each progress event."""
     pause: Pause | None = None
     events: list[ProgressEvent] = []
@@ -66,4 +72,6 @@ def step(graph: Any, payload: Any, config: RunnableConfig, on_event: OnEvent) ->
         elif "__interrupt__" in chunk:
             raw = chunk["__interrupt__"][0]
             pause = Pause(id=raw.id, kind=str(raw.value.get("kind")), payload=raw.value)
+        elif on_update:
+            on_update(chunk)
     return Step(pause=pause, values=dict(graph.get_state(config).values), events=events)

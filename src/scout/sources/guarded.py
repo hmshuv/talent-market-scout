@@ -13,6 +13,7 @@ import json
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Generic, Literal, NamedTuple, Protocol, TypeVar
@@ -34,6 +35,9 @@ from scout.sources.store import BudgetExceededError, FixtureError, FixtureStore,
 from scout.trace import emit, timed
 
 logger = logging.getLogger(__name__)
+
+# A web request can only enable JSearch. Never mutate process-wide settings between users.
+web_mode: ContextVar[SourceMode | None] = ContextVar("web_mode", default=None)
 
 Served = Literal["live", "cache", "stale-cache", "fixture", "unrecorded", "none"]
 """unrecorded: replay mode had no recording of the page, so no API call was made at all."""
@@ -203,7 +207,7 @@ class GuardedClient(ABC, Generic[Q]):
 
     def fetch_page(self, query: Q, run_id: str) -> PageResult[Q]:
         """Never raises: failures come back as a PageResult with a warning."""
-        if self.guard.mode == "replay":
+        if self.mode == "replay":
             return self._from_fixture(query)
         cached = self.cache.get(query.key, max_age_s=self._ttl_s)
         if cached is not None:
@@ -219,15 +223,26 @@ class GuardedClient(ABC, Generic[Q]):
             reason = f"{self.guard.label} request for {query.describe()} failed{retried}: {exc}"
             return self._stale_or_nothing(query, reason)
 
+    @property
+    def mode(self) -> SourceMode:
+        requested = web_mode.get()
+        if requested is None:
+            return self.guard.mode
+        return requested if self.guard.source == "jsearch" else "replay"
+
+    def has_next(self, previous: PageResult[Q], variant: str) -> bool:
+        """Offset pagination ends on a short page. Cursor sources override this."""
+        return previous.body is not None and self.parse(previous, variant).results >= self.page_size
+
     def available_offline(self, query: Q) -> bool:
         """True if the page can be served without a live call."""
-        if self.guard.mode == "replay":
+        if self.mode == "replay":
             return self.fixtures.exists(query.key)
         return self.cache.get(query.key, max_age_s=self._ttl_s) is not None
 
     def live_call_blocker(self, run_id: str) -> str | None:
         """Why a live call is not possible now (mode, budget or cap), or None."""
-        if self.guard.mode == "replay":
+        if self.mode == "replay":
             return f"{self.guard.mode_variable}=replay never calls the API."
         if (refused := self._public_blocker(run_id)) is not None:
             return refused
@@ -256,7 +271,7 @@ class GuardedClient(ABC, Generic[Q]):
         None in replay mode, where no live call is ever made. Shown to the model that plans
         the searches; the cap itself is still enforced before every request.
         """
-        if self.guard.mode == "replay":
+        if self.mode == "replay":
             return None
         if self._public_blocker(run_id) is not None:
             return 0
@@ -422,7 +437,7 @@ def _fetch(
 
 def search_postings(client: GuardedClient[Any], query: SearchQuery) -> SourceResult:
     """Page 1 of every variant first; then each further page of a variant only while the run
-    is under target, that variant's last page was full, and the page is cached or a live call
+    is under target, the provider indicates another page, and the page is cached or a live call
     is allowed. Breadth first, so every title is represented before any is deepened."""
     collected = _Collector(client.guard.source)
     calls_before = client.cache.run_calls(query.run_id)
@@ -435,7 +450,7 @@ def search_postings(client: GuardedClient[Any], query: SearchQuery) -> SourceRes
         for variant, previous in list(last.items()):
             if len(collected.postings) >= query.target_postings:
                 break
-            if previous.body is None or client.parse(previous, variant).results < client.page_size:
+            if not client.has_next(previous, variant):
                 del last[variant]  # the previous page was the last one for this variant
                 continue
             following = client.page_query(variant, query, page, previous)

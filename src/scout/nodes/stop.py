@@ -110,13 +110,12 @@ def _reason(state: ScoutState) -> StopReason:
 
 def _suggestions(request: HiringRequest) -> list[str]:
     """Replay mode: only recorded searches, closest role first (anything else would stop
-    again). Live mode, or no recordings at all: the request's own level, mode and country."""
+    again). Live mode: the request's own level, mode and country."""
     if replay_only():
         recorded = closest(
             request.role, library(), MAX_EXAMPLES, request.location, request.country_code
         )
-        if recorded:
-            return [search.request_text for search in recorded]
+        return [search.request_text for search in recorded]
     return _examples(request)
 
 
@@ -139,8 +138,7 @@ def build_stop_notice(state: ScoutState) -> StopNotice:
         "the request is still missing something a job search needs.",
         "not_understood": "No search was run: the request could not be interpreted (see run "
         "notes).",
-        "no_postings": "No brief was written: the search ran, but no job source returned a "
-        "posting to analyse.",
+        "no_postings": "No brief was written: no job source returned a posting to analyse.",
         "not_recorded": _not_recorded_message(suggestions),
     }
     missing = {"no_postings": [NO_POSTINGS], "not_recorded": [NOT_RECORDED]}
@@ -172,6 +170,8 @@ def format_stop_notice(notice: StopNotice) -> str:
         lines += ["", "Questions and your answers:"]
         lines += [f"  - {qa.question} -> {qa.answer}" for qa in notice.answers]
     lines += ["", "What is still missing:", *(f"  - {line}" for line in notice.missing)]
+    if not notice.example_requests:
+        return "\n".join([*lines, "", "No searches have been recorded yet."])
     lines += [
         "",
         "Try a request like:",

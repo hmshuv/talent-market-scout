@@ -153,7 +153,7 @@ def test_vague_answers_end_with_a_stop_notice_after_two_rounds(
         ("Berlin", "location"), (NO_ANSWER, "location"),
     ]  # fmt: skip
     assert notice.missing == [MISSING_COUNTRY]
-    assert notice.example_requests == ["Data Analyst, Bangalore", "Data Analyst, London"]
+    assert notice.example_requests == []  # the isolated directory has no recordings
     assert searcher.searches == []
 
 
@@ -209,10 +209,7 @@ def test_llm_down_at_intake_ends_with_a_stop_notice(
     fake_search()
     result = start(new_graph())
     assert result["stop_notice"].reason == "not_understood"
-    assert result["stop_notice"].example_requests == [
-        "Data Analyst, Bangalore",
-        "Backend Engineer, London",
-    ]
+    assert result["stop_notice"].example_requests == []
     assert result["warnings"] == ["The request could not be read automatically."]
     assert result["tech_notes"][0].startswith("Intake model failed: No valid ClarityAssessment")
 
@@ -408,7 +405,7 @@ def test_every_source_down_stops_gracefully_without_broadening(
     assert len(searcher.searches) == 1
     notice = result["stop_notice"]
     assert notice.reason == "no_postings"
-    assert notice.message.startswith("No brief was written: the search ran")
+    assert notice.message.startswith("No brief was written: no job source")
     assert notice.missing == [NO_POSTINGS]
     assert "brief" not in result
     assert set(errors) <= set(result["tech_notes"])

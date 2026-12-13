@@ -401,7 +401,11 @@ def stop_card(notice: StopNotice) -> None:
             st.markdown("\n".join(f"- {qa.question} → *{qa.answer}*" for qa in notice.answers))
         st.markdown("**What is still missing**")
         st.markdown("\n".join(f"- {line}" for line in notice.missing))
-        st.markdown("**Try a request like**")
+        st.markdown(
+            "**Try a request like**"
+            if notice.example_requests
+            else "No searches have been recorded yet."
+        )
         for example in notice.example_requests:
             if st.button(example, key=f"stop-example-{example}"):
                 queue_run(example)

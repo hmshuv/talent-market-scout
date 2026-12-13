@@ -529,3 +529,10 @@ def test_the_remote_filter_is_part_of_the_key_only_when_set() -> None:
     assert "work_from_home" not in onsite.as_record()
     assert onsite.key != remote.key
     assert remote.describe() == "'data analyst in pune' (in, month, remote) page 1"
+
+
+def test_short_page_with_cursor_still_has_more(router: Any, make_client: MakeClient) -> None:
+    route = router.get(SEARCH_URL).mock(side_effect=[page([job(0)], "next"), page([job(1)], None)])
+    result = search_postings(make_client(), query())
+    assert len(result.postings) == 2
+    assert route.calls[1].request.url.params["cursor"] == "next"

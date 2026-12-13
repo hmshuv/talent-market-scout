@@ -104,7 +104,7 @@ def render(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     notes = []
     if metrics is not None and "plan" in state:
         try:
-            memory.snapshot(state["plan"], metrics, folder.name)
+            memory.snapshot(state["plan"], metrics, folder.name, state["request"])
         except (sqlite3.Error, OSError) as exc:
             notes.append(f"Snapshot unavailable: {exc}")
     report("render", f"Saved the brief: {folder}")

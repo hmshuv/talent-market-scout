@@ -26,7 +26,7 @@ from scout.brief.ad_tips import display_title
 from scout.brief.facts import CONVERSION_KEY, build_facts
 from scout.brief.required import required_facts, required_problems
 from scout.nodes.compute_metrics import build_metrics
-from scout.nodes.fetch import _market
+from scout.nodes.fetch import market_context
 from scout.schemas import (
     BatchExtraction,
     HiringRequest,
@@ -200,13 +200,13 @@ def test_an_adzuna_total_below_the_postings_found_is_not_the_market_size() -> No
         {"title_variants": INTERN_VARIANTS, "location": "India", "country_code": "in",
          "location_scope": "country", "remote": True, "rationale": "r"}
     )  # fmt: skip
-    found, notes = _market(plan, {"ai engineer intern": 0}, in_hand=29)
+    found, notes = market_context(plan, {"ai engineer intern": 0}, in_hand=29)
     assert found == {}
     assert notes == [
         "Adzuna's total (0) is below the 29 relevant postings found, so it was not used as "
         "the market size."
     ]
-    found, notes = _market(plan, {"ai engineer intern": 211}, in_hand=29)
+    found, notes = market_context(plan, {"ai engineer intern": 211}, in_hand=29)
     assert (found["market_size"], notes) == (211, [])
 
 

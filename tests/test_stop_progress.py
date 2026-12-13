@@ -15,6 +15,12 @@ from scout.schemas import QA, HiringRequest, StopNotice
 from scout.state import ScoutState
 
 
+@pytest.fixture(autouse=True)
+def live_examples(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Live suggestions keep the request. Replay coverage lives in test_library."""
+    monkeypatch.setattr("scout.nodes.stop.replay_only", lambda: False)
+
+
 def state(rounds: int = 2, **request: Any) -> ScoutState:
     answers = [QA(question="Which country?", answer="no idea", about="location")] * rounds
     return {
@@ -100,8 +106,8 @@ def test_terminal_rendering_lists_every_part() -> None:
     ]
 
 
-@pytest.mark.parametrize("examples", [[], ["a", "b", "c"]])
-def test_notice_holds_one_or_two_examples(examples: list[str]) -> None:
+@pytest.mark.parametrize("examples", [["a", "b", "c"]])
+def test_notice_holds_at_most_two_examples(examples: list[str]) -> None:
     """One is allowed: in replay mode only recorded searches are suggested."""
     with pytest.raises(ValidationError):
         StopNotice(reason="still_unclear", message="m", missing=["x"], example_requests=examples)

@@ -1,0 +1,225 @@
+"""Single-worker same-origin API. Mount the static export last so it cannot hide API routes."""
+
+import asyncio
+import hashlib
+import json
+import secrets
+import sqlite3
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Literal
+from uuid import uuid4
+
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field
+
+from scout import memory
+from scout.config import ConfigError, SourceMode, get_settings, get_ui_settings
+from scout.durable import durable_graph
+from scout.sources.library import library
+from scout.ui import runner
+
+from .journal import Journal
+from .reports import preview
+from .service import admit, execute, resume
+
+
+class Start(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    request: str = Field(min_length=1, max_length=800)
+    mode: SourceMode = "replay"
+    previous: str | None = None
+
+
+class Reply(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    pause_id: str
+    value: list[str] | dict[str, Any] | Literal["approve", "cancel"]
+
+
+def visitor(request: Request) -> str:
+    return hashlib.sha256(
+        (request.client.host if request.client else "unknown").encode()
+    ).hexdigest()
+
+
+def catalog() -> dict[str, Any]:
+    return {hashlib.sha256(i.request_text.encode()).hexdigest()[:16]: i for i in library()}
+
+
+def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> FastAPI:
+    app = FastAPI(title="Talent Market Scout", version="1.0")
+    db = Journal(root / "api.sqlite")
+    store = memory.open_store(root / "memory.sqlite")
+
+    @lru_cache(maxsize=1)
+    def graph() -> Any:
+        return durable_graph(root)
+
+    @app.middleware("http")
+    async def session(request: Request, call_next: Any) -> Any:
+        if (
+            request.method not in {"GET", "HEAD"}
+            and request.headers.get("sec-fetch-site") == "cross-site"
+        ):
+            return JSONResponse({"detail": "Use the workspace to make this request."}, 403)
+        length = request.headers.get("content-length", "0")
+        if not length.isdecimal() or len(length) > 6 or int(length) > 16384:
+            return JSONResponse({"detail": "Request is too large."}, 413)
+        token = request.cookies.get("scout") or secrets.token_hex(32)
+        request.state.user = hashlib.sha256(token.encode()).hexdigest()
+        response = await call_next(request)
+        if not request.cookies.get("scout") and not request.url.path.startswith("/_next/"):
+            response.set_cookie(
+                "scout",
+                token,
+                httponly=True,
+                samesite="lax",
+                secure=request.url.scheme == "https",
+                max_age=2592000,
+            )
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        if not request.url.path.startswith("/_next/"):
+            response.headers["Cache-Control"] = "private, no-store"
+        return response
+
+    @app.exception_handler(ConfigError)
+    async def configuration(request: Request, exc: ConfigError) -> JSONResponse:
+        return JSONResponse(
+            {"detail": "Check .env.example for model keys or open a sample."},
+            503,
+        )
+
+    @app.exception_handler(sqlite3.Error)
+    async def storage(request: Request, exc: sqlite3.Error) -> JSONResponse:
+        return JSONResponse({"detail": "Storage is unavailable. Please try again shortly."}, 503)
+
+    @app.get("/samples")
+    def samples() -> dict[str, Any]:
+        try:
+            get_settings()
+            configured = True
+        except ConfigError:
+            configured = False
+        return {
+            "live": get_ui_settings().allow_live_mode,
+            "configured": configured,
+            "samples": [
+                {"id": key, "title": i.request_text, "pages": i.pages}
+                for key, i in catalog().items()
+            ],
+        }
+
+    @app.get("/samples/{key}")
+    def sample(key: str, request: Request) -> dict[str, Any]:
+        db.limit(visitor(request) + ":sample", 60)
+        item = catalog().get(key)
+        if not item:
+            raise HTTPException(404, "Recording not found.")
+        try:
+            return preview(item)
+        except (ValueError, OSError) as exc:
+            raise HTTPException(
+                422, "This recording cannot be read. Choose another sample."
+            ) from exc
+
+    @app.get("/prefs")
+    def preferences(request: Request) -> dict[str, Any]:
+        return memory.profile(store, request.state.user)
+
+    @app.delete("/prefs")
+    def reset(request: Request) -> dict[str, Any]:
+        db.limit(visitor(request))
+        return memory.profile(store, request.state.user, True)
+
+    @app.post("/runs", status_code=202)
+    def start(body: Start, request: Request, tasks: BackgroundTasks) -> dict[str, str]:
+        user, ip, key = request.state.user, visitor(request), uuid4().hex
+        db.limit(ip)
+        payload = runner.start(body.request)
+        if body.previous:
+            last = db.get(body.previous, user)
+            if last["state"] != "complete" or not store.get(("followups", user), body.previous):
+                raise HTTPException(409, "Choose a finished brief to refine.")
+            payload["parent_run"] = body.previous
+        if body.mode == "live" and not get_ui_settings().allow_live_mode:
+            raise HTTPException(403, "Live mode is off. Open a recorded sample instead.")
+        compiled = graph()
+        admit(body.mode, key, ip, start=True)
+        db.create(key, user, body.mode, body.request)
+        tasks.add_task(execute, compiled, db, key, user, body.mode, payload)
+        return {"id": key}
+
+    @app.post("/runs/{key}/resume", status_code=202)
+    def respond(key: str, body: Reply, request: Request, tasks: BackgroundTasks) -> dict[str, Any]:
+        user, ip = request.state.user, visitor(request)
+        db.limit(ip)
+        row = db.get(key, user)
+        if row["pause"] != body.pause_id:
+            raise HTTPException(409, "That pause is no longer active.")
+        if body.value == "cancel":
+            db.claim(key, body.pause_id)
+            db.publish(key, {"type": "cancelled"})
+            return {"id": key, "cancelled": True}
+        admit(row["mode"], key, ip, start=False)
+        payload = resume(graph(), key, user, body.pause_id, body.value, row["mode"])
+        db.claim(key, body.pause_id)
+        db.publish(key, {"type": "answer", "value": body.value})
+        tasks.add_task(execute, graph(), db, key, user, row["mode"], payload)
+        return {"id": key}
+
+    @app.get("/runs/{key}")
+    def read(key: str, request: Request) -> dict[str, Any]:
+        row = db.get(key, request.state.user)
+        # Keep the cursor and job state from the same snapshot, even if a pause arrives now.
+        history = [(seq, event) for seq, event in db.since(key) if seq <= row["cursor"]]
+        return {
+            "id": key,
+            "mode": row["mode"],
+            "history": [r for _, r in history if r["type"] in ("request", "pause", "answer")],
+            "status": row["state"],
+            "cursor": row["cursor"],
+            "partial": next((e for _, e in reversed(history) if e["type"] == "metrics"), None)
+            if row["state"] == "running"
+            else None,
+            "trace": [r for _, r in history if r["type"] == "trace"],
+            **(json.loads(row["result"] or "null") or {}),
+        }
+
+    @app.get("/runs/{key}/events")
+    async def events(key: str, request: Request, after: int = 0) -> StreamingResponse:
+        db.get(key, request.state.user)
+        offset = request.headers.get("last-event-id", str(after))
+        if not offset.isdecimal() or len(offset) > 18:
+            raise HTTPException(422, "Invalid event cursor.")
+
+        async def stream() -> Any:
+            seq = int(offset)
+            idle = 0
+            while not await request.is_disconnected():
+                batch = await asyncio.to_thread(db.since, key, seq)
+                for seq, item in batch:
+                    yield f"id: {seq}\ndata: {json.dumps(item)}\n\n"
+                if batch and batch[-1][1]["type"] in {"complete", "pause", "failed", "cancelled"}:
+                    return
+                if (
+                    not batch
+                    and db.get(key, request.state.user)["state"] != "running"
+                    and not db.since(key, seq)
+                ):
+                    return
+                idle += 1
+                if idle % 50 == 0:
+                    yield ": connected\n\n"
+                await asyncio.sleep(0.2)
+
+        return StreamingResponse(
+            stream(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"}
+        )
+
+    if static.is_dir():
+        app.mount("/", StaticFiles(directory=static, html=True), name="workspace")
+    return app

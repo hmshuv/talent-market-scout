@@ -173,10 +173,10 @@ class StopNotice(BaseModel):
     )
     missing: list[str] = Field(min_length=1, description="What a search still needs.")
     example_requests: list[str] = Field(
-        min_length=1,
+        min_length=0,
         max_length=2,
         description="Requests that would work as typed: two, or in replay mode the recorded "
-        "searches only (one, if only one is recorded).",
+        "searches only (empty if no recordings exist).",
     )
 
 

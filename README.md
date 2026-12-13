@@ -7,6 +7,20 @@ evidence-backed talent market brief: demand, pay, skills and hiring outlook, as 
 Every figure in the brief is computed in Python from job postings and cites the posting ids behind it.
 The LLM only extracts per-posting fields and writes prose around figures it is handed.
 
+## Try the workspace without keys
+
+```sh
+docker build -t talent-market-scout .
+docker run --rm -p 127.0.0.1:8000:8000 talent-market-scout
+```
+
+Open [Talent Market Scout](http://127.0.0.1:8000) and choose a sample.
+The image contains synthetic data. Local recordings stay private. With model keys,
+start a conversation, edit the plan, expand the work timeline and select an
+underlined figure for evidence. Refine a completed brief to compare runs.
+
+[Deployment and private recordings](docs/deployment.md) · [Workspace audit](docs/UI-AUDIT.md)
+
 ## Quick start (replay mode, no job-API keys needed)
 
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
@@ -65,7 +79,25 @@ private and use persistent storage if the app restarts in a container.
 - Four tools are available inside fetch. A run can execute six calls in total across all
   broadening steps. A single search can fetch multiple pages, each independently budgeted.
 
-## Web UI
+## FastAPI and Next.js
+
+With Node 22.18+ and uv, run from the root after configuring the model keys above.
+
+```sh
+npm --prefix web ci
+npm --prefix web run check
+npm --prefix web test
+npm --prefix web run build
+uv run uvicorn api.main:create_app --factory --no-proxy-headers
+```
+
+FastAPI serves the static App Router export and [API documentation](http://127.0.0.1:8000/docs).
+Keep the browser cookie across requests. Start with `POST /runs`, stream
+`GET /runs/{id}/events` and send the pause ID and answer to `POST /runs/{id}/resume`.
+Read the result at `GET /runs/{id}`. Browse recordings at `GET /samples`. Inspect
+or clear remembered preferences with `GET /prefs` or `DELETE /prefs`.
+
+## Streamlit
 
 ```bash
 uv run streamlit run app/streamlit_app.py
@@ -102,7 +134,7 @@ All settings live in `.env`; `.env.example` documents each one.
 | `ADZUNA_CALL_BUDGET` | 25 | Adzuna calls allowed in total (the free key's limit). |
 | `JSEARCH_CALL_BUDGET` | 150 | JSearch requests per calendar month; each 10-posting page is one request. |
 | `ADZUNA_MAX_CALLS_PER_RUN`, `JSEARCH_MAX_PAGES_PER_RUN` | 6, 5 | Per-run caps, so one run cannot spend the budget. |
-| `ALLOW_LIVE_MODE` | `false` | Lets the web UI switch every source to live mode. Keep it off on a shared deployment. |
+| `ALLOW_LIVE_MODE` | `false` | Enables capped public JSearch runs. Adzuna stays offline in the API. Keep it off on a shared deployment. |
 
 `uv run scout-budget` shows each source's calls used and remaining before you start a live run.
 

@@ -115,9 +115,9 @@ def skills_confidence(skills: SkillMetrics, skill: Counted | None = None) -> Met
 # ---------------------------------------------------------------------------
 EXPLANATIONS: dict[str, dict[Direction, str]] = {
     "market_size": {
-        "harder": "{value}: a rare role, so few people already do this job.",
+        "harder": "{value}: a small set of comparable openings raises the difficulty estimate.",
         "neutral": "{value}: a mid-sized market, neither rare nor common.",
-        "easier": "{value}: a common role, so many people already do this job.",
+        "easier": "{value}: a large set of comparable openings lowers the difficulty estimate.",
     },
     "freshness": {
         "harder": "{value}: many new ads, so employers are competing for candidates right now.",

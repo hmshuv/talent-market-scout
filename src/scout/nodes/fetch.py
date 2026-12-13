@@ -342,7 +342,7 @@ def _cross_source(collected: _Collected, known: dict[str, Posting]) -> _NewPosti
     return _NewPostings({p.id: p for p in deduped.postings}, count, notes)
 
 
-def _market(
+def market_context(
     plan: SearchPlan, totals: dict[str, int], in_hand: int
 ) -> tuple[dict[str, Any], list[str]]:
     """Adzuna's total for the main title, as the market size; or nothing, with a note.
@@ -380,7 +380,7 @@ def fetch(state: ScoutState, config: RunnableConfig) -> dict[str, Any]:
     everything = [*known.values(), *new.values()]
     relevant = len(relevant_ids(everything, plan.title_variants))
     report("fetch", f"{len(everything)} postings so far, {relevant} with a matching title")
-    market, market_notes = _market(plan, collected.totals, relevant)
+    market, market_notes = market_context(plan, collected.totals, relevant)
     return {
         **market,
         "tool_steps": collected.steps,
