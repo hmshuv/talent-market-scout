@@ -61,7 +61,7 @@ There are 211 ads listed on Adzuna for a Data Analyst in Bangalore, with 57 rele
 
 ## Run notes
 
-**Postings:** 60 fetched, 58 after removing duplicates, 58 with a matching title, 57 analysed as this role.
+**Postings:** 60 fetched, 58 distinct (2 cross-source duplicates); 58 name the role's key word in their title; 57 are this role on reading the ad.
 
 **Sources:** 58 postings: 49 Adzuna, 9 JSearch, 2 duplicates removed.
 

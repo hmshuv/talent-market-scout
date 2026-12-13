@@ -46,7 +46,7 @@ Demand is broad: 211 ads are listed on Adzuna and 5 were analysed. The middle ha
 
 ## Run notes
 
-**Postings:** 6 fetched, 5 after removing duplicates, 5 with a matching title, 5 analysed as this role.
+**Postings:** 6 fetched, 5 distinct (1 cross-source duplicate); 5 name the role's key word in their title; 5 are this role on reading the ad.
 
 **Sources:** 5 postings: 3 Adzuna, 2 JSearch, 1 duplicate removed.
 

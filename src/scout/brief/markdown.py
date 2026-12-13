@@ -203,15 +203,34 @@ def _bullets(title: str, items: list[str]) -> list[str]:
     return [f"**{title}:**", *(f"- {item}" for item in items), ""] if items else []
 
 
+def _posting_counts(notes: RunNotes) -> str:
+    """'109 fetched, 107 distinct (1 returned by more than one search, 1 cross-source
+    duplicate); 87 name the role's key word in their title; 96 are this role on reading the ad'.
+
+    Why each clause: fetched counts a posting once per search that returned it, so both
+    kinds of removal are named or the totals look inconsistent; the title match is only a
+    pre-check, and the model, reading the whole ad, may keep more postings than it matched.
+    """
+    repeats = notes.postings_fetched - notes.postings_after_dedupe - notes.duplicates_removed
+    removed = []
+    if repeats > 0:
+        removed.append(f"{repeats} returned by more than one search")
+    if notes.duplicates_removed:
+        plural = "s" if notes.duplicates_removed > 1 else ""
+        removed.append(f"{notes.duplicates_removed} cross-source duplicate{plural}")
+    detail = f" ({', '.join(removed)})" if removed else ""
+    return (
+        f"{notes.postings_fetched} fetched, {notes.postings_after_dedupe} distinct{detail}; "
+        f"{notes.postings_relevant_by_title} name the role's key word in their title; "
+        f"{notes.postings_analysed} are this role on reading the ad"
+    )
+
+
 def run_notes_lines(notes: RunNotes) -> list[str]:
     """What a client needs to trust the figures (brief.md and the UI show the same text)."""
     steps = notes.broaden_attempts
     broadened = f"; the search was broadened {steps} time(s) to find enough" if steps else ""
-    counts = (
-        f"{notes.postings_fetched} fetched, {notes.postings_after_dedupe} after removing "
-        f"duplicates, {notes.postings_relevant_by_title} with a matching title, "
-        f"{notes.postings_analysed} analysed as this role{broadened}."
-    )
+    counts = f"{_posting_counts(notes)}{broadened}."
     questions = [f"{qa.question} — {qa.answer}" for qa in notes.questions_asked]
     return [
         f"**Postings:** {counts}",

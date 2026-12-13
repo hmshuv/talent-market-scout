@@ -256,3 +256,17 @@ def test_slugify(text: str, slug: str) -> None:
 
 def test_run_folder_is_timestamped() -> None:
     assert run_folder(fixed_brief(), Path("runs")).name == "20261201-093000_data-analyst-bangalore"
+
+
+def test_posting_counts_reconcile_repeats_duplicates_and_the_title_pre_check() -> None:
+    from scout.brief.markdown import _posting_counts
+    from scout.schemas import RunNotes
+
+    notes = RunNotes(
+        postings_fetched=109, postings_after_dedupe=107, duplicates_removed=1,
+        postings_relevant_by_title=87, postings_analysed=96,
+    )  # fmt: skip
+    assert _posting_counts(notes) == (
+        "109 fetched, 107 distinct (1 returned by more than one search, 1 cross-source "
+        "duplicate); 87 name the role's key word in their title; 96 are this role on reading the ad"
+    )
