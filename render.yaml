@@ -1,0 +1,52 @@
+# Render Blueprint: one free Docker web service serving the keyless sample gallery.
+# Why these values: a public link must never spend the job-API budgets (live mode and visitor
+# live runs are off, both sources replay) and, if model keys are added, must not burst the
+# free model tiers (pacing and concurrency caps). The image bundles the pre-computed synthetic
+# sample; real recordings are never shipped (see docs/deployment.md).
+services:
+  - type: web
+    name: talent-market-scout
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      # The public https address, for absolute Open Graph links; entered at creation.
+      - key: SITE_URL
+        sync: false
+      # Job sources: replay only, no visitor live runs.
+      - key: SOURCES
+        value: adzuna,jsearch
+      - key: ADZUNA_MODE
+        value: replay
+      - key: JSEARCH_MODE
+        value: replay
+      - key: ALLOW_LIVE_MODE
+        value: "false"
+      - key: OWNER_MODE
+        value: "false"
+      - key: PUBLIC_LIVE_MAX_RUNS_PER_DAY
+        value: "0"
+      - key: PUBLIC_LIVE_MAX_PAGES_PER_RUN
+        value: "0"
+      # Model caps, effective only if model keys are added below.
+      - key: FAST_MODELS
+        value: google:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b
+      - key: QUALITY_MODELS
+        value: google:gemini-3.5-flash-lite,google:gemini-3.8-flash,groq:openai/gpt-oss-120b
+      - key: LLM_REQUESTS_PER_MINUTE
+        value: "10"
+      - key: LLM_MAX_CONCURRENT_CALLS
+        value: "2"
+      # Optional. Leave unset for a keyless gallery that can spend nothing.
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: EXPOSE_DOCS
+        value: "false"
+      - key: LOG_FORMAT
+        value: json

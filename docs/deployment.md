@@ -39,17 +39,20 @@ can take about a minute to wake and lose local changes at spin-down. The workspa
 shares 750 free instance hours per month. This is suitable for a public sample,
 not durable interviews or metered live runs.
 
-1. Connect the reviewed repository revision in Render and create a Web Service.
-2. Choose Docker, the root Dockerfile, one Free instance, and health check path
-   `/health`. Leave the start command blank. The image reads Render's `PORT`.
-3. Set `SITE_URL` to the service's public address (for example
-   `https://talent-market-scout.onrender.com`). Render passes it to the build, so link
-   previews in chat apps and social posts load the Open Graph image.
-4. Keep `ALLOW_LIVE_MODE=false`, `OWNER_MODE=false`, `ADZUNA_MODE=replay` and
-   `JSEARCH_MODE=replay`. Do not enter model keys or job keys. Replay blocks job
-   calls, but an interactive analysis with keys can still spend model quota.
-5. Open `/samples`. Verify both `live` and `configured` are false. Open a sample
-   in the browser and check the evidence links and both downloads.
+`render.yaml` is a Blueprint for exactly this service: Docker, free plan, `/health`,
+both sources in replay, live mode and visitor live runs off, model pacing caps on.
+
+1. In the Render dashboard choose **New > Blueprint**, connect GitHub and pick
+   `hmshuv/talent-market-scout`, branch `main`. Render reads `render.yaml`.
+2. When asked for the `sync: false` values, set `SITE_URL` to the service address
+   (`https://talent-market-scout.onrender.com`, or the name Render assigns). Leave
+   `GOOGLE_API_KEY` and `GROQ_API_KEY` empty for a keyless gallery that can spend nothing.
+   Add them only to allow visitors' replay analyses, which spend model quota.
+3. Choose **Apply**. The first build takes several minutes. `autoDeploy` is off, so later
+   commits deploy only from **Manual Deploy > Deploy latest commit**.
+4. Open `/health` (`{"status":"ok"}`) and `/samples`: `live` and `configured` are false
+   without keys. Open the sample and check the evidence links and both downloads.
+5. If `SITE_URL` changed after the first build, redeploy so link previews use it.
 
 Never publish the local recordings or copy a local environment file into an image.
 The container ignores forwarded addresses. Behind a proxy, visitors can share the
