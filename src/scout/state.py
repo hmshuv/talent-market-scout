@@ -157,6 +157,10 @@ class ScoutState(TypedDict, total=False):
     retry_analysis: bool
     """The user's answer at the analysis_failed pause: True retries, False stops."""
 
+    models_unavailable: bool
+    """Intake failed because no model answered (quota, rate limit, stall), not because the
+    request was unreadable: the stop notice says to try again instead of how to rephrase."""
+
     dropped_skills: Annotated[list[DroppedSkill], operator.add]
     """Extracted skills their posting's text does not name. Written by analyse_batch (from
     verify_extraction); merge turns them into ONE run-level warning, not one per posting."""

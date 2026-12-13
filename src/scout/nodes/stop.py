@@ -26,6 +26,8 @@ EXAMPLE_PLACES = ("Bangalore", "London")
 MAX_EXAMPLES = 2
 """StopNotice holds two example requests: enough to show the pattern, short to read."""
 
+TRY_AGAIN = "Nothing in your request: try it again in a few minutes."
+"""models_unavailable: the request was never read, so no field can be called missing."""
 MISSING_ROLE = "A specific job title, e.g. Data Analyst rather than just 'analyst'."
 MISSING_COUNTRY = "A country to search (a city or state is optional)."
 NO_SIMILAR = "No similar saved searches."
@@ -113,6 +115,8 @@ def _reason(state: ScoutState) -> StopReason:
         return "analysis_failed"
     if "plan" in state and "sources_answered" in state:
         return "not_recorded" if state.get("nothing_recorded") else "no_postings"
+    if state.get("models_unavailable"):
+        return "models_unavailable"
     return (
         "still_unclear"
         if state.get("clarify_rounds", 0) >= MAX_CLARIFY_ROUNDS
@@ -164,6 +168,12 @@ def _analysis_failed_notice(state: ScoutState) -> StopNotice:
     )
 
 
+def _retry(state: ScoutState) -> list[str]:
+    """The same request to send again; none for a refinement, whose text alone ('remote
+    roles only') would start an unrelated search instead of refining the brief."""
+    return [] if state.get("parent_run") else [state["request"].raw_text]
+
+
 def build_stop_notice(state: ScoutState) -> StopNotice:
     request = state["request"]
     reason = _reason(state)
@@ -175,17 +185,23 @@ def build_stop_notice(state: ScoutState) -> StopNotice:
         "the request is still missing something a job search needs.",
         "not_understood": "No search was run: the request could not be interpreted (see run "
         "notes).",
+        "models_unavailable": "No search was run: the AI models that read requests are busy "
+        "or out of quota right now, so your request wasn't read.",
         "no_postings": "No brief was written: no job source returned a posting to analyse.",
         "not_recorded": _not_recorded_message(suggestions),
     }
-    missing = {"no_postings": [NO_POSTINGS], "not_recorded": [NOT_RECORDED]}
+    missing = {
+        "no_postings": [NO_POSTINGS],
+        "not_recorded": [NOT_RECORDED],
+        "models_unavailable": [TRY_AGAIN],
+    }
     return StopNotice(
         reason=reason,
         message=messages[reason],
         understood=_understood(request),
         answers=state.get("clarifications", []),
         missing=missing.get(reason) or _missing(request),
-        example_requests=suggestions,
+        example_requests=_retry(state) if reason == "models_unavailable" else suggestions,
     )
 
 
@@ -196,6 +212,7 @@ def stop(state: ScoutState) -> dict[str, Any]:
         "no_postings": "no postings to analyse",
         "not_recorded": "this search isn't recorded",
         "analysis_failed": "the ads could not be analysed",
+        "models_unavailable": "the AI models are busy",
     }
     why = whys.get(notice.reason, "cannot search yet")
     report("stop", f"Stopping: {why}")

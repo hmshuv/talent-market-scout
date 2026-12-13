@@ -48,6 +48,9 @@ from scout.trace import emit
 
 logger = logging.getLogger(__name__)
 
+UNAVAILABLE = "The AI models were busy or out of quota, so the request wasn't read."
+"""The warning when no model answered at all: honest that the input was never judged."""
+
 MAX_CLARIFY_ROUNDS = 2
 """Two rounds resolve almost every real ambiguity; a third question reads as an interrogation,
 and a vague user must not be able to loop forever."""
@@ -364,9 +367,13 @@ def intake(state: ScoutState, *, use_cache: bool = True) -> dict[str, Any]:
         assessment, models = _parse(prompt_text, clarifications, known, notes, use_cache)
     except StructuredCallError as exc:
         logger.warning("Intake failed: %s", exc)
+        unavailable = not exc.replied
         return {
             "pending_questions": [],
-            "warnings": ["The request could not be read automatically."],
+            "models_unavailable": unavailable,
+            "warnings": [
+                UNAVAILABLE if unavailable else "The request could not be read automatically."
+            ],
             "tech_notes": [f"Intake model failed: {exc}"],
         }
 

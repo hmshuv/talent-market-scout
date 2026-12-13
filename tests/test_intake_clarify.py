@@ -9,7 +9,13 @@ import pytest
 from scout.analysis.hiring_terms import PPO_PREFERENCE
 from scout.graph import route_after_intake
 from scout.nodes.clarify import NO_ANSWER, pair_answers
-from scout.nodes.intake import LOCATION_QUESTION, MAX_CLARIFY_ROUNDS, ROLE_QUESTION, intake
+from scout.nodes.intake import (
+    LOCATION_QUESTION,
+    MAX_CLARIFY_ROUNDS,
+    ROLE_QUESTION,
+    UNAVAILABLE,
+    intake,
+)
 from scout.prompts.intake import SYSTEM_PROMPT, build_intake_messages
 from scout.schemas import QA, ClarifyQuestion, HiringRequest
 from scout.state import ScoutState
@@ -112,12 +118,24 @@ def test_out_of_rounds_without_location_stops_with_a_warning(install_models: Ins
 
 
 def test_llm_failure_is_a_warning_and_ends_the_run(install_models: InstallModels) -> None:
+    """No model answered: the request was never read, so it must not be called unreadable."""
     install_models([TimeoutError("slow")], [ConnectionError("down")])
     update = intake(state())
     assert update["pending_questions"] == []
-    assert update["warnings"] == ["The request could not be read automatically."]
+    assert update["models_unavailable"] is True
+    assert update["warnings"] == [UNAVAILABLE]
     assert update["tech_notes"][0].startswith("Intake model failed: No valid ClarityAssessment")
     assert route_after_intake({**state(), **update}) == "stop"  # type: ignore[typeddict-item]
+
+
+def test_replies_no_model_could_read_are_reported_as_unreadable(
+    install_models: InstallModels,
+) -> None:
+    unreadable = {"is_clear": "perhaps"}
+    install_models([unreadable, unreadable], [unreadable, unreadable])
+    update = intake(state())
+    assert update["models_unavailable"] is False
+    assert update["warnings"] == ["The request could not be read automatically."]
 
 
 def test_intake_sends_previous_answers_to_the_llm(install_models: InstallModels) -> None:

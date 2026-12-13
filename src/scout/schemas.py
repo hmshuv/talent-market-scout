@@ -192,7 +192,12 @@ class ClarityAssessment(BaseModel):
 
 
 StopReason = Literal[
-    "still_unclear", "not_understood", "no_postings", "not_recorded", "analysis_failed"
+    "still_unclear",
+    "not_understood",
+    "models_unavailable",
+    "no_postings",
+    "not_recorded",
+    "analysis_failed",
 ]
 
 
@@ -234,7 +239,9 @@ class StopNotice(BaseModel):
     """
 
     reason: StopReason = Field(
-        description="still_unclear: questions ran out; not_understood: intake failed; "
+        description="still_unclear: questions ran out; not_understood: every model replied "
+        "but none could read the request; models_unavailable: no model answered at all "
+        "(quota, rate limit, stall), so the request was never read; "
         "no_postings: the search ran but no source returned a posting; not_recorded: replay "
         "mode had no recording of the search, so no API call was made; analysis_failed: ads "
         "were found but the models could not analyse most of them, and the user stopped."

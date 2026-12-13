@@ -10,7 +10,13 @@ import pytest
 from pydantic import ValidationError
 
 from scout.config import get_source_settings
-from scout.nodes.stop import MISSING_COUNTRY, MISSING_ROLE, build_stop_notice, format_stop_notice
+from scout.nodes.stop import (
+    MISSING_COUNTRY,
+    MISSING_ROLE,
+    TRY_AGAIN,
+    build_stop_notice,
+    format_stop_notice,
+)
 from scout.progress import report
 from scout.schemas import QA, HiringRequest, StopNotice
 from scout.state import ScoutState
@@ -112,6 +118,19 @@ def test_intake_failure_is_reported_as_not_understood() -> None:
     assert notice.understood == []
     assert notice.missing == [MISSING_ROLE, MISSING_COUNTRY]
     assert "could not be interpreted" in notice.message
+
+
+def test_busy_models_say_try_again_not_rephrase() -> None:
+    """13 Dec 2026: every model at capacity read as 'could not be interpreted', with tips on
+    naming a job title, for a request ('remote roles only') no model had even seen."""
+    busy: Any = {**state(rounds=0, role="Software Engineer"), "models_unavailable": True}
+    notice = build_stop_notice(busy)
+    assert notice.reason == "models_unavailable"
+    assert "could not be interpreted" not in notice.message
+    assert notice.missing == [TRY_AGAIN]
+    assert notice.example_requests == [busy["request"].raw_text]
+    refining: Any = {**busy, "parent_run": "a" * 32}
+    assert build_stop_notice(refining).example_requests == [], "a refinement retries from its brief"
 
 
 def test_terminal_rendering_lists_every_part() -> None:

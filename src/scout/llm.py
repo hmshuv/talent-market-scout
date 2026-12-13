@@ -75,8 +75,12 @@ class StalledError(Exception):
 class StructuredCallError(Exception):
     """Every attempt failed. Nodes catch this and record a warning instead of crashing."""
 
-    def __init__(self, schema_name: str, failures: list[str]) -> None:
+    def __init__(self, schema_name: str, failures: list[str], replied: bool = False) -> None:
         self.failures = failures
+        self.replied = replied
+        """Some model answered with output that did not validate. False means none answered
+        at all (quota, rate limit, stall, network): the models were unavailable, which says
+        nothing about the input, so callers must not report it as unreadable."""
         attempts = "; ".join(failures)
         super().__init__(f"No valid {schema_name} after {len(failures)} attempt(s): {attempts}")
 
@@ -400,6 +404,8 @@ class _Attempts:
 
     failures: list[str] = field(default_factory=list)
     last_error: Exception | None = None
+    replied: bool = False
+    """Some model answered with invalid output (see StructuredCallError.replied)."""
 
 
 JSON_SCHEMA_LLM_TYPES = frozenset({"groq-chat"})
@@ -473,6 +479,7 @@ def _attempt(
         attempts.failures.append(f"{model.label}: {_summarise(exc)}")
         emit("model_failure", type(exc).__name__, model=model.label)
         attempts.last_error = exc
+        attempts.replied |= isinstance(exc, InvalidOutputError)
         logger.warning("%s call for %s failed: %s", model.label, schema.__name__, _summarise(exc))
         _note_quota(model.spec, exc)
         return None
@@ -523,7 +530,9 @@ def structured_call(
         if result is not None:
             _took_over(model, attempts)
             return result, model.label
-    raise StructuredCallError(model_cls.__name__, attempts.failures) from attempts.last_error
+    raise StructuredCallError(
+        model_cls.__name__, attempts.failures, attempts.replied
+    ) from attempts.last_error
 
 
 FALLBACK_REASONS = ("slow", "quota", "busy", "invalid")

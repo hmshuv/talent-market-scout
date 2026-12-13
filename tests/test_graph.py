@@ -18,6 +18,7 @@ from scout.config import EXTRACT_BATCH_TOKENS
 from scout.graph import build_graph, fan_out, memory_checkpointer, route_after_fetch
 from scout.llm import estimate_tokens
 from scout.nodes.clarify import NO_ANSWER
+from scout.nodes.intake import UNAVAILABLE
 from scout.nodes.stop import MISSING_COUNTRY, NO_POSTINGS
 from scout.prompts.analyse_batch import build_extraction_messages
 from scout.schemas import BatchExtraction, HiringRequest, MarketBrief, Posting, SearchPlan
@@ -215,9 +216,11 @@ def test_llm_down_at_intake_ends_with_a_stop_notice(
     install_models([ConnectionError("down"), *EXTRACTION], [ConnectionError("down")])
     fake_search()
     result = start(new_graph())
-    assert result["stop_notice"].reason == "not_understood"
-    assert result["stop_notice"].example_requests == []
-    assert result["warnings"] == ["The request could not be read automatically."]
+    notice = result["stop_notice"]
+    assert notice.reason == "models_unavailable"
+    assert "busy or out of quota" in notice.message
+    assert notice.example_requests == [RAW], "the same request, to try again"
+    assert result["warnings"] == [UNAVAILABLE]
     assert result["tech_notes"][0].startswith("Intake model failed: No valid ClarityAssessment")
 
 
