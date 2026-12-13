@@ -34,9 +34,10 @@ job queue and shared admission ledger.
 ## Hosted on Render (free plan)
 
 One Docker container on a [Render free web service](https://render.com/docs/free), built from
-`render.yaml`. No user accounts: visitors browse the gallery and run searches on recorded data;
-only the owner's browser can search JSearch live. Free instances sleep after 15 idle minutes,
-take up to a minute to wake, and lose their disk at every restart or deploy.
+`render.yaml`. No user accounts: a search already recorded opens from its recording, and any
+other search calls JSearch live within the visitor caps. Free instances sleep after 15 idle
+minutes, take up to a minute to wake, and lose their disk at every restart or deploy, which
+also resets the visitor-cap ledger and the JSearch call count.
 
 ### 1. Sign up with your personal GitHub
 
