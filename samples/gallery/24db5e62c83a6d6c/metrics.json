@@ -1,0 +1,1071 @@
+{
+  "location_label": "Houston",
+  "elsewhere_ids": [],
+  "unspecified_location_ids": [],
+  "previous": null,
+  "demand": {
+    "relevant_count": 45,
+    "evidence_ids": [
+      "jsearch-b07b0a356c",
+      "jsearch-5b8e371989",
+      "jsearch-8be396b5ce",
+      "jsearch-dac764f7cf",
+      "jsearch-ee3c196a2f",
+      "jsearch-947d3b1d1c",
+      "jsearch-c59b6de502",
+      "jsearch-476a8a0945",
+      "jsearch-6d796c63f3",
+      "jsearch-f85c16fe60",
+      "jsearch-27d48664a7",
+      "jsearch-b416ea49a3",
+      "jsearch-7e2af8290c",
+      "jsearch-07502d5aff",
+      "jsearch-7523412e78",
+      "jsearch-296788bbd0",
+      "jsearch-782ce9f325",
+      "jsearch-20aaebefdc",
+      "jsearch-3d8425af92",
+      "jsearch-f9bf03f5a5",
+      "jsearch-49bc436c8c",
+      "jsearch-4b8ee3ca93",
+      "jsearch-dd23632907",
+      "jsearch-a40cf4210d",
+      "jsearch-4739a512d4",
+      "jsearch-47759add65",
+      "jsearch-e5de9090a6",
+      "jsearch-ba9243c2bd",
+      "jsearch-f275b0b816",
+      "jsearch-b8e2e16108",
+      "jsearch-0238bdbb15",
+      "jsearch-a3dc0d6bab",
+      "jsearch-94c706105e",
+      "jsearch-d6dbc39364",
+      "jsearch-ac902599db",
+      "jsearch-5a12c33d00",
+      "jsearch-fba8d4c5e7",
+      "jsearch-7d79313cc2",
+      "jsearch-ad48be4ae0",
+      "jsearch-609f72a088",
+      "jsearch-f0fb7740de",
+      "jsearch-85182f8eed",
+      "jsearch-4f6bbb8aa1",
+      "jsearch-4fcf6531dc",
+      "jsearch-0e814e5ea6"
+    ],
+    "as_of": "2026-12-13T00:00:00Z",
+    "dated_count": 45,
+    "posted_within": [
+      {
+        "label": "last 7 days",
+        "count": 23,
+        "share": 0.5111111111111111,
+        "evidence_ids": [
+          "jsearch-5b8e371989",
+          "jsearch-8be396b5ce",
+          "jsearch-ee3c196a2f",
+          "jsearch-947d3b1d1c",
+          "jsearch-c59b6de502",
+          "jsearch-476a8a0945",
+          "jsearch-6d796c63f3",
+          "jsearch-27d48664a7",
+          "jsearch-7523412e78",
+          "jsearch-f9bf03f5a5",
+          "jsearch-49bc436c8c",
+          "jsearch-dd23632907",
+          "jsearch-a40cf4210d",
+          "jsearch-4739a512d4",
+          "jsearch-ba9243c2bd",
+          "jsearch-f275b0b816",
+          "jsearch-d6dbc39364",
+          "jsearch-ac902599db",
+          "jsearch-5a12c33d00",
+          "jsearch-7d79313cc2",
+          "jsearch-609f72a088",
+          "jsearch-85182f8eed",
+          "jsearch-4fcf6531dc"
+        ]
+      },
+      {
+        "label": "last 14 days",
+        "count": 30,
+        "share": 0.6666666666666666,
+        "evidence_ids": [
+          "jsearch-5b8e371989",
+          "jsearch-8be396b5ce",
+          "jsearch-ee3c196a2f",
+          "jsearch-947d3b1d1c",
+          "jsearch-c59b6de502",
+          "jsearch-476a8a0945",
+          "jsearch-6d796c63f3",
+          "jsearch-27d48664a7",
+          "jsearch-7523412e78",
+          "jsearch-296788bbd0",
+          "jsearch-782ce9f325",
+          "jsearch-f9bf03f5a5",
+          "jsearch-49bc436c8c",
+          "jsearch-4b8ee3ca93",
+          "jsearch-dd23632907",
+          "jsearch-a40cf4210d",
+          "jsearch-4739a512d4",
+          "jsearch-ba9243c2bd",
+          "jsearch-f275b0b816",
+          "jsearch-b8e2e16108",
+          "jsearch-d6dbc39364",
+          "jsearch-ac902599db",
+          "jsearch-5a12c33d00",
+          "jsearch-7d79313cc2",
+          "jsearch-ad48be4ae0",
+          "jsearch-609f72a088",
+          "jsearch-f0fb7740de",
+          "jsearch-85182f8eed",
+          "jsearch-4f6bbb8aa1",
+          "jsearch-4fcf6531dc"
+        ]
+      },
+      {
+        "label": "last 30 days",
+        "count": 45,
+        "share": 1.0,
+        "evidence_ids": [
+          "jsearch-b07b0a356c",
+          "jsearch-5b8e371989",
+          "jsearch-8be396b5ce",
+          "jsearch-dac764f7cf",
+          "jsearch-ee3c196a2f",
+          "jsearch-947d3b1d1c",
+          "jsearch-c59b6de502",
+          "jsearch-476a8a0945",
+          "jsearch-6d796c63f3",
+          "jsearch-f85c16fe60",
+          "jsearch-27d48664a7",
+          "jsearch-b416ea49a3",
+          "jsearch-7e2af8290c",
+          "jsearch-07502d5aff",
+          "jsearch-7523412e78",
+          "jsearch-296788bbd0",
+          "jsearch-782ce9f325",
+          "jsearch-20aaebefdc",
+          "jsearch-3d8425af92",
+          "jsearch-f9bf03f5a5",
+          "jsearch-49bc436c8c",
+          "jsearch-4b8ee3ca93",
+          "jsearch-dd23632907",
+          "jsearch-a40cf4210d",
+          "jsearch-4739a512d4",
+          "jsearch-47759add65",
+          "jsearch-e5de9090a6",
+          "jsearch-ba9243c2bd",
+          "jsearch-f275b0b816",
+          "jsearch-b8e2e16108",
+          "jsearch-0238bdbb15",
+          "jsearch-a3dc0d6bab",
+          "jsearch-94c706105e",
+          "jsearch-d6dbc39364",
+          "jsearch-ac902599db",
+          "jsearch-5a12c33d00",
+          "jsearch-fba8d4c5e7",
+          "jsearch-7d79313cc2",
+          "jsearch-ad48be4ae0",
+          "jsearch-609f72a088",
+          "jsearch-f0fb7740de",
+          "jsearch-85182f8eed",
+          "jsearch-4f6bbb8aa1",
+          "jsearch-4fcf6531dc",
+          "jsearch-0e814e5ea6"
+        ]
+      }
+    ],
+    "median_age_days": 7.0,
+    "unique_employers": 33,
+    "unknown_employer_count": 0,
+    "top_employers": [
+      {
+        "label": "Bechtel",
+        "count": 3,
+        "share": 0.06666666666666667,
+        "evidence_ids": [
+          "jsearch-ee3c196a2f",
+          "jsearch-7523412e78",
+          "jsearch-f275b0b816"
+        ]
+      },
+      {
+        "label": "Burns & McDonnell",
+        "count": 3,
+        "share": 0.06666666666666667,
+        "evidence_ids": [
+          "jsearch-296788bbd0",
+          "jsearch-4b8ee3ca93",
+          "jsearch-a40cf4210d"
+        ]
+      },
+      {
+        "label": "Audubon Companies",
+        "count": 2,
+        "share": 0.044444444444444446,
+        "evidence_ids": [
+          "jsearch-27d48664a7",
+          "jsearch-f9bf03f5a5"
+        ]
+      },
+      {
+        "label": "Bechtel Corporation",
+        "count": 2,
+        "share": 0.044444444444444446,
+        "evidence_ids": [
+          "jsearch-f85c16fe60",
+          "jsearch-47759add65"
+        ]
+      },
+      {
+        "label": "Gpac",
+        "count": 2,
+        "share": 0.044444444444444446,
+        "evidence_ids": [
+          "jsearch-782ce9f325",
+          "jsearch-b8e2e16108"
+        ]
+      }
+    ],
+    "top5_employer_share": 0.26666666666666666,
+    "seniority_mix": [
+      {
+        "label": "any",
+        "count": 20,
+        "share": 0.4444444444444444,
+        "evidence_ids": [
+          "jsearch-5b8e371989",
+          "jsearch-947d3b1d1c",
+          "jsearch-c59b6de502",
+          "jsearch-6d796c63f3",
+          "jsearch-27d48664a7",
+          "jsearch-7523412e78",
+          "jsearch-782ce9f325",
+          "jsearch-20aaebefdc",
+          "jsearch-3d8425af92",
+          "jsearch-f9bf03f5a5",
+          "jsearch-49bc436c8c",
+          "jsearch-f275b0b816",
+          "jsearch-b8e2e16108",
+          "jsearch-ac902599db",
+          "jsearch-5a12c33d00",
+          "jsearch-ad48be4ae0",
+          "jsearch-f0fb7740de",
+          "jsearch-4f6bbb8aa1",
+          "jsearch-4fcf6531dc",
+          "jsearch-0e814e5ea6"
+        ]
+      },
+      {
+        "label": "senior",
+        "count": 17,
+        "share": 0.37777777777777777,
+        "evidence_ids": [
+          "jsearch-8be396b5ce",
+          "jsearch-dac764f7cf",
+          "jsearch-f85c16fe60",
+          "jsearch-b416ea49a3",
+          "jsearch-7e2af8290c",
+          "jsearch-07502d5aff",
+          "jsearch-296788bbd0",
+          "jsearch-4b8ee3ca93",
+          "jsearch-dd23632907",
+          "jsearch-a40cf4210d",
+          "jsearch-47759add65",
+          "jsearch-e5de9090a6",
+          "jsearch-ba9243c2bd",
+          "jsearch-0238bdbb15",
+          "jsearch-d6dbc39364",
+          "jsearch-7d79313cc2",
+          "jsearch-85182f8eed"
+        ]
+      },
+      {
+        "label": "intern",
+        "count": 4,
+        "share": 0.08888888888888889,
+        "evidence_ids": [
+          "jsearch-b07b0a356c",
+          "jsearch-a3dc0d6bab",
+          "jsearch-fba8d4c5e7",
+          "jsearch-609f72a088"
+        ]
+      },
+      {
+        "label": "lead",
+        "count": 4,
+        "share": 0.08888888888888889,
+        "evidence_ids": [
+          "jsearch-ee3c196a2f",
+          "jsearch-476a8a0945",
+          "jsearch-4739a512d4",
+          "jsearch-94c706105e"
+        ]
+      }
+    ],
+    "work_mode_mix": [
+      {
+        "label": "any",
+        "count": 33,
+        "share": 0.7333333333333333,
+        "evidence_ids": [
+          "jsearch-b07b0a356c",
+          "jsearch-5b8e371989",
+          "jsearch-8be396b5ce",
+          "jsearch-dac764f7cf",
+          "jsearch-ee3c196a2f",
+          "jsearch-947d3b1d1c",
+          "jsearch-6d796c63f3",
+          "jsearch-b416ea49a3",
+          "jsearch-7e2af8290c",
+          "jsearch-296788bbd0",
+          "jsearch-782ce9f325",
+          "jsearch-20aaebefdc",
+          "jsearch-3d8425af92",
+          "jsearch-f9bf03f5a5",
+          "jsearch-49bc436c8c",
+          "jsearch-4b8ee3ca93",
+          "jsearch-dd23632907",
+          "jsearch-a40cf4210d",
+          "jsearch-e5de9090a6",
+          "jsearch-ba9243c2bd",
+          "jsearch-f275b0b816",
+          "jsearch-b8e2e16108",
+          "jsearch-0238bdbb15",
+          "jsearch-d6dbc39364",
+          "jsearch-ac902599db",
+          "jsearch-fba8d4c5e7",
+          "jsearch-7d79313cc2",
+          "jsearch-ad48be4ae0",
+          "jsearch-f0fb7740de",
+          "jsearch-85182f8eed",
+          "jsearch-4f6bbb8aa1",
+          "jsearch-4fcf6531dc",
+          "jsearch-0e814e5ea6"
+        ]
+      },
+      {
+        "label": "hybrid",
+        "count": 9,
+        "share": 0.2,
+        "evidence_ids": [
+          "jsearch-c59b6de502",
+          "jsearch-f85c16fe60",
+          "jsearch-27d48664a7",
+          "jsearch-07502d5aff",
+          "jsearch-7523412e78",
+          "jsearch-47759add65",
+          "jsearch-a3dc0d6bab",
+          "jsearch-94c706105e",
+          "jsearch-5a12c33d00"
+        ]
+      },
+      {
+        "label": "onsite",
+        "count": 3,
+        "share": 0.06666666666666667,
+        "evidence_ids": [
+          "jsearch-476a8a0945",
+          "jsearch-4739a512d4",
+          "jsearch-609f72a088"
+        ]
+      }
+    ],
+    "market_size": null,
+    "market_query": null,
+    "dominant_seniority": {
+      "label": "senior",
+      "count": 17,
+      "share": 0.68,
+      "evidence_ids": [
+        "jsearch-8be396b5ce",
+        "jsearch-dac764f7cf",
+        "jsearch-f85c16fe60",
+        "jsearch-b416ea49a3",
+        "jsearch-7e2af8290c",
+        "jsearch-07502d5aff",
+        "jsearch-296788bbd0",
+        "jsearch-4b8ee3ca93",
+        "jsearch-dd23632907",
+        "jsearch-a40cf4210d",
+        "jsearch-47759add65",
+        "jsearch-e5de9090a6",
+        "jsearch-ba9243c2bd",
+        "jsearch-0238bdbb15",
+        "jsearch-d6dbc39364",
+        "jsearch-7d79313cc2",
+        "jsearch-85182f8eed"
+      ]
+    }
+  },
+  "pay": {
+    "currency": "USD",
+    "period": "annual",
+    "sample_size": 5,
+    "evidence_ids": [
+      "jsearch-8be396b5ce",
+      "jsearch-07502d5aff",
+      "jsearch-4739a512d4",
+      "jsearch-ba9243c2bd",
+      "jsearch-94c706105e"
+    ],
+    "p25": 91704.5,
+    "median": 102500.0,
+    "p75": 117000.0,
+    "iqr_to_median": 0.24678536585365854,
+    "minimum": 90000.0,
+    "maximum": 155000.0,
+    "minimum_ids": [
+      "jsearch-ba9243c2bd"
+    ],
+    "maximum_ids": [
+      "jsearch-07502d5aff"
+    ],
+    "disclosed_count": 5,
+    "disclosed_ids": [
+      "jsearch-8be396b5ce",
+      "jsearch-07502d5aff",
+      "jsearch-4739a512d4",
+      "jsearch-ba9243c2bd",
+      "jsearch-94c706105e"
+    ],
+    "disclosure_rate": 0.1111111111111111,
+    "source_split": {
+      "stated": 5
+    },
+    "predicted_excluded_ids": [],
+    "currency_mismatch_ids": [],
+    "outlier_ids": [],
+    "outlier_method": "sanity_bounds"
+  },
+  "skills": {
+    "basis": "full_text",
+    "analysed_count": 45,
+    "with_skills_count": 45,
+    "with_skills_ids": [
+      "jsearch-b07b0a356c",
+      "jsearch-5b8e371989",
+      "jsearch-8be396b5ce",
+      "jsearch-dac764f7cf",
+      "jsearch-ee3c196a2f",
+      "jsearch-947d3b1d1c",
+      "jsearch-c59b6de502",
+      "jsearch-476a8a0945",
+      "jsearch-6d796c63f3",
+      "jsearch-f85c16fe60",
+      "jsearch-27d48664a7",
+      "jsearch-b416ea49a3",
+      "jsearch-7e2af8290c",
+      "jsearch-07502d5aff",
+      "jsearch-7523412e78",
+      "jsearch-296788bbd0",
+      "jsearch-782ce9f325",
+      "jsearch-20aaebefdc",
+      "jsearch-3d8425af92",
+      "jsearch-f9bf03f5a5",
+      "jsearch-49bc436c8c",
+      "jsearch-4b8ee3ca93",
+      "jsearch-dd23632907",
+      "jsearch-a40cf4210d",
+      "jsearch-4739a512d4",
+      "jsearch-47759add65",
+      "jsearch-e5de9090a6",
+      "jsearch-ba9243c2bd",
+      "jsearch-f275b0b816",
+      "jsearch-b8e2e16108",
+      "jsearch-0238bdbb15",
+      "jsearch-a3dc0d6bab",
+      "jsearch-94c706105e",
+      "jsearch-d6dbc39364",
+      "jsearch-ac902599db",
+      "jsearch-5a12c33d00",
+      "jsearch-fba8d4c5e7",
+      "jsearch-7d79313cc2",
+      "jsearch-ad48be4ae0",
+      "jsearch-609f72a088",
+      "jsearch-f0fb7740de",
+      "jsearch-85182f8eed",
+      "jsearch-4f6bbb8aa1",
+      "jsearch-4fcf6531dc",
+      "jsearch-0e814e5ea6"
+    ],
+    "top_skills": [
+      {
+        "label": "grading",
+        "count": 17,
+        "share": 0.37777777777777777,
+        "evidence_ids": [
+          "jsearch-5b8e371989",
+          "jsearch-476a8a0945",
+          "jsearch-6d796c63f3",
+          "jsearch-27d48664a7",
+          "jsearch-7e2af8290c",
+          "jsearch-296788bbd0",
+          "jsearch-49bc436c8c",
+          "jsearch-4b8ee3ca93",
+          "jsearch-dd23632907",
+          "jsearch-4739a512d4",
+          "jsearch-e5de9090a6",
+          "jsearch-b8e2e16108",
+          "jsearch-94c706105e",
+          "jsearch-5a12c33d00",
+          "jsearch-7d79313cc2",
+          "jsearch-f0fb7740de",
+          "jsearch-0e814e5ea6"
+        ]
+      },
+      {
+        "label": "AutoCAD",
+        "count": 16,
+        "share": 0.35555555555555557,
+        "evidence_ids": [
+          "jsearch-b07b0a356c",
+          "jsearch-5b8e371989",
+          "jsearch-8be396b5ce",
+          "jsearch-dac764f7cf",
+          "jsearch-c59b6de502",
+          "jsearch-6d796c63f3",
+          "jsearch-7e2af8290c",
+          "jsearch-07502d5aff",
+          "jsearch-296788bbd0",
+          "jsearch-20aaebefdc",
+          "jsearch-4739a512d4",
+          "jsearch-ba9243c2bd",
+          "jsearch-b8e2e16108",
+          "jsearch-fba8d4c5e7",
+          "jsearch-f0fb7740de",
+          "jsearch-0e814e5ea6"
+        ]
+      },
+      {
+        "label": "drainage",
+        "count": 16,
+        "share": 0.35555555555555557,
+        "evidence_ids": [
+          "jsearch-476a8a0945",
+          "jsearch-27d48664a7",
+          "jsearch-b416ea49a3",
+          "jsearch-7e2af8290c",
+          "jsearch-296788bbd0",
+          "jsearch-3d8425af92",
+          "jsearch-49bc436c8c",
+          "jsearch-4b8ee3ca93",
+          "jsearch-dd23632907",
+          "jsearch-e5de9090a6",
+          "jsearch-b8e2e16108",
+          "jsearch-94c706105e",
+          "jsearch-ac902599db",
+          "jsearch-f0fb7740de",
+          "jsearch-4f6bbb8aa1",
+          "jsearch-0e814e5ea6"
+        ]
+      },
+      {
+        "label": "Civil 3D",
+        "count": 11,
+        "share": 0.24444444444444444,
+        "evidence_ids": [
+          "jsearch-5b8e371989",
+          "jsearch-8be396b5ce",
+          "jsearch-6d796c63f3",
+          "jsearch-7e2af8290c",
+          "jsearch-296788bbd0",
+          "jsearch-782ce9f325",
+          "jsearch-dd23632907",
+          "jsearch-4739a512d4",
+          "jsearch-b8e2e16108",
+          "jsearch-94c706105e",
+          "jsearch-f0fb7740de"
+        ]
+      },
+      {
+        "label": "permitting",
+        "count": 10,
+        "share": 0.2222222222222222,
+        "evidence_ids": [
+          "jsearch-7e2af8290c",
+          "jsearch-296788bbd0",
+          "jsearch-4b8ee3ca93",
+          "jsearch-94c706105e",
+          "jsearch-d6dbc39364",
+          "jsearch-5a12c33d00",
+          "jsearch-7d79313cc2",
+          "jsearch-609f72a088",
+          "jsearch-f0fb7740de",
+          "jsearch-85182f8eed"
+        ]
+      },
+      {
+        "label": "paving",
+        "count": 8,
+        "share": 0.17777777777777778,
+        "evidence_ids": [
+          "jsearch-5b8e371989",
+          "jsearch-476a8a0945",
+          "jsearch-6d796c63f3",
+          "jsearch-f85c16fe60",
+          "jsearch-dd23632907",
+          "jsearch-4739a512d4",
+          "jsearch-47759add65",
+          "jsearch-0238bdbb15"
+        ]
+      },
+      {
+        "label": "specifications",
+        "count": 8,
+        "share": 0.17777777777777778,
+        "evidence_ids": [
+          "jsearch-b07b0a356c",
+          "jsearch-947d3b1d1c",
+          "jsearch-476a8a0945",
+          "jsearch-f85c16fe60",
+          "jsearch-07502d5aff",
+          "jsearch-4739a512d4",
+          "jsearch-47759add65",
+          "jsearch-d6dbc39364"
+        ]
+      },
+      {
+        "label": "calculations",
+        "count": 7,
+        "share": 0.15555555555555556,
+        "evidence_ids": [
+          "jsearch-476a8a0945",
+          "jsearch-07502d5aff",
+          "jsearch-a40cf4210d",
+          "jsearch-4739a512d4",
+          "jsearch-e5de9090a6",
+          "jsearch-f275b0b816",
+          "jsearch-d6dbc39364"
+        ]
+      },
+      {
+        "label": "earthwork",
+        "count": 7,
+        "share": 0.15555555555555556,
+        "evidence_ids": [
+          "jsearch-b07b0a356c",
+          "jsearch-f85c16fe60",
+          "jsearch-296788bbd0",
+          "jsearch-4b8ee3ca93",
+          "jsearch-4739a512d4",
+          "jsearch-47759add65",
+          "jsearch-0e814e5ea6"
+        ]
+      },
+      {
+        "label": "EPC",
+        "count": 7,
+        "share": 0.15555555555555556,
+        "evidence_ids": [
+          "jsearch-b07b0a356c",
+          "jsearch-7523412e78",
+          "jsearch-296788bbd0",
+          "jsearch-49bc436c8c",
+          "jsearch-4b8ee3ca93",
+          "jsearch-ac902599db",
+          "jsearch-0e814e5ea6"
+        ]
+      },
+      {
+        "label": "land development",
+        "count": 7,
+        "share": 0.15555555555555556,
+        "evidence_ids": [
+          "jsearch-7e2af8290c",
+          "jsearch-782ce9f325",
+          "jsearch-dd23632907",
+          "jsearch-94c706105e",
+          "jsearch-5a12c33d00",
+          "jsearch-f0fb7740de",
+          "jsearch-85182f8eed"
+        ]
+      },
+      {
+        "label": "MicroStation",
+        "count": 7,
+        "share": 0.15555555555555556,
+        "evidence_ids": [
+          "jsearch-b07b0a356c",
+          "jsearch-8be396b5ce",
+          "jsearch-dac764f7cf",
+          "jsearch-296788bbd0",
+          "jsearch-20aaebefdc",
+          "jsearch-ba9243c2bd",
+          "jsearch-0e814e5ea6"
+        ]
+      },
+      {
+        "label": "AutoCAD Civil 3D",
+        "count": 6,
+        "share": 0.13333333333333333,
+        "evidence_ids": [
+          "jsearch-b07b0a356c",
+          "jsearch-dac764f7cf",
+          "jsearch-27d48664a7",
+          "jsearch-20aaebefdc",
+          "jsearch-7d79313cc2",
+          "jsearch-0e814e5ea6"
+        ]
+      },
+      {
+        "label": "drainage systems",
+        "count": 6,
+        "share": 0.13333333333333333,
+        "evidence_ids": [
+          "jsearch-b07b0a356c",
+          "jsearch-8be396b5ce",
+          "jsearch-dac764f7cf",
+          "jsearch-20aaebefdc",
+          "jsearch-0238bdbb15",
+          "jsearch-0e814e5ea6"
+        ]
+      },
+      {
+        "label": "foundations",
+        "count": 6,
+        "share": 0.13333333333333333,
+        "evidence_ids": [
+          "jsearch-8be396b5ce",
+          "jsearch-07502d5aff",
+          "jsearch-49bc436c8c",
+          "jsearch-ac902599db",
+          "jsearch-ad48be4ae0",
+          "jsearch-0e814e5ea6"
+        ]
+      }
+    ],
+    "merged_spellings": {
+      "earthwork": [
+        "earthworks"
+      ]
+    }
+  },
+  "confidence": {
+    "demand": {
+      "level": "High",
+      "reason": "45 relevant postings"
+    },
+    "compensation": {
+      "level": "Low",
+      "reason": "5 salaries, IQR/median 0.25; based on only 5 salaries, so treat it as a rough guide; skewed toward senior roles (17 of 25 that state a level)"
+    },
+    "skills": {
+      "level": "Medium",
+      "reason": "45 postings list skills, top skill in 17 of 45; from 45 full-text postings"
+    }
+  },
+  "outlook": {
+    "score": 0.5685185185185185,
+    "label": "Competitive",
+    "lean": null,
+    "confidence": {
+      "level": "Medium",
+      "reason": "3 of 5 signals had enough data"
+    },
+    "signals": [
+      {
+        "name": "market_size",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.3,
+        "direction": null,
+        "explanation": "Market size unknown. No API total. Remaining signals are reweighted."
+      },
+      {
+        "name": "freshness",
+        "value": 0.6666666666666666,
+        "difficulty": 0.6666666666666666,
+        "weight": 0.35,
+        "direction": "harder",
+        "explanation": "67% of postings went up in the last 14 days: many new ads, so employers are competing for candidates right now."
+      },
+      {
+        "name": "skill_specialisation",
+        "value": 0.6444444444444445,
+        "difficulty": 0.3555555555555555,
+        "weight": 0.2,
+        "direction": "easier",
+        "explanation": "64% of skill-listing postings ask for a top-3 skill: most ask for the same core stack, so many candidates fit."
+      },
+      {
+        "name": "pay_spread",
+        "value": null,
+        "difficulty": null,
+        "weight": 0.1,
+        "direction": null,
+        "explanation": "Not scored: 5 stated salaries (needs 10)."
+      },
+      {
+        "name": "employer_spread",
+        "value": 0.26666666666666666,
+        "difficulty": 0.7333333333333334,
+        "weight": 0.05,
+        "direction": "harder",
+        "explanation": "the top 5 employers hold 27% of postings: demand is spread over many firms, each competing with many rivals."
+      }
+    ],
+    "cutoffs": "Favourable below 0.4, Competitive from 0.4 to 0.6, Hard to fill from 0.6 (0 easy, 1 hard)."
+  },
+  "coverage": {
+    "pay": {
+      "with_data": 5,
+      "base": 45,
+      "share": 0.1111111111111111,
+      "eligible": true,
+      "demoted": true,
+      "caveat": "based on only 5 salaries, so treat it as a rough guide",
+      "gap_note": null
+    },
+    "skills": {
+      "with_data": 45,
+      "base": 45,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "seniority": {
+      "with_data": 25,
+      "base": 45,
+      "share": 0.5555555555555556,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "work_mode": {
+      "with_data": 12,
+      "base": 45,
+      "share": 0.26666666666666666,
+      "eligible": true,
+      "demoted": true,
+      "caveat": "based on only 12 ads that state a work mode, so treat it as a rough guide",
+      "gap_note": null
+    },
+    "posting_age": {
+      "with_data": 45,
+      "base": 45,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "employer": {
+      "with_data": 45,
+      "base": 45,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "top_employers": {
+      "with_data": 12,
+      "base": 45,
+      "share": 0.26666666666666666,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    },
+    "channels": {
+      "with_data": 45,
+      "base": 45,
+      "share": 1.0,
+      "eligible": true,
+      "demoted": false,
+      "caveat": null,
+      "gap_note": null
+    }
+  },
+  "assumptions": [
+    "Job boards' salary fields are annualised by their stated period; Adzuna's are annual.",
+    "A posting's pay is the midpoint of its stated range.",
+    "Monthly pay is annualised x 12; hourly pay x 2,080 (40 hours x 52 weeks).",
+    "A stated salary with no currency is taken to be in the country's currency.",
+    "Posting ages are counted from the newest posting in the sample, so a replayed recording gives the same figures on any day.",
+    "Skill shares are counted over the 45 postings with the full ad text (JSearch); Adzuna's snippets name too few skills to count alongside them."
+  ],
+  "conversion": null,
+  "channels": {
+    "analysed_count": 45,
+    "named_count": 45,
+    "boards": [
+      {
+        "label": "JobLeads",
+        "count": 10,
+        "share": 0.2222222222222222,
+        "evidence_ids": [
+          "jsearch-ee3c196a2f",
+          "jsearch-476a8a0945",
+          "jsearch-7523412e78",
+          "jsearch-49bc436c8c",
+          "jsearch-f275b0b816",
+          "jsearch-d6dbc39364",
+          "jsearch-5a12c33d00",
+          "jsearch-609f72a088",
+          "jsearch-85182f8eed",
+          "jsearch-4fcf6531dc"
+        ]
+      },
+      {
+        "label": "Indeed",
+        "count": 6,
+        "share": 0.13333333333333333,
+        "evidence_ids": [
+          "jsearch-b07b0a356c",
+          "jsearch-5b8e371989",
+          "jsearch-dac764f7cf",
+          "jsearch-07502d5aff",
+          "jsearch-4739a512d4",
+          "jsearch-ad48be4ae0"
+        ]
+      },
+      {
+        "label": "Trabajo",
+        "count": 5,
+        "share": 0.1111111111111111,
+        "evidence_ids": [
+          "jsearch-947d3b1d1c",
+          "jsearch-6d796c63f3",
+          "jsearch-e5de9090a6",
+          "jsearch-ac902599db",
+          "jsearch-4f6bbb8aa1"
+        ]
+      },
+      {
+        "label": "Jobright",
+        "count": 3,
+        "share": 0.06666666666666667,
+        "evidence_ids": [
+          "jsearch-f85c16fe60",
+          "jsearch-47759add65",
+          "jsearch-a3dc0d6bab"
+        ]
+      },
+      {
+        "label": "Monster",
+        "count": 3,
+        "share": 0.06666666666666667,
+        "evidence_ids": [
+          "jsearch-782ce9f325",
+          "jsearch-b8e2e16108",
+          "jsearch-94c706105e"
+        ]
+      },
+      {
+        "label": "Experteer",
+        "count": 2,
+        "share": 0.044444444444444446,
+        "evidence_ids": [
+          "jsearch-4b8ee3ca93",
+          "jsearch-a40cf4210d"
+        ]
+      },
+      {
+        "label": "Get.It",
+        "count": 2,
+        "share": 0.044444444444444446,
+        "evidence_ids": [
+          "jsearch-3d8425af92",
+          "jsearch-dd23632907"
+        ]
+      },
+      {
+        "label": "Ladders",
+        "count": 2,
+        "share": 0.044444444444444446,
+        "evidence_ids": [
+          "jsearch-20aaebefdc",
+          "jsearch-0e814e5ea6"
+        ]
+      },
+      {
+        "label": "LinkedIn",
+        "count": 2,
+        "share": 0.044444444444444446,
+        "evidence_ids": [
+          "jsearch-ba9243c2bd",
+          "jsearch-fba8d4c5e7"
+        ]
+      },
+      {
+        "label": "ZipRecruiter",
+        "count": 2,
+        "share": 0.044444444444444446,
+        "evidence_ids": [
+          "jsearch-27d48664a7",
+          "jsearch-f9bf03f5a5"
+        ]
+      },
+      {
+        "label": "Adzuna",
+        "count": 1,
+        "share": 0.022222222222222223,
+        "evidence_ids": [
+          "jsearch-c59b6de502"
+        ]
+      },
+      {
+        "label": "Burns & McDonnell",
+        "count": 1,
+        "share": 0.022222222222222223,
+        "evidence_ids": [
+          "jsearch-296788bbd0"
+        ]
+      },
+      {
+        "label": "Energy Jobline",
+        "count": 1,
+        "share": 0.022222222222222223,
+        "evidence_ids": [
+          "jsearch-7e2af8290c"
+        ]
+      },
+      {
+        "label": "Goodwin Recruiting",
+        "count": 1,
+        "share": 0.022222222222222223,
+        "evidence_ids": [
+          "jsearch-0238bdbb15"
+        ]
+      },
+      {
+        "label": "Jobs - Langan",
+        "count": 1,
+        "share": 0.022222222222222223,
+        "evidence_ids": [
+          "jsearch-f0fb7740de"
+        ]
+      },
+      {
+        "label": "Jooble",
+        "count": 1,
+        "share": 0.022222222222222223,
+        "evidence_ids": [
+          "jsearch-8be396b5ce"
+        ]
+      },
+      {
+        "label": "LVI Associates",
+        "count": 1,
+        "share": 0.022222222222222223,
+        "evidence_ids": [
+          "jsearch-b416ea49a3"
+        ]
+      },
+      {
+        "label": "Webuild Staffing",
+        "count": 1,
+        "share": 0.022222222222222223,
+        "evidence_ids": [
+          "jsearch-7d79313cc2"
+        ]
+      }
+    ],
+    "search_engine": null
+  }
+}

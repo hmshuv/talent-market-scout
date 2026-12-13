@@ -1,0 +1,402 @@
+{
+  "weeks": [
+    {
+      "label": "0–6 days",
+      "ids": [
+        "jsearch-5b8e371989",
+        "jsearch-ee3c196a2f",
+        "jsearch-c59b6de502",
+        "jsearch-476a8a0945",
+        "jsearch-6d796c63f3",
+        "jsearch-27d48664a7",
+        "jsearch-7523412e78",
+        "jsearch-f9bf03f5a5",
+        "jsearch-49bc436c8c",
+        "jsearch-a40cf4210d",
+        "jsearch-4739a512d4",
+        "jsearch-f275b0b816",
+        "jsearch-d6dbc39364",
+        "jsearch-ac902599db",
+        "jsearch-5a12c33d00",
+        "jsearch-7d79313cc2",
+        "jsearch-609f72a088",
+        "jsearch-85182f8eed",
+        "jsearch-4fcf6531dc"
+      ]
+    },
+    {
+      "label": "7–13 days",
+      "ids": [
+        "jsearch-8be396b5ce",
+        "jsearch-947d3b1d1c",
+        "jsearch-296788bbd0",
+        "jsearch-782ce9f325",
+        "jsearch-4b8ee3ca93",
+        "jsearch-dd23632907",
+        "jsearch-ba9243c2bd",
+        "jsearch-b8e2e16108",
+        "jsearch-ad48be4ae0",
+        "jsearch-f0fb7740de",
+        "jsearch-4f6bbb8aa1"
+      ]
+    },
+    {
+      "label": "14–20 days",
+      "ids": [
+        "jsearch-f85c16fe60",
+        "jsearch-3d8425af92",
+        "jsearch-47759add65",
+        "jsearch-e5de9090a6",
+        "jsearch-0238bdbb15",
+        "jsearch-a3dc0d6bab"
+      ]
+    },
+    {
+      "label": "21–27 days",
+      "ids": [
+        "jsearch-b416ea49a3",
+        "jsearch-7e2af8290c",
+        "jsearch-07502d5aff",
+        "jsearch-94c706105e",
+        "jsearch-fba8d4c5e7"
+      ]
+    },
+    {
+      "label": "28–34 days",
+      "ids": [
+        "jsearch-b07b0a356c",
+        "jsearch-dac764f7cf",
+        "jsearch-20aaebefdc",
+        "jsearch-0e814e5ea6"
+      ]
+    }
+  ],
+  "synthetic": false,
+  "evidence": {
+    "jsearch-b07b0a356c": {
+      "title": "Civil Engineer I",
+      "company": "Quanta Power Solutions, LLC",
+      "url": "https://www.indeed.com/viewjob?jk=b10c8dc4f885f8fa",
+      "source": "jsearch",
+      "age": 30.0
+    },
+    "jsearch-5b8e371989": {
+      "title": "Civil Engineering - EIT",
+      "company": "Huitt-Zollars",
+      "url": "https://www.indeed.com/viewjob?jk=4e38b574362ac5aa",
+      "source": "jsearch",
+      "age": 5.0
+    },
+    "jsearch-8be396b5ce": {
+      "title": "Civil Engineering (Construction)",
+      "company": "Schweitzer Engineering Laboratories",
+      "url": "https://jooble.org/rjdp/-3542309686284259341",
+      "source": "jsearch",
+      "age": 7.0
+    },
+    "jsearch-dac764f7cf": {
+      "title": "Civil Engineer, Prin",
+      "company": "Quanta Power Solutions, LLC",
+      "url": "https://www.indeed.com/viewjob?jk=44f1e30cb52436bb",
+      "source": "jsearch",
+      "age": 30.0
+    },
+    "jsearch-ee3c196a2f": {
+      "title": "Civil/Structural Engineering Group Lead – Part-Time",
+      "company": "Bechtel",
+      "url": "https://www.jobleads.com/us/job/civil-structural-engineering-group-lead-part-time--houston--ead77dce0f39fc8b461a6b37a6cfdad66",
+      "source": "jsearch",
+      "age": 6.0
+    },
+    "jsearch-947d3b1d1c": {
+      "title": "Civil Engineer, Site",
+      "company": "Impactrecruitment",
+      "url": "https://us.trabajo.org/job-2283-f4e809e9ec81cb8185abea993b933fc4",
+      "source": "jsearch",
+      "age": 7.0
+    },
+    "jsearch-c59b6de502": {
+      "title": "Civil Structural Engineer – Contract (Houston, TX - Hybrid)",
+      "company": "SFE",
+      "url": "https://www.adzuna.com/details/6000583694",
+      "source": "jsearch",
+      "age": 2.0
+    },
+    "jsearch-476a8a0945": {
+      "title": "Lead Civil Engineer, LNG Site Infrastructure",
+      "company": "Venture Global",
+      "url": "https://www.jobleads.com/us/job/lead-civil-engineer-lng-site-infrastructure--houston--e8843f49cec656632b6620301069614cd",
+      "source": "jsearch",
+      "age": 2.0
+    },
+    "jsearch-6d796c63f3": {
+      "title": "Civil Engineering",
+      "company": "Huitt-Zollars",
+      "url": "https://us.trabajo.org/job-4023-d45895e34bf083c657e50ca1afb0c5db",
+      "source": "jsearch",
+      "age": 4.0
+    },
+    "jsearch-f85c16fe60": {
+      "title": "Sr. Civil Engineer Job Details | Bechtel",
+      "company": "Bechtel Corporation",
+      "url": "https://jobright.ai/jobs/info/6b082d280bd5d5fe945f3c35?visit=geotechnical-engineer-%28civil-engineer-v%29-job-details-%7C-state-of-illinois-jobs-in-united-states",
+      "source": "jsearch",
+      "age": 19.0
+    },
+    "jsearch-27d48664a7": {
+      "title": "Civil Engineering Associate III - Hybrid",
+      "company": "Audubon Companies",
+      "url": "https://www.ziprecruiter.com/c/Audubon-Companies/Job/Civil-Engineering-Associate-III-Hybrid/-in-Houston,TX?jid=5ae0c77d55c2b02d",
+      "source": "jsearch",
+      "age": 0.0
+    },
+    "jsearch-b416ea49a3": {
+      "title": "Senior Civil Engineer",
+      "company": "LVI Associates",
+      "url": "https://www.lviassociates.com/job/senior-civil-engineer-pr618100_1794831336",
+      "source": "jsearch",
+      "age": 27.0
+    },
+    "jsearch-7e2af8290c": {
+      "title": "Civil Engineer in Houston",
+      "company": "Energy Jobline ZR",
+      "url": "https://www.energyjobline.com/job/civil-engineer-houston-31953396",
+      "source": "jsearch",
+      "age": 22.0
+    },
+    "jsearch-07502d5aff": {
+      "title": "Senior Civil/Structural Engineer - Houston, TX",
+      "company": "Orbital Engineering, Inc.",
+      "url": "https://www.indeed.com/viewjob?jk=3741f0efa0546df5",
+      "source": "jsearch",
+      "age": 26.0
+    },
+    "jsearch-7523412e78": {
+      "title": "Global Civil & Structural Engineering Leader",
+      "company": "Bechtel",
+      "url": "https://www.jobleads.com/us/job/global-civil-structural-engineering-leader--houston--e7576e174c56292e3b0af1dee35a17265",
+      "source": "jsearch",
+      "age": 4.0
+    },
+    "jsearch-296788bbd0": {
+      "title": "Senior Civil Engineer - Civil Site Development & Heavy Civil (Houston)",
+      "company": "Burns & McDonnell",
+      "url": "https://burnsmcd.jobs/houston-tx/senior-civil-engineer-civil-site-development-heavy-civil-houston/5E840C74D9574FB787540209F9F2762B/job/",
+      "source": "jsearch",
+      "age": 12.0
+    },
+    "jsearch-782ce9f325": {
+      "title": "Civil Engineer PE",
+      "company": "Gpac",
+      "url": "https://www.monster.com/job-openings/civil-engineer-pe-houston-tx--28604bd9-f6c3-45cb-9493-7d9bda1af436",
+      "source": "jsearch",
+      "age": 13.0
+    },
+    "jsearch-20aaebefdc": {
+      "title": "Civil Engineer, Prin",
+      "company": "Quanta Infrastructure Solutions Group",
+      "url": "https://www.theladders.com/job/civil-engineer-prin-quanta-infrastructure-solutions-group-houston-tx_89868190",
+      "source": "jsearch",
+      "age": 29.0
+    },
+    "jsearch-3d8425af92": {
+      "title": "Civil Engineer - Water and Wastewater Design Specialist",
+      "company": "Graham & Associates",
+      "url": "https://www.get.it/job/civil-engineer-water-and-wastewater-design-specialist-in-houston-tx-at-graham-and-associates-ga_647575680309002758",
+      "source": "jsearch",
+      "age": 19.0
+    },
+    "jsearch-f9bf03f5a5": {
+      "title": "Civil/Structural Engineer, Principal",
+      "company": "Audubon Companies",
+      "url": "https://www.ziprecruiter.com/c/Audubon-Companies/Job/Civil-Structural-Engineer,-Principal/-in-Houston,TX?jid=72ee86ad592022b0",
+      "source": "jsearch",
+      "age": 3.0
+    },
+    "jsearch-49bc436c8c": {
+      "title": "Senior Principal Civil Engineer - EPC Power & Renewables",
+      "company": "Quanta Services, Inc.",
+      "url": "https://www.jobleads.com/us/job/senior-principal-civil-engineer-epc-power-renewables--houston--e3ee406219775ae7e858bfbe42fc89cf9",
+      "source": "jsearch",
+      "age": 2.0
+    },
+    "jsearch-4b8ee3ca93": {
+      "title": "senior-civil-engineer-civil-site-development-heavy-civil-houston",
+      "company": "Burns & McDonnell",
+      "url": "https://us.experteer.com/career/view-jobs/senior-civil-engineer-civil-site-development-heavy-civil-houston-houston-tx-usa-60803465",
+      "source": "jsearch",
+      "age": 8.0
+    },
+    "jsearch-dd23632907": {
+      "title": "Senior Civil Engineer - Land Development & Site Design",
+      "company": "Graham & Associates",
+      "url": "https://www.get.it/job/senior-civil-engineer-land-development-and-site-design-in-houston-tx-at-graham-and-associates-ga_649314764492637447",
+      "source": "jsearch",
+      "age": 7.0
+    },
+    "jsearch-a40cf4210d": {
+      "title": "senior-civil-engineer-ports-maritime-houston-dallas-austin",
+      "company": "Burns & McDonnell",
+      "url": "https://us.experteer.com/career/view-jobs/senior-civil-engineer-ports-maritime-houston-dallas-austin-houston-tx-usa-61028187",
+      "source": "jsearch",
+      "age": 3.0
+    },
+    "jsearch-4739a512d4": {
+      "title": "Lead Civil/Structural Engineer",
+      "company": "ABAM Engineers Inc.",
+      "url": "https://www.indeed.com/viewjob?jk=e36457761f9bdadc",
+      "source": "jsearch",
+      "age": 6.0
+    },
+    "jsearch-47759add65": {
+      "title": "Sr. Civil Engineer Job Details | Bechtel",
+      "company": "Bechtel Corporation",
+      "url": "https://jobright.ai/jobs/info/6b082d280bd5d5fe945f3c35?visit=geotechnical-engineer-%28civil-engineer-v%29-job-details-%7C-state-of-illinois-jobs-in-united-states",
+      "source": "jsearch",
+      "age": 19.0
+    },
+    "jsearch-e5de9090a6": {
+      "title": "Lead Civil Engineer – Water",
+      "company": "Worley",
+      "url": "https://us.trabajo.org/job-2283-9322d19f63770033a99abb7d41e6504e",
+      "source": "jsearch",
+      "age": 17.0
+    },
+    "jsearch-ba9243c2bd": {
+      "title": "Civil Professional Licensed Engineer",
+      "company": "HBK Engineering, LLC",
+      "url": "https://www.linkedin.com/jobs/view/civil-professional-licensed-engineer-at-hbk-engineering-llc-4457355412",
+      "source": "jsearch",
+      "age": 7.0
+    },
+    "jsearch-f275b0b816": {
+      "title": "Civil/Structural Engineering Group Lead – Part-Time",
+      "company": "Bechtel",
+      "url": "https://www.jobleads.com/us/job/civil-structural-engineering-group-lead-part-time--houston--ead77dce0f39fc8b461a6b37a6cfdad66",
+      "source": "jsearch",
+      "age": 6.0
+    },
+    "jsearch-b8e2e16108": {
+      "title": "Land Development Civil EIT",
+      "company": "Gpac",
+      "url": "https://www.monster.com/job-openings/land-development-civil-eit-houston-tx--d3ce1f9c-958f-4c27-a5b5-e998c3a36130",
+      "source": "jsearch",
+      "age": 13.0
+    },
+    "jsearch-0238bdbb15": {
+      "title": "Senior Civil Structural Engineer/Project Manager",
+      "company": "Goodwin Recruiting",
+      "url": "https://www.goodwinrecruiting.com/job/a0wr70000038fhbmay-senior-civil-structural-engineer-project-manager-houston-texas",
+      "source": "jsearch",
+      "age": 18.0
+    },
+    "jsearch-a3dc0d6bab": {
+      "title": "Graduate Civil Engineer- 2027 Job Details | Mott MacDonald",
+      "company": "Mott MacDonald",
+      "url": "https://jobright.ai/jobs/info/6b07f50e0bd5d5fe945f3020",
+      "source": "jsearch",
+      "age": 17.0
+    },
+    "jsearch-94c706105e": {
+      "title": "Civil Engineering Lead - Data Centers",
+      "company": "Ramboll UK Ltd",
+      "url": "https://www.monster.com/job-openings/civil-engineering-lead-data-centers-houston-tx--a5cc3155-2710-4021-a54b-399b145769c9",
+      "source": "jsearch",
+      "age": 27.0
+    },
+    "jsearch-d6dbc39364": {
+      "title": "Senior Civil Engineer I — Industrial Site & Rail Lead",
+      "company": "Matrix Service Company",
+      "url": "https://www.jobleads.com/us/job/senior-civil-engineer-i-industrial-site-rail-lead--houston--eb26749c54c592fb3301390bd9a956596",
+      "source": "jsearch",
+      "age": 3.0
+    },
+    "jsearch-ac902599db": {
+      "title": "Principal Civil Engineer – EPC Power",
+      "company": "Quanta Power Solutions",
+      "url": "https://us.trabajo.org/job-2480-71915025bcf3afc97dccdda4f7117a10",
+      "source": "jsearch",
+      "age": 5.0
+    },
+    "jsearch-5a12c33d00": {
+      "title": "Civil Engineering Lead, Data Centers (Hybrid)",
+      "company": "Ramboll",
+      "url": "https://www.jobleads.com/us/job/civil-engineering-lead-data-centers-hybrid--houston--eca357b63bec99ad8001b740a49f7cd94",
+      "source": "jsearch",
+      "age": 6.0
+    },
+    "jsearch-fba8d4c5e7": {
+      "title": "Early-Career Geotechnical Engineer (Offshore)",
+      "company": "Geosyntec Consultants",
+      "url": "https://www.linkedin.com/jobs/view/early-career-geotechnical-engineer-offshore-at-geosyntec-consultants-4493593442",
+      "source": "jsearch",
+      "age": 21.0
+    },
+    "jsearch-7d79313cc2": {
+      "title": "Civil Engineer, PE - Project Manager",
+      "company": "Webuild Staffing",
+      "url": "https://www.webuildstaffing.com/job/civil-engineer-pe-project-manager-houston-tx-eb-5155684946/",
+      "source": "jsearch",
+      "age": 5.0
+    },
+    "jsearch-ad48be4ae0": {
+      "title": "Construction Engineer",
+      "company": "HR Green",
+      "url": "https://www.indeed.com/viewjob?jk=5a3acea7bd0dd6e5",
+      "source": "jsearch",
+      "age": 12.0
+    },
+    "jsearch-609f72a088": {
+      "title": "Entry-Level Civil Engineer | Shape Tomorrow’s Communities",
+      "company": "Kimley-Horn",
+      "url": "https://www.jobleads.com/us/job/entry-level-civil-engineer-shape-tomorrow-s-communities--pearland--e22b756e4e2f2e82f71b89b2072d4bd4b",
+      "source": "jsearch",
+      "age": 6.0
+    },
+    "jsearch-f0fb7740de": {
+      "title": "Senior Staff Engineer",
+      "company": "langan",
+      "url": "https://careers.langan.com/job/Houston-Senior-Staff-Engineer-TX-77024/1366170700/",
+      "source": "jsearch",
+      "age": 8.0
+    },
+    "jsearch-85182f8eed": {
+      "title": "Senior Civil Engineering Project Leader – Land Development",
+      "company": "Langan Engineering and Environmental Services",
+      "url": "https://www.jobleads.com/us/job/senior-civil-engineering-project-leader-land-development--houston--eb933712d2bba4e6c499a1a82f2844ebb",
+      "source": "jsearch",
+      "age": 4.0
+    },
+    "jsearch-4f6bbb8aa1": {
+      "title": "Civil Project Engineer: Water Resources",
+      "company": "LVI Associates",
+      "url": "https://us.trabajo.org/job-2283-505bc4fc6be7a008575f4248bb8d8641",
+      "source": "jsearch",
+      "age": 13.0
+    },
+    "jsearch-4fcf6531dc": {
+      "title": "Field Civil Engineer – Multi-State Infrastructure Projects",
+      "company": "Kiewit Corporation",
+      "url": "https://www.jobleads.com/us/job/field-civil-engineer-multi-state-infrastructure-projects--houston--e9e6cfc83464490b9ae4d6f16800e931b",
+      "source": "jsearch",
+      "age": 6.0
+    },
+    "jsearch-0e814e5ea6": {
+      "title": "Civil Engineer, Prin",
+      "company": "Quanta Infrastructure Solutions Group",
+      "url": "https://www.theladders.com/job/civil-engineer-prin-quanta-infrastructure-solutions-group-league-city-tx_89881001",
+      "source": "jsearch",
+      "age": 29.0
+    }
+  },
+  "recording": {
+    "source": "jsearch",
+    "variant": "civil engineer",
+    "location": "houston",
+    "country": "us",
+    "remote": false,
+    "max_days_old": 30,
+    "pages": 5
+  },
+  "recorded_at": "2026-12-13T20:20:03.646355+00:00"
+}

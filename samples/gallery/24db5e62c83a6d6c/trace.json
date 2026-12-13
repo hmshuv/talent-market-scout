@@ -1,0 +1,594 @@
+[
+  {
+    "node": "intake",
+    "event": "start",
+    "message": "intake started",
+    "invocation": "e8e8b4d8e69447f6a300fab2ffb1e78a",
+    "at": "2026-12-13T20:31:12.376594+00:00",
+    "say": "Reading your request."
+  },
+  {
+    "node": "intake",
+    "event": "cache",
+    "message": "Intake hit",
+    "invocation": "e8e8b4d8e69447f6a300fab2ffb1e78a",
+    "at": "2026-12-13T20:31:12.381196+00:00",
+    "cache": "intake",
+    "hit": true
+  },
+  {
+    "node": "intake",
+    "event": "finish",
+    "message": "intake done (4.74 ms)",
+    "invocation": "e8e8b4d8e69447f6a300fab2ffb1e78a",
+    "at": "2026-12-13T20:31:12.381336+00:00",
+    "status": "done",
+    "latency_ms": 4.74
+  },
+  {
+    "node": "plan",
+    "event": "start",
+    "message": "plan started",
+    "invocation": "7a6f61ea2f3c40208ede7aa6d22d06d0",
+    "at": "2026-12-13T20:31:12.381998+00:00",
+    "say": "Planning the searches."
+  },
+  {
+    "node": "plan",
+    "event": "model_skip",
+    "message": "Skipping google:gemini-3.5-flash-lite: quota",
+    "invocation": "7a6f61ea2f3c40208ede7aa6d22d06d0",
+    "at": "2026-12-13T20:31:12.382503+00:00",
+    "model": "google:gemini-3.5-flash-lite"
+  },
+  {
+    "node": "plan",
+    "event": "model",
+    "message": "openrouter:deepseek/deepseek-v4.1-flash",
+    "invocation": "7a6f61ea2f3c40208ede7aa6d22d06d0",
+    "at": "2026-12-13T20:31:14.594372+00:00",
+    "ok": true,
+    "latency_ms": 1974.75,
+    "model": "openrouter:deepseek/deepseek-v4.1-flash"
+  },
+  {
+    "node": "plan",
+    "event": "fallback",
+    "message": "openrouter:deepseek/deepseek-v4.1-flash took over",
+    "invocation": "7a6f61ea2f3c40208ede7aa6d22d06d0",
+    "at": "2026-12-13T20:31:14.595068+00:00",
+    "model": "openrouter:deepseek/deepseek-v4.1-flash",
+    "reason": "quota",
+    "say": "The first model's quota is used up for now, so a backup model took over."
+  },
+  {
+    "node": "plan",
+    "event": "reasoning",
+    "message": "Civil engineer is a precise, commonly posted title, so a single variant avoids mixing in other engineering markets.",
+    "invocation": "7a6f61ea2f3c40208ede7aa6d22d06d0",
+    "at": "2026-12-13T20:31:14.596541+00:00",
+    "source": "plan",
+    "say": "Civil engineer is a precise, commonly posted title, so a single variant avoids mixing in other engineering markets."
+  },
+  {
+    "node": "plan",
+    "event": "finish",
+    "message": "plan done (2214.85 ms)",
+    "invocation": "7a6f61ea2f3c40208ede7aa6d22d06d0",
+    "at": "2026-12-13T20:31:14.596858+00:00",
+    "status": "done",
+    "latency_ms": 2214.85
+  },
+  {
+    "node": "approve_plan",
+    "event": "start",
+    "message": "approve_plan started",
+    "invocation": "d87c82a6676a47c385d1684abcf3d43f",
+    "at": "2026-12-13T20:31:14.598543+00:00"
+  },
+  {
+    "node": "approve_plan",
+    "event": "finish",
+    "message": "approve_plan paused (0.7 ms)",
+    "invocation": "d87c82a6676a47c385d1684abcf3d43f",
+    "at": "2026-12-13T20:31:14.599251+00:00",
+    "status": "paused",
+    "latency_ms": 0.7
+  },
+  {
+    "node": "approve_plan",
+    "event": "start",
+    "message": "approve_plan started",
+    "invocation": "ed29ac78ddc94026a4ef34718ca4e657",
+    "at": "2026-12-13T20:31:14.602056+00:00"
+  },
+  {
+    "node": "approve_plan",
+    "event": "finish",
+    "message": "approve_plan done (0.41 ms)",
+    "invocation": "ed29ac78ddc94026a4ef34718ca4e657",
+    "at": "2026-12-13T20:31:14.602465+00:00",
+    "status": "done",
+    "latency_ms": 0.41
+  },
+  {
+    "node": "fetch",
+    "event": "start",
+    "message": "fetch started",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:14.603352+00:00"
+  },
+  {
+    "node": "fetch",
+    "event": "model",
+    "message": "openrouter:deepseek/deepseek-v4.1-flash",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:16.173429+00:00",
+    "ok": true,
+    "latency_ms": 1563.72,
+    "model": "openrouter:deepseek/deepseek-v4.1-flash"
+  },
+  {
+    "node": "fetch",
+    "event": "fallback",
+    "message": "openrouter:deepseek/deepseek-v4.1-flash took over",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:16.174303+00:00",
+    "model": "openrouter:deepseek/deepseek-v4.1-flash",
+    "reason": "quota",
+    "say": "The first model's quota is used up for now, so a backup model took over."
+  },
+  {
+    "node": "fetch",
+    "event": "tool_latency",
+    "message": "lookup_location",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:16.176147+00:00",
+    "ok": true,
+    "latency_ms": 1.34
+  },
+  {
+    "node": "fetch",
+    "event": "tool",
+    "message": "lookup_location: {\"name\": \"Houston\", \"country\": \"us\", \"currency\": \"USD\", \"scope\": \"city\", \"region\": \"Texas\", \"aliases\": []}",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:16.176459+00:00",
+    "tool": "lookup_location",
+    "args": {},
+    "result": "{\"name\": \"Houston\", \"country\": \"us\", \"currency\": \"USD\", \"scope\": \"city\", \"region\": \"Texas\", \"aliases\": []}"
+  },
+  {
+    "node": "fetch",
+    "event": "tool_latency",
+    "message": "title_variants",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:16.177476+00:00",
+    "ok": true,
+    "latency_ms": 0.61
+  },
+  {
+    "node": "fetch",
+    "event": "tool",
+    "message": "title_variants: []",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:16.177728+00:00",
+    "tool": "title_variants",
+    "args": {},
+    "result": "[]"
+  },
+  {
+    "node": "fetch",
+    "event": "tool_latency",
+    "message": "recall_past_run",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:16.178306+00:00",
+    "ok": true,
+    "latency_ms": 0.36
+  },
+  {
+    "node": "fetch",
+    "event": "tool",
+    "message": "recall_past_run: {}",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:16.178504+00:00",
+    "tool": "recall_past_run",
+    "args": {},
+    "result": "{}"
+  },
+  {
+    "node": "fetch",
+    "event": "model",
+    "message": "openrouter:deepseek/deepseek-v4.1-flash",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:17.922696+00:00",
+    "ok": true,
+    "latency_ms": 1742.31,
+    "model": "openrouter:deepseek/deepseek-v4.1-flash"
+  },
+  {
+    "node": "fetch",
+    "event": "fallback",
+    "message": "openrouter:deepseek/deepseek-v4.1-flash took over",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:17.924001+00:00",
+    "model": "openrouter:deepseek/deepseek-v4.1-flash",
+    "reason": "quota",
+    "say": "The first model's quota is used up for now, so a backup model took over."
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "Adzuna page 1: unrecorded",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:17.927452+00:00",
+    "cache": "adzuna",
+    "served": "unrecorded",
+    "key": "2805f7a39b910bfa",
+    "hit": false
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "JSearch page 1: fixture",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:17.929826+00:00",
+    "cache": "jsearch",
+    "served": "fixture",
+    "key": "6033ef01985073fe",
+    "hit": true
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "JSearch page 2: fixture",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:17.931101+00:00",
+    "cache": "jsearch",
+    "served": "fixture",
+    "key": "15dbc5288b5cdaf6",
+    "hit": true
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "JSearch page 3: fixture",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:17.932319+00:00",
+    "cache": "jsearch",
+    "served": "fixture",
+    "key": "db82c78066ebd8bf",
+    "hit": true
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "JSearch page 4: fixture",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:17.933403+00:00",
+    "cache": "jsearch",
+    "served": "fixture",
+    "key": "085b546c6fa6c8c6",
+    "hit": true
+  },
+  {
+    "node": "fetch",
+    "event": "cache",
+    "message": "JSearch page 5: fixture",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:17.934336+00:00",
+    "cache": "jsearch",
+    "served": "fixture",
+    "key": "0e2c926a7a77fb03",
+    "hit": true
+  },
+  {
+    "node": "fetch",
+    "event": "tool_latency",
+    "message": "search_jobs",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:17.935468+00:00",
+    "ok": true,
+    "latency_ms": 10.58
+  },
+  {
+    "node": "fetch",
+    "event": "tool",
+    "message": "search_jobs: 45 postings",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:17.935799+00:00",
+    "tool": "search_jobs",
+    "args": {
+      "title_variants": [
+        "civil engineer"
+      ],
+      "location": "Houston",
+      "country": "us",
+      "max_days_old": 30,
+      "target_postings": 100,
+      "location_scope": "city",
+      "remote": false
+    },
+    "result": {
+      "postings": 45,
+      "warnings": 1
+    },
+    "say": "Searched for 'civil engineer' in Houston, US, posted in the last 30 days."
+  },
+  {
+    "node": "fetch",
+    "event": "found",
+    "message": "45 new, 0 duplicates, 34/45 relevant",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:17.964986+00:00",
+    "postings": 45,
+    "duplicates": 0,
+    "relevant": 34,
+    "total": 45,
+    "say": "Found 45 new postings; 34 of 45 so far match the role."
+  },
+  {
+    "node": "fetch",
+    "event": "finish",
+    "message": "fetch done (3362.02 ms)",
+    "invocation": "1ac2c38ac392497e9bf82b54df91e42f",
+    "at": "2026-12-13T20:31:17.965377+00:00",
+    "status": "done",
+    "latency_ms": 3362.02
+  },
+  {
+    "node": "analyse_batch",
+    "event": "start",
+    "message": "analyse_batch started",
+    "invocation": "b258a94ab2a34708b2b2f130c4ebd614",
+    "at": "2026-12-13T20:31:17.987370+00:00",
+    "say": "Reading the postings for skills, pay, level and work mode."
+  },
+  {
+    "node": "analyse_batch",
+    "event": "start",
+    "message": "analyse_batch started",
+    "invocation": "32914a0a359449389182c6cf9cfd89ef",
+    "at": "2026-12-13T20:31:17.987515+00:00",
+    "say": "Reading the postings for skills, pay, level and work mode."
+  },
+  {
+    "node": "analyse_batch",
+    "event": "start",
+    "message": "analyse_batch started",
+    "invocation": "5d8e4dfa9da34885af8a9e04068d8423",
+    "at": "2026-12-13T20:31:17.987571+00:00",
+    "say": "Reading the postings for skills, pay, level and work mode."
+  },
+  {
+    "node": "analyse_batch",
+    "event": "start",
+    "message": "analyse_batch started",
+    "invocation": "29d20fa6e2c94d54a42a5b5fc61b6746",
+    "at": "2026-12-13T20:31:17.987655+00:00",
+    "say": "Reading the postings for skills, pay, level and work mode."
+  },
+  {
+    "node": "analyse_batch",
+    "event": "cache",
+    "message": "Extraction: 10 hits, 0 misses",
+    "invocation": "b258a94ab2a34708b2b2f130c4ebd614",
+    "at": "2026-12-13T20:31:17.991675+00:00",
+    "cache": "extraction",
+    "hits": [
+      "jsearch-b07b0a356c",
+      "jsearch-5b8e371989",
+      "jsearch-8be396b5ce",
+      "jsearch-dac764f7cf",
+      "jsearch-ee3c196a2f",
+      "jsearch-947d3b1d1c",
+      "jsearch-c59b6de502",
+      "jsearch-476a8a0945",
+      "jsearch-6d796c63f3",
+      "jsearch-f85c16fe60"
+    ],
+    "misses": [],
+    "say": "All 10 postings were read on an earlier run, so those readings are reused."
+  },
+  {
+    "node": "analyse_batch",
+    "event": "cache",
+    "message": "Extraction: 12 hits, 0 misses",
+    "invocation": "5d8e4dfa9da34885af8a9e04068d8423",
+    "at": "2026-12-13T20:31:17.991833+00:00",
+    "cache": "extraction",
+    "hits": [
+      "jsearch-4b8ee3ca93",
+      "jsearch-dd23632907",
+      "jsearch-a40cf4210d",
+      "jsearch-4739a512d4",
+      "jsearch-47759add65",
+      "jsearch-e5de9090a6",
+      "jsearch-ba9243c2bd",
+      "jsearch-f275b0b816",
+      "jsearch-b8e2e16108",
+      "jsearch-0238bdbb15",
+      "jsearch-a3dc0d6bab",
+      "jsearch-94c706105e"
+    ],
+    "misses": [],
+    "say": "All 12 postings were read on an earlier run, so those readings are reused."
+  },
+  {
+    "node": "analyse_batch",
+    "event": "cache",
+    "message": "Extraction: 11 hits, 0 misses",
+    "invocation": "32914a0a359449389182c6cf9cfd89ef",
+    "at": "2026-12-13T20:31:17.991911+00:00",
+    "cache": "extraction",
+    "hits": [
+      "jsearch-27d48664a7",
+      "jsearch-b416ea49a3",
+      "jsearch-7e2af8290c",
+      "jsearch-07502d5aff",
+      "jsearch-7523412e78",
+      "jsearch-296788bbd0",
+      "jsearch-782ce9f325",
+      "jsearch-20aaebefdc",
+      "jsearch-3d8425af92",
+      "jsearch-f9bf03f5a5",
+      "jsearch-49bc436c8c"
+    ],
+    "misses": [],
+    "say": "All 11 postings were read on an earlier run, so those readings are reused."
+  },
+  {
+    "node": "analyse_batch",
+    "event": "cache",
+    "message": "Extraction: 12 hits, 0 misses",
+    "invocation": "29d20fa6e2c94d54a42a5b5fc61b6746",
+    "at": "2026-12-13T20:31:17.997951+00:00",
+    "cache": "extraction",
+    "hits": [
+      "jsearch-d6dbc39364",
+      "jsearch-ac902599db",
+      "jsearch-5a12c33d00",
+      "jsearch-fba8d4c5e7",
+      "jsearch-7d79313cc2",
+      "jsearch-ad48be4ae0",
+      "jsearch-609f72a088",
+      "jsearch-f0fb7740de",
+      "jsearch-85182f8eed",
+      "jsearch-4f6bbb8aa1",
+      "jsearch-4fcf6531dc",
+      "jsearch-0e814e5ea6"
+    ],
+    "misses": [],
+    "say": "All 12 postings were read on an earlier run, so those readings are reused."
+  },
+  {
+    "node": "analyse_batch",
+    "event": "finish",
+    "message": "analyse_batch done (17.58 ms)",
+    "invocation": "b258a94ab2a34708b2b2f130c4ebd614",
+    "at": "2026-12-13T20:31:18.004958+00:00",
+    "status": "done",
+    "latency_ms": 17.58
+  },
+  {
+    "node": "analyse_batch",
+    "event": "finish",
+    "message": "analyse_batch done (27.73 ms)",
+    "invocation": "5d8e4dfa9da34885af8a9e04068d8423",
+    "at": "2026-12-13T20:31:18.015300+00:00",
+    "status": "done",
+    "latency_ms": 27.73
+  },
+  {
+    "node": "analyse_batch",
+    "event": "finish",
+    "message": "analyse_batch done (45.33 ms)",
+    "invocation": "32914a0a359449389182c6cf9cfd89ef",
+    "at": "2026-12-13T20:31:18.032849+00:00",
+    "status": "done",
+    "latency_ms": 45.33
+  },
+  {
+    "node": "analyse_batch",
+    "event": "finish",
+    "message": "analyse_batch done (49.36 ms)",
+    "invocation": "29d20fa6e2c94d54a42a5b5fc61b6746",
+    "at": "2026-12-13T20:31:18.037017+00:00",
+    "status": "done",
+    "latency_ms": 49.36
+  },
+  {
+    "node": "merge",
+    "event": "start",
+    "message": "merge started",
+    "invocation": "29eef3ced43648f1af6d0e79cab2c1fc",
+    "at": "2026-12-13T20:31:18.038279+00:00"
+  },
+  {
+    "node": "merge",
+    "event": "finish",
+    "message": "merge done (0.1 ms)",
+    "invocation": "29eef3ced43648f1af6d0e79cab2c1fc",
+    "at": "2026-12-13T20:31:18.038377+00:00",
+    "status": "done",
+    "latency_ms": 0.1
+  },
+  {
+    "node": "compute_metrics",
+    "event": "start",
+    "message": "compute_metrics started",
+    "invocation": "d4925d57657d4bd0ac2fcac4f23cd6b0",
+    "at": "2026-12-13T20:31:18.038969+00:00",
+    "say": "Computing every figure in code from the postings."
+  },
+  {
+    "node": "compute_metrics",
+    "event": "finish",
+    "message": "compute_metrics done (60.38 ms)",
+    "invocation": "d4925d57657d4bd0ac2fcac4f23cd6b0",
+    "at": "2026-12-13T20:31:18.099347+00:00",
+    "status": "done",
+    "latency_ms": 60.38
+  },
+  {
+    "node": "write_brief",
+    "event": "start",
+    "message": "write_brief started",
+    "invocation": "cb1337910c214b2597e75e3108e9a918",
+    "at": "2026-12-13T20:31:18.099886+00:00",
+    "say": "Writing the brief and checking every number against the computed figures."
+  },
+  {
+    "node": "write_brief",
+    "event": "model_skip",
+    "message": "Skipping google:gemini-3.8-flash: quota",
+    "invocation": "cb1337910c214b2597e75e3108e9a918",
+    "at": "2026-12-13T20:31:18.101371+00:00",
+    "model": "google:gemini-3.8-flash"
+  },
+  {
+    "node": "write_brief",
+    "event": "model",
+    "message": "groq:openai/gpt-oss-120b",
+    "invocation": "cb1337910c214b2597e75e3108e9a918",
+    "at": "2026-12-13T20:31:21.960832+00:00",
+    "ok": true,
+    "latency_ms": 3817.79,
+    "model": "groq:openai/gpt-oss-120b"
+  },
+  {
+    "node": "write_brief",
+    "event": "fallback",
+    "message": "groq:openai/gpt-oss-120b took over",
+    "invocation": "cb1337910c214b2597e75e3108e9a918",
+    "at": "2026-12-13T20:31:21.962372+00:00",
+    "model": "groq:openai/gpt-oss-120b",
+    "reason": "quota",
+    "say": "The first model's quota is used up for now, so a backup model took over."
+  },
+  {
+    "node": "write_brief",
+    "event": "finish",
+    "message": "write_brief done (3867.6 ms)",
+    "invocation": "cb1337910c214b2597e75e3108e9a918",
+    "at": "2026-12-13T20:31:21.967494+00:00",
+    "status": "done",
+    "latency_ms": 3867.6
+  },
+  {
+    "node": "render",
+    "event": "start",
+    "message": "render started",
+    "invocation": "1d77a532441f41dca8954c9d99d299a6",
+    "at": "2026-12-13T20:31:21.969515+00:00",
+    "say": "Saving the brief and its evidence."
+  },
+  {
+    "node": "render",
+    "event": "finish",
+    "message": "render done (3.15 ms)",
+    "invocation": "1d77a532441f41dca8954c9d99d299a6",
+    "at": "2026-12-13T20:31:21.972667+00:00",
+    "status": "done",
+    "latency_ms": 3.15
+  }
+]
