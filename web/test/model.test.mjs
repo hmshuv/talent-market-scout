@@ -21,6 +21,7 @@ import {
   pauseAnswers,
   agentState,
   liveNarration,
+  dashboard,
 } from '../app/model.ts'
 import { readFileSync } from 'node:fs'
 
@@ -358,4 +359,23 @@ test('client-facing screens never use statistics jargon', () => {
     const source = readFileSync(new URL('../app/' + file, import.meta.url), 'utf8')
     assert.doesNotMatch(source, /percentile|quartile|\bIQR\b|middle 50%/i, file)
   }
+})
+
+test('a finished run stays beside its chat until the user opens the dashboard', () => {
+  const run = { brief: true, busy: false, paused: false, sample: false, wide: false }
+  assert.equal(dashboard(run), false)
+  assert.equal(dashboard({ ...run, wide: true }), true)
+  // A saved brief has no chat of this session, so it opens as the dashboard.
+  assert.equal(dashboard({ ...run, sample: true }), true)
+  // While the agent works, waits on an answer or has no brief, the chat always shows.
+  assert.equal(dashboard({ ...run, wide: true, busy: true }), false)
+  assert.equal(dashboard({ ...run, wide: true, paused: true }), false)
+  assert.equal(dashboard({ ...run, wide: true, brief: false }), false)
+})
+
+test('the brief toggles between the dashboard and the chat beside it', () => {
+  const report = readFileSync(new URL('../app/Report.tsx', import.meta.url), 'utf8')
+  const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8')
+  assert.match(report, /'Back to chat' : 'Open dashboard'/)
+  assert.match(page, /Open dashboard <Icon name="dashboard" \/>/)
 })

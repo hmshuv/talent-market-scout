@@ -609,3 +609,19 @@ export function featuredMarkets(items: Sample[]) {
   }
   return [...new Set([...selected, ...cards])].slice(0, 3)
 }
+
+/**
+ * Whether the brief fills the page (the dashboard) or sits beside the chat.
+ * A saved brief opens as the dashboard: it has no conversation of this session. A run's
+ * finished brief stays beside its chat until the user widens it, so a follow-up is one
+ * message away; while the agent works or waits on an answer the chat always shows.
+ */
+export function dashboard(view: {
+  brief: boolean
+  busy: boolean
+  paused: boolean
+  sample: boolean
+  wide: boolean
+}) {
+  return view.brief && !view.busy && !view.paused && (view.sample || view.wide)
+}

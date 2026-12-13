@@ -42,7 +42,7 @@ import { ErrorBoundary, Modal } from './shared'
 import { SearchComposer, Suggestions } from './Search'
 import { Waves } from './Waves'
 import { Icon, WorkspaceNav, Compare, Recent, type Panel } from './WorkspaceNav'
-import { rememberVisit, visits, type Visit } from './model'
+import { dashboard, rememberVisit, visits, type Visit } from './model'
 
 type Turn = { user?: string; agent?: string }
 type Prefs = Record<string, Record<string, string | string[]>>
@@ -115,6 +115,8 @@ function Workspace() {
   const [panel, open] = useState<Panel>()
   const [recent, recents] = useState<Visit[]>([])
   const [conversation, discuss] = useState(false)
+  // A finished run stays beside its chat; the user widens it to the full dashboard.
+  const [wide, widen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [turns, setTurns] = useState<Turn[]>([])
   // The server picks each run's mode: live when allowed and the search is not recorded.
@@ -145,6 +147,7 @@ function Workspace() {
   const title = reportTitle(sample?.title, scope)
   function reset() {
     discuss(false)
+    widen(false)
     revision.current++
     stream.current?.close()
     offset.current = '0'
@@ -475,7 +478,18 @@ function Workspace() {
     reply: (value: unknown, label: string, keep?: boolean) => answer(value, label, undefined, keep),
   }
 
-  const full = !!report?.brief && !busy && !pause
+  const full = dashboard({
+    brief: !!report?.brief,
+    busy,
+    paused: !!pause,
+    sample: !!sample,
+    wide,
+  })
+  // Back to the chat beside the brief, with the composer ready for a follow-up.
+  function chat() {
+    widen(false)
+    requestAnimationFrame(() => input.current?.focus())
+  }
   function create(text = '') {
     reset()
     setDraft(text)
@@ -579,8 +593,11 @@ function Workspace() {
             <h3>Brief ready</h3>
             <p>
               {report.brief.role}, {report.brief.location}. Select a figure in the brief to inspect
-              the postings.
+              the postings, ask a follow-up below, or open the full dashboard.
             </p>
+            <button className="example" onClick={() => widen(true)}>
+              Open dashboard <Icon name="dashboard" />
+            </button>
           </>
         )}
         {stop && (
@@ -705,7 +722,7 @@ function Workspace() {
           )}
           {conversation && full && (
             <Modal
-              title={refine ? 'Refine search' : 'Research thread'}
+              title="Research thread"
               close={() => discuss(false)}
             >
               {threadView}
@@ -729,13 +746,12 @@ function Workspace() {
                     sample={!!sample}
                     title={title}
                     onRefine={() =>
-                      refine
-                        ? discuss(true)
-                        : create(report?.brief?.role + ', ' + report?.brief?.location)
+                      refine ? chat() : create(report?.brief?.role + ', ' + report?.brief?.location)
                     }
-                    onThread={() => discuss(true)}
+                    onThread={() => (sample ? discuss(true) : chat())}
                     live={mode === 'live'}
                     updating={!report}
+                    view={sample ? undefined : { wide, toggle: () => (wide ? chat() : widen(true)) }}
                   />
                 </ErrorBoundary>
               ) : (

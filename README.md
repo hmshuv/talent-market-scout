@@ -106,9 +106,10 @@ never change defaults. For a region you can select a city or search the whole st
 ### City dashboard
 
 The dashboard opens the saved Data Analyst brief for Bangalore when available. **New search**
-opens the research thread for clarification and plan approval. **Run details** reopens the
-trace. The activity chart partitions the analysis into non-overlapping age groups relative to
-the newest posting. Select an age group, skill or pay figure to inspect its ads.
+opens the research thread for clarification and plan approval. A finished brief stays beside
+the chat, so a follow-up is one message away: **Open dashboard** widens it to the full page and
+**Back to chat** returns. **Run details** reopens the trace. The activity chart partitions the
+analysis into non-overlapping age groups relative to the newest posting. Select an age group, skill or pay figure to inspect its ads.
 
 **Compare markets** opens a second saved brief without model or job API calls. Recent brief
 identifiers, parsed roles and locations stay in this browser (up to 20). Clear the list under

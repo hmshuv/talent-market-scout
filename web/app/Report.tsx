@@ -41,6 +41,7 @@ export function ReportPanel({
   title,
   live = false,
   updating = false,
+  view,
 }: {
   data: Report
   sample: boolean
@@ -51,6 +52,8 @@ export function ReportPanel({
   live?: boolean
   /** A refinement is running: keep this brief on screen, dimmed, until the new one lands. */
   updating?: boolean
+  /** A finished run of this session: the brief sits beside the chat until widened, and back. */
+  view?: { wide: boolean; toggle: () => void }
 }) {
   const [section, setSection] = useState(() => {
     if (typeof window === 'undefined') return tabs[0]
@@ -133,6 +136,12 @@ export function ReportPanel({
           </div>
           {b && !updating && (
             <div className="tools-actions">
+              {view && (
+                <button className="layout-toggle" onClick={view.toggle}>
+                  <Icon name={view.wide ? 'chat' : 'dashboard'} />
+                  {view.wide ? 'Back to chat' : 'Open dashboard'}
+                </button>
+              )}
               <button onClick={onRefine}>
                 <Icon name="filter" />
                 Refine search

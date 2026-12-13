@@ -1665,6 +1665,10 @@ dialog .thread .scroll {
   main:not(.full) .masthead .illustration {
     display: none;
   }
+  /* Beside the chat the brief has about half the width: keep all five tabs in view. */
+  main:not(.full) .sections {
+    gap: clamp(14px, 1.6vw, 26px);
+  }
 }
 @media (max-width: 1170px) {
   .fresh small {

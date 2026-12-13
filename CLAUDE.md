@@ -376,6 +376,8 @@ Every figure below is computed in Python with evidence ids and passes number gro
   tiles and the job-ad section), "Copy job ad starter" (recruiter.ad_starter: placeholders in
   brackets, never invented content). Markdown and JSON stay under "More formats".
 - The web plan card shows a one-line summary with Looks good / Edit; fields appear under Edit.
+- A run's finished brief stays beside its chat (web/app/model.dashboard) until Open dashboard;
+  Back to chat returns. Why: a follow-up should not cost a click. Saved briefs open full.
 
 ## Model routing (which purpose each node uses, and why)
 Every LLM call names a `purpose`; each purpose has an ordered chain of `provider:model` specs in
