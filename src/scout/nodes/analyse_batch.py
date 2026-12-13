@@ -1,7 +1,8 @@
 """analyse_batch node: the fast model extracts per-posting fields for one batch of postings.
 
-Why: batches of EXTRACT_BATCH_SIZE (measured: 50 postings in ~10s on Flash-Lite) keep each
-call inside context and rate limits, and run in parallel via Send. The model's output is
+Why: batches of at most EXTRACT_BATCH_SIZE postings and EXTRACT_BATCH_TOKENS (measured: 50
+snippets in ~10s on Flash-Lite) keep each call inside its time limit, context and rate limits,
+and run in parallel via Send. The model's output is
 then checked against the postings (verify_extraction) before anything reaches state, and
 every posting that did not come back analysed is recorded, never silently lost. Postings
 extracted before (same prompt version and model) are read from the extraction cache and not
@@ -17,8 +18,8 @@ from typing import Any, TypedDict
 
 from langchain_core.messages import BaseMessage
 
-from scout.config import get_settings
-from scout.llm import BatchOutcome, batched_structured_call
+from scout.config import EXTRACT_BATCH_TOKENS, get_settings
+from scout.llm import BatchOutcome, batched_structured_call, split_to_fit
 from scout.progress import report
 from scout.prompts.analyse_batch import build_extraction_messages
 from scout.schemas import (
@@ -46,6 +47,23 @@ class BatchTask(TypedDict):
     """When the plan was approved: the batch's model calls share the run's deadline."""
     attempt: int
     """0 for the first analysis, then +1 per Retry analysis (tags analysis_failures)."""
+
+
+def batches(
+    postings: Sequence[Posting], size: int, role: str, location: str
+) -> list[list[Posting]]:
+    """Fetch-order batches of at most ``size`` postings whose extraction request fits
+    EXTRACT_BATCH_TOKENS, so a batch of full-text ads is split rather than stalling a model."""
+
+    def build(items: Sequence[Posting]) -> list[BaseMessage]:
+        return build_extraction_messages(role, location, items)
+
+    by_count = [list(postings[i : i + size]) for i in range(0, len(postings), size)]
+    return [
+        chunk
+        for group in by_count
+        for chunk in split_to_fit(group, build, BatchExtraction, EXTRACT_BATCH_TOKENS)
+    ]
 
 
 def _first_per_posting(

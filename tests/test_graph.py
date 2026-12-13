@@ -14,10 +14,13 @@ from typing import Any
 import respx
 from langchain_core.messages import AIMessage
 
+from scout.config import EXTRACT_BATCH_TOKENS
 from scout.graph import build_graph, fan_out, memory_checkpointer, route_after_fetch
+from scout.llm import estimate_tokens
 from scout.nodes.clarify import NO_ANSWER
 from scout.nodes.stop import MISSING_COUNTRY, NO_POSTINGS
-from scout.schemas import HiringRequest, MarketBrief, Posting, SearchPlan
+from scout.prompts.analyse_batch import build_extraction_messages
+from scout.schemas import BatchExtraction, HiringRequest, MarketBrief, Posting, SearchPlan
 from scout.sources.adzuna import FIXTURES_DIR
 from scout.sources.search import SearchResult
 from tests.fakes import (
@@ -460,6 +463,25 @@ def test_fan_out_sends_one_branch_per_batch() -> None:
     ]  # fmt: skip
     assert sends[2].arg["postings"][-1].id == "p-119"
     assert (sends[0].arg["role"], sends[0].arg["location"]) == ("Data Analyst", "Pune")
+
+
+def test_long_ads_are_split_into_smaller_parallel_batches() -> None:
+    """47 full-text ads (~52K tokens in one request) stalled the fallback model; snippets
+    still go 50 at a time, and every posting lands in exactly one batch, in fetch order."""
+    plan = SearchPlan(title_variants=["data engineer"], location="Pune", country_code="in",
+                      rationale="r")  # fmt: skip
+    long_text = "Build and run Spark, Kafka and Airflow pipelines on AWS. " * 60
+    postings = [p.model_copy(update={"description": long_text}) for p in make_postings(47, "j")]
+    state: Any = {"plan": plan, "relevant_count": 47, "postings": {p.id: p for p in postings},
+                  "request": HiringRequest(raw_text=RAW, role="Data Engineer")}  # fmt: skip
+    sends = fan_out(state, 50)
+    assert len(sends) > 1
+    sent = [posting.id for send in sends for posting in send.arg["postings"]]
+    assert sent == [posting.id for posting in postings]
+    for send in sends:
+        built = build_extraction_messages("Data Engineer", "Pune", send.arg["postings"])
+        assert estimate_tokens(built, BatchExtraction) <= EXTRACT_BATCH_TOKENS
+    assert {send.arg["batch_count"] for send in sends} == {len(sends)}
 
 
 def test_an_intern_search_tells_extraction_the_level_and_the_place() -> None:

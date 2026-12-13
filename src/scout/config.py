@@ -63,6 +63,12 @@ EXTRACT_BATCH_SIZE_DEFAULT = 50
 """Measured on Flash-Lite (thinking low): 10s per 50 postings, 6x under a 60s budget, with no
 quality loss against batches of 10 or 25. One batch per Adzuna page keeps calls few under pacing."""
 
+EXTRACT_BATCH_TOKENS = 12_000
+"""Cap on one extraction request, besides the posting count. Why: 50 Adzuna snippets come to
+~9.5K tokens (done in 10s on Flash-Lite, 11-22s on the DeepSeek fallback), but 47 full-text
+JSearch ads (Pune, 13 Dec 2026) came to ~52K and the fallback stalled past 30s twice. Long ads
+are split into more batches, which run in parallel; snippets still go 50 at a time."""
+
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 """OpenRouter speaks the OpenAI chat API, so ChatOpenAI serves it (no extra dependency)."""
 
@@ -428,17 +434,10 @@ class UiSettings(BaseSettings):
     allow_live_mode: bool = Field(
         False,
         description="Off by default: anyone who can open a deployed UI could otherwise spend "
-        "the job sources' tiny live budgets (Adzuna: 25 calls in total). On a shared UI, "
-        "visitors' live runs are capped by PublicLiveSettings unless OWNER_MODE=true. The "
-        "Streamlit app reads it; the web app ignores it and allows live search only in a "
-        "browser holding the owner cookie (OWNER_TOKEN, api/owner.py).",
-    )
-    owner_token: SecretStr | None = Field(
-        None,
-        min_length=20,
-        description="The web app's owner passcode (at least 20 characters): entering it sets a "
-        "signed 12-hour cookie that allows live search, without visitor caps, for that browser "
-        "only. Unset, nobody can unlock live search on the web app.",
+        "the job sources' tiny live budgets (Adzuna: 25 calls in total). On, the web app "
+        "searches JSearch live whenever a search is not already recorded (Adzuna always "
+        "replays there); visitors' live runs are capped by PublicLiveSettings unless "
+        "OWNER_MODE=true.",
     )
     expose_docs: bool = Field(
         False,

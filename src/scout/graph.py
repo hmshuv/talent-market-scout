@@ -26,7 +26,7 @@ from pydantic import BaseModel
 from scout import schemas
 from scout.config import get_settings
 from scout.llm import bounded, intake_bounded
-from scout.nodes.analyse_batch import BatchTask, analyse_batch
+from scout.nodes.analyse_batch import BatchTask, analyse_batch, batches
 from scout.nodes.analysis_failed import analysis_failed
 from scout.nodes.approve_plan import approve_plan
 from scout.nodes.broaden import broaden, should_broaden
@@ -55,8 +55,8 @@ def route_after_intake(state: ScoutState) -> AfterIntake:
 
 
 def fan_out(state: ScoutState, batch_size: int, only: list[str] | None = None) -> list[Send]:
-    """One analyse_batch branch per batch of up to batch_size postings, in fetch order
-    (``only``: just these posting ids, for a retry)."""
+    """One analyse_batch branch per batch (up to batch_size postings, split further when the
+    ads are long: analyse_batch.batches), in fetch order (``only``: these ids, for a retry)."""
     wanted = None if only is None else set(only)
     postings = [
         posting
@@ -65,29 +65,26 @@ def fan_out(state: ScoutState, batch_size: int, only: list[str] | None = None) -
     ]
     if not postings:
         return []
-    batches = [postings[i : i + batch_size] for i in range(0, len(postings), batch_size)]
     request = state["request"]
     role = request.role or state["plan"].title_variants[0]
     if request.seniority == "intern":
         role = f"{role} ({INTERN_LEVEL})"
+    scope = state["plan"] if state.get("wider_ids") else state.get("approved_scope", state["plan"])
+    groups = batches(postings, batch_size, role, scope.place)
     return [
         Send(
             "analyse_batch",
             BatchTask(
                 postings=batch,
                 batch_number=number,
-                batch_count=len(batches),
+                batch_count=len(groups),
                 role=role,
-                location=(
-                    state["plan"]
-                    if state.get("wider_ids")
-                    else state.get("approved_scope", state["plan"])
-                ).place,
+                location=scope.place,
                 approved_at=state.get("approved_at"),
                 attempt=state.get("analysis_attempt", 0),
             ),
         )
-        for number, batch in enumerate(batches, start=1)
+        for number, batch in enumerate(groups, start=1)
     ]
 
 
