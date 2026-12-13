@@ -17,7 +17,7 @@ import {
   type Result,
   type Sample,
 } from './model'
-import { Steps, Question, PlanCard, Trace } from './Thread'
+import { Steps, Question, PlanCard, Trace, AnalysisFailed, AdList } from './Thread'
 import dynamic from 'next/dynamic'
 const ReportPanel = dynamic(() => import('./Report').then((m) => m.ReportPanel), {
   loading: () => (
@@ -529,6 +529,9 @@ function Workspace() {
               </p>
             ))}
             {pause?.kind === 'clarify' && <Question key={pause.id} pause={pause} {...props} />}
+            {pause?.kind === 'analysis_failed' && (
+              <AnalysisFailed key={pause.id} pause={pause} {...props} />
+            )}
             {pause?.kind === 'approve_plan' && (
               <PlanCard
                 runId={key}
@@ -564,6 +567,12 @@ function Workspace() {
                 {stop.understood.map((t) => (
                   <p key={t}>{t}</p>
                 ))}
+                {!!stop.ads?.length && (
+                  <details>
+                    <summary>Ads found ({stop.ads.length})</summary>
+                    <AdList ads={stop.ads} />
+                  </details>
+                )}
                 {stop.missing.map((t) => (
                   <p key={t}>{t}</p>
                 ))}

@@ -21,9 +21,12 @@ from langchain_openai import ChatOpenAI
 from scout import config
 from scout.config import (
     ATTEMPT_TIMEOUT_S,
+    OPENROUTER_BASE_URL,
+    OPENROUTER_MAX_OUTPUT_TOKENS,
     ConfigError,
     ModelSpec,
     Provider,
+    Purpose,
     get_adzuna_settings,
     get_llm,
     get_settings,
@@ -99,22 +102,29 @@ def test_malformed_chain_is_named(valid_env: dict[str, str], value: str, problem
     assert problem in config_error_message()
 
 
-def test_missing_key_is_named_with_the_chain_that_needs_it(valid_env: dict[str, str]) -> None:
+def test_a_chain_with_no_keyed_model_names_every_key_to_set(valid_env: dict[str, str]) -> None:
     del os.environ["ANTHROPIC_API_KEY"]
+    del os.environ["OPENAI_API_KEY"]
     message = config_error_message()
-    assert "ANTHROPIC_API_KEY is missing (required because FAST_MODELS uses anthropic)" in message
+    assert (
+        "FAST_MODELS has no model with an API key: ANTHROPIC_API_KEY is missing, "
+        "OPENAI_API_KEY is missing"
+    ) in message
 
 
-def test_a_provider_used_only_later_in_a_chain_needs_its_key(valid_env: dict[str, str]) -> None:
-    os.environ["QUALITY_MODELS"] = "anthropic:quality-model,groq:openai/gpt-oss-120b"
-    message = config_error_message()
-    assert "GROQ_API_KEY is missing (required because QUALITY_MODELS uses groq)" in message
+def test_a_model_without_a_key_is_skipped_in_its_chain(valid_env: dict[str, str]) -> None:
+    """An optional fallback (OpenRouter) can be listed before its key exists."""
+    os.environ["QUALITY_MODELS"] = "anthropic:quality-model,openrouter:deepseek/deepseek-v4.1-flash"
+    settings = get_settings()
+    assert [spec.label for spec in settings.chain("quality")] == ["anthropic:quality-model"]
+    assert settings.keyless() == ["openrouter:deepseek/deepseek-v4.1-flash"]
 
 
 def test_all_problems_are_reported_in_one_message(valid_env: dict[str, str]) -> None:
     """A stranger with a half-filled .env should see every problem at once, not one per run."""
     del os.environ["QUALITY_MODELS"]
     del os.environ["ANTHROPIC_API_KEY"]
+    del os.environ["OPENAI_API_KEY"]
     message = config_error_message()
     assert "QUALITY_MODELS is missing" in message
     assert "ANTHROPIC_API_KEY is missing" in message
@@ -308,6 +318,7 @@ PROVIDER_CASES = [
     ("openai", "OPENAI_API_KEY", ChatOpenAI, "openai_api_key"),
     ("google", "GOOGLE_API_KEY", ChatGoogleGenerativeAI, "google_api_key"),
     ("groq", "GROQ_API_KEY", ChatGroq, "groq_api_key"),
+    ("openrouter", "OPENROUTER_API_KEY", ChatOpenAI, "openai_api_key"),
 ]
 TIMEOUT_ATTRS = {
     ChatAnthropic: "default_request_timeout",
@@ -337,6 +348,20 @@ def test_the_provider_is_told_the_attempt_limit(
     os.environ |= {"FAST_MODELS": f"{provider}:m-1", key_var: "secret-1"}
     llm = get_llm(ModelSpec(provider, "m-1"), ATTEMPT_TIMEOUT_S["quality"])
     assert getattr(llm, TIMEOUT_ATTRS[cls]) == ATTEMPT_TIMEOUT_S["quality"]
+
+
+@pytest.mark.parametrize(
+    ("purpose", "reasoning"), [("fast", {"enabled": False}), ("quality", {"effort": "low"})]
+)
+def test_openrouter_routes_to_hosts_honouring_the_schema_with_capped_output(
+    valid_env: dict[str, str], purpose: Purpose, reasoning: dict[str, Any]
+) -> None:
+    os.environ |= {"OPENROUTER_API_KEY": "sk-or-test"}
+    llm = get_llm(ModelSpec("openrouter", "deepseek/deepseek-v4.1-flash"), 30.0, purpose)
+    assert isinstance(llm, ChatOpenAI)
+    assert llm.openai_api_base == OPENROUTER_BASE_URL
+    assert llm.max_tokens == OPENROUTER_MAX_OUTPUT_TOKENS
+    assert llm.extra_body == {"provider": {"require_parameters": True}, "reasoning": reasoning}
 
 
 def test_groq_gpt_oss_uses_low_reasoning_effort(valid_env: dict[str, str]) -> None:

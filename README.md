@@ -190,19 +190,20 @@ assumption written in the run notes, never another question.
   postings that mention a PPO or full-time conversion, matched as whole words in the text, with
   the posting ids.
 
-`uv run scout-eval-intake` runs only the intake step live on the 24 messy requests in
-[tests/robustness/requests.yaml](tests/robustness/requests.yaml): fast-chain calls only, no job-API
-calls. It prints each parse, the questions asked and any mismatch. The same cases replay offline
-with a mocked model in `tests/test_robustness.py`.
+`uv run scout-eval-intake` runs only the intake step on the 31 messy requests in
+[tests/robustness/requests.yaml](tests/robustness/requests.yaml) and prints each parse, the
+questions asked and any mismatch. By default the model is scripted: offline, free, and it checks
+the code's half of intake. Live model calls are opt-in and capped, because one unbounded live
+pass with three trials spent a whole Gemini daily quota:
 
 ```bash
-FAST_MODELS=google:gemini-3.5-flash-lite uv run scout-eval-intake --repeat 3
+uv run scout-eval-intake --live --repeat 3 --max-calls 130
 ```
 
-This checks each case three independent times without reading or warming the parse cache.
-It checks the route, question topics and expected fields, prints failures per case and exits
-nonzero on a mismatch. A clarification consumes another model call. Only the configured fast
-chain is used, so the command above pins Flash-Lite for this process only.
+`--max-calls` (default 50) counts every model attempt, fallbacks and repairs included; the eval
+stops before a case the cap can't cover and exits nonzero. `uv run scout-quota` shows, without
+a model call, which models are ready, which are skipped until a recorded quota reset, and which
+have no key.
 
 The design rules and every threshold, with the reason for each, are in [CLAUDE.md](CLAUDE.md).
 
@@ -271,6 +272,9 @@ error boundary keeps a rendering fault in one panel from blanking the page.
   employers, not how many candidates exist. Every brief says so.
 - **Cross-source matching is fuzzy.** The local index resolves “Richmond Town, Bangalore” to Bangalore.
   An unfamiliar district with no city in the text can still leave a duplicate.
+- **Busy models pause the run instead of thinning it.** When the models can't analyse more
+  than half the ads found, the run says so, lists the ads with links and offers Retry analysis
+  (no new job search). With all free tiers spent, only OpenRouter (paid, optional) is left.
 - **Free quotas are small.** Adzuna's key allows 25 calls in total and JSearch 150 requests a month.
   Responses are cached, and the guards stop live calls before a budget is exceeded.
 - **Countries follow the sources.** Adzuna covers 19 countries (its API's own list); JSearch

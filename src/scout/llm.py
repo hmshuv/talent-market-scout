@@ -13,6 +13,7 @@ import json
 import logging
 import math
 import queue
+import re
 import sqlite3
 import threading
 import time
@@ -158,6 +159,58 @@ def _out_of_time(model: _Model, attempts: _Attempts) -> bool:
 
 def _limit(model: _Model) -> float:
     return min(ATTEMPT_TIMEOUT_S[model.purpose], _time_left())
+
+
+# ---------------------------------------------------------------------------
+# A hard cap on model calls (live evals)
+# ---------------------------------------------------------------------------
+class CallBudget:
+    """At most ``limit`` model calls, counting every attempt (fallbacks and repairs too).
+
+    Why: a live eval multiplies cases by trials by chain fallbacks; one busy afternoon spent
+    a whole Gemini daily quota. Counted where each attempt starts, so no path can exceed it.
+    """
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self.used = 0
+        self._lock = threading.Lock()
+
+    def take(self) -> bool:
+        with self._lock:
+            if self.used >= self.limit:
+                return False
+            self.used += 1
+            return True
+
+    @property
+    def spent(self) -> bool:
+        return self.used >= self.limit
+
+
+_budget: contextvars.ContextVar[CallBudget | None] = contextvars.ContextVar(
+    "llm_call_budget", default=None
+)
+
+
+@contextmanager
+def call_budget(limit: int) -> Iterator[CallBudget]:
+    """Cap the model calls made inside the block (None outside: the app is uncapped)."""
+    budget = CallBudget(limit)
+    token = _budget.set(budget)
+    try:
+        yield budget
+    finally:
+        _budget.reset(token)
+
+
+def _over_budget(model: _Model, attempts: _Attempts) -> bool:
+    """True, and the skip recorded, once the call budget is spent."""
+    budget = _budget.get()
+    if budget is None or budget.take():
+        return False
+    attempts.failures.append(f"{model.label}: skipped, the call budget is spent")
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -384,9 +437,9 @@ def _attempt(
 ) -> SchemaT | None:
     """Run one paced attempt within its limit; a failure of any kind (a stall included) is
     logged and recorded, never raised."""
-    if _out_of_time(model, attempts):
+    if _out_of_time(model, attempts) or _over_budget(model, attempts):
         return None
-    llm = get_llm(model.spec, ATTEMPT_TIMEOUT_S[model.purpose])
+    llm = get_llm(model.spec, ATTEMPT_TIMEOUT_S[model.purpose], model.purpose)
 
     def call() -> SchemaT:
         with get_pacer().slot(model.label):
@@ -453,6 +506,20 @@ def structured_call(
     raise StructuredCallError(model_cls.__name__, attempts.failures) from attempts.last_error
 
 
+CAPACITY_FAILURE = re.compile(
+    r"skipped, (?:quota|the node's model deadline)|RateLimit|ResourceExhausted|"
+    r"RESOURCE_EXHAUSTED|UNAVAILABLE|DEADLINE_EXCEEDED|overloaded|StalledError|Timeout|"
+    r"\b(?:402|429|500|502|503|504|529)\b",
+)
+"""A failure line that means the provider had no room for the call (quota, credit, rate
+limit, overload, stall, our deadline), as opposed to a reply that broke the schema. Matched on
+_summarise's 'ExceptionType: message' lines, which is all a batch keeps of its failures."""
+
+
+def is_capacity_failure(line: str) -> bool:
+    return CAPACITY_FAILURE.search(line) is not None
+
+
 @dataclass
 class BatchOutcome(Generic[SchemaT]):
     """Results of one logical batch, which several models and requests may have served."""
@@ -462,6 +529,11 @@ class BatchOutcome(Generic[SchemaT]):
     failures: list[str]
     failed_items: int
     """Items whose request failed; the caller reports them as not analysed."""
+
+    @property
+    def at_capacity(self) -> bool:
+        """Some model in the chain had no room for the call: a later retry may succeed."""
+        return any(is_capacity_failure(line) for line in self.failures)
 
 
 def _requests(
@@ -525,9 +597,10 @@ def tool_turn(
     """
     attempts = _Attempts()
     for model in _models(purpose, attempts):
-        if _out_of_time(model, attempts):
+        if _out_of_time(model, attempts) or _over_budget(model, attempts):
             continue
-        bound = get_llm(model.spec, ATTEMPT_TIMEOUT_S[model.purpose]).bind_tools(list(tools))
+        llm = get_llm(model.spec, ATTEMPT_TIMEOUT_S[model.purpose], model.purpose)
+        bound = llm.bind_tools(list(tools))
 
         def call(runnable: Any = bound, label: str = model.label) -> Any:
             with get_pacer().slot(label):

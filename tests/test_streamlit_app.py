@@ -291,3 +291,22 @@ def test_another_browser_does_not_list_my_transcript(install_models, fake_search
     submit(app, "Approve and search")
     assert app.sidebar.selectbox
     assert not open_app().sidebar.selectbox
+
+
+def test_a_failed_analysis_shows_the_ads_and_retry_writes_the_brief(
+    install_models: InstallModels, fake_search: InstallSearch
+) -> None:
+    busy = Exception("Error code: 429 - rate limit reached")
+    install_models([CLEAR, PLAN, search(), busy, *EXTRACTION], [busy])
+    searcher = fake_search(50)
+    at = open_app()
+    at.text_input[0].input("Data Analyst, Bangalore")
+    submit(at, "Research")
+    submit(at, "Approve and search")
+    assert at.warning[0].value == (
+        "Found 50 ads but couldn't analyse them right now (the AI models are at capacity)."
+    )
+    assert "**Ads found (50)**" in page_text(at)
+    submit(at, "Retry analysis")
+    assert len(searcher.searches) == 1, "the retry made no new search"
+    assert at.metric[0].value == "50"

@@ -222,6 +222,7 @@ def test_structured_call_reports_config_problems_as_config_errors(
 ) -> None:
     """Config problems surface as ConfigError, which nodes can report, not as AttributeError."""
     del os.environ["ANTHROPIC_API_KEY"]
+    del os.environ["OPENAI_API_KEY"]
     with pytest.raises(ConfigError, match="ANTHROPIC_API_KEY is missing"):  # before any call
         structured_call(ClarityAssessment, PROMPT, purpose="quality")
 
@@ -448,7 +449,7 @@ def test_purpose_selects_its_chain_and_its_attempt_limit(
     asked: list[tuple[str, float]] = []
     first, _ = install_models([VALID, VALID])
 
-    def record(spec: ModelSpec, timeout: float = 0) -> ScriptedChatModel:
+    def record(spec: ModelSpec, timeout: float = 0, purpose: str = "") -> ScriptedChatModel:
         asked.append((spec.label, timeout))
         return first
 

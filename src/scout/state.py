@@ -12,6 +12,7 @@ from typing import Annotated, TypedDict
 
 from scout.schemas import (
     QA,
+    AnalysisFailure,
     BatchExtraction,
     ClarifyQuestion,
     DroppedSkill,
@@ -141,6 +142,20 @@ class ScoutState(TypedDict, total=False):
     extraction_cache_hits: Annotated[int, operator.add]
     """Postings whose extraction was read from the cache instead of an LLM call. Summed across
     analyse_batch branches; shown in run notes so a reader knows a rerun cost nothing."""
+
+    unanalysed_ids: list[str]
+    """Fetched postings no model analysed, as of the last merge. Read by route_after_merge,
+    and by a retry, which sends only these back to analysis."""
+
+    analysis_attempt: int
+    """0 for the first analysis; +1 for each Retry analysis the user asks for."""
+
+    analysis_failures: Annotated[list[AnalysisFailure], operator.add]
+    """Batches that left postings unanalysed, tagged with their attempt, so the pause can say
+    whether the models were at capacity on the latest one."""
+
+    retry_analysis: bool
+    """The user's answer at the analysis_failed pause: True retries, False stops."""
 
     dropped_skills: Annotated[list[DroppedSkill], operator.add]
     """Extracted skills their posting's text does not name. Written by analyse_batch (from

@@ -41,7 +41,14 @@ from scout.memory import profile
 from scout.model_quota import get_quota_ledger
 from scout.nodes.plan import describe_plan
 from scout.nodes.stop import NO_SIMILAR
-from scout.schemas import Insight, MarketMetrics, SearchPlan, SearchScope, StopNotice
+from scout.schemas import (
+    FetchedAd,
+    Insight,
+    MarketMetrics,
+    SearchPlan,
+    SearchScope,
+    StopNotice,
+)
 from scout.sources.budget import source_budgets
 from scout.sources.library import RecordedSearch, library
 from scout.sources.public import admit_live_run
@@ -342,6 +349,26 @@ def clarify_card(pause: runner.Pause) -> None:
                 drive(runner.answer(pause, answers))
 
 
+def ad_list(ads: list[dict[str, Any]]) -> None:
+    """The ads a search found, each linked: shown when they could not be analysed."""
+    lines = [view.ad_markdown(FetchedAd.model_validate(ad)) for ad in ads]
+    st.markdown("\n".join(f"- {line}" for line in lines))
+
+
+def analysis_card(pause: runner.Pause) -> None:
+    """Ads found, analysis failed: say so, list them, and offer Retry analysis or Stop."""
+    with st.container(border=True):
+        st.warning(pause.payload["message"], icon=":material/hourglass_empty:")
+        st.caption(pause.payload["retry_note"])
+        retry, stop_here = st.columns(2)
+        if retry.button("Retry analysis", type="primary", key="retry-analysis"):
+            drive(runner.answer(pause, "retry"))
+        if stop_here.button("Stop", key="stop-analysis"):
+            drive(runner.answer(pause, "stop"))
+        st.markdown(f"**Ads found ({len(pause.payload['ads'])})**")
+        ad_list(pause.payload["ads"])
+
+
 def recording_warning(pause: runner.Pause) -> None:
     """Replay mode with no recording of any planned search: offer the recorded ones."""
     recordings = pause.payload.get("recordings") or {}
@@ -408,6 +435,9 @@ def stop_card(notice: StopNotice) -> None:
         if notice.answers:
             st.markdown("**Questions and your answers**")
             st.markdown("\n".join(f"- {qa.question} → *{qa.answer}*" for qa in notice.answers))
+        if notice.ads:
+            st.markdown(f"**Ads found ({len(notice.ads)})**")
+            ad_list([ad.model_dump() for ad in notice.ads])
         st.markdown("**What is still missing**")
         st.markdown("\n".join(f"- {line}" for line in notice.missing))
         st.markdown("**Try a request like**" if notice.example_requests else NO_SIMILAR)
@@ -552,6 +582,8 @@ def run_screen() -> None:
         clarify_card(pause)
     elif pause is not None and pause.kind == "approve_plan":
         plan_card(pause)
+    elif pause is not None and pause.kind == "analysis_failed":
+        analysis_card(pause)
     elif "stop_notice" in values:
         stop_card(values["stop_notice"])
     elif values.get("brief") is not None:

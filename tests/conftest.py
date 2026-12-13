@@ -103,7 +103,9 @@ def install_models(monkeypatch: pytest.MonkeyPatch, valid_env: dict[str, str]) -
     ) -> tuple[ScriptedChatModel, ...]:
         models = [ScriptedChatModel(replies=list(r or [])) for r in (first, second, *more)]
 
-        def scripted(spec: config.ModelSpec, timeout: float = 0) -> ScriptedChatModel:
+        def scripted(
+            spec: config.ModelSpec, timeout: float = 0, purpose: str = ""
+        ) -> ScriptedChatModel:
             settings = config.get_settings()
             for chain in (settings.fast_models, settings.quality_models):
                 if spec in chain:

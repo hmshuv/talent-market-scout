@@ -11,12 +11,19 @@ half is measured live by `uv run scout-eval-intake`.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from scout.config import get_source_settings
-from scout.eval_intake import PLACE_FIELDS, Case, describe, load_cases, problems, run_case, table
+from scout.eval_intake import (
+    Case,
+    describe,
+    load_cases,
+    problems,
+    run_case,
+    scripted_replies,
+    table,
+)
 from tests.fakes import InstallModels
 
 CASES = load_cases(Path(__file__).parent / "robustness" / "requests.yaml")
@@ -31,30 +38,7 @@ def shipped_sources(valid_env: dict[str, str], monkeypatch: pytest.MonkeyPatch) 
     get_source_settings.cache_clear()
 
 
-ASKED_FIELDS = {"role": ("role",), "location": PLACE_FIELDS}
-
-
-def _parse(case: Case, leave_out: set[str]) -> dict[str, Any]:
-    """The expected parse as a model would return it: first alternatives, minus fields."""
-    parsed: dict[str, Any] = {"raw_text": case.request}
-    for name, value in case.expect.items():
-        if name in leave_out or name in case.code_sets:
-            continue
-        parsed[name] = value[0] if isinstance(value, list) and name != "preferences" else value
-    return parsed
-
-
-def replies(case: Case) -> list[dict[str, Any]]:
-    asked = {name for topic in case.asks for name in ASKED_FIELDS[topic]}
-    first = {
-        "is_clear": not case.asks,
-        "questions": [{"about": topic, "text": f"Which {topic}?"} for topic in case.asks],
-        "parsed": _parse(case, asked),
-    }
-    after = {"is_clear": case.route == "plan", "questions": [], "parsed": _parse(case, set())}
-    if case.route != "plan":
-        after["questions"] = first["questions"]
-    return [first, *[after] * len(case.answers)]
+replies = scripted_replies
 
 
 def test_the_set_has_at_least_twenty_cases() -> None:
@@ -101,6 +85,39 @@ def test_repeat_measures_independent_parses(
     case = next(c for c in CASES if c.request == "devops")
     model, _ = install_models(replies(case) * 3)
     monkeypatch.setattr(eval_intake, "load_cases", lambda path: [case])
-    assert eval_intake.main(["--repeat", "3"]) == 0
+    assert eval_intake.main(["--repeat", "3", "--live"]) == 0
     assert len(model.prompts) == 3
-    assert "3/3" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "3/3" in out
+    assert "Model calls: 3 of 50." in out
+
+
+def test_the_eval_is_scripted_unless_live_is_asked_for(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    install_models: InstallModels,
+) -> None:
+    from scout import eval_intake
+
+    model, _ = install_models([])  # any model call would fail the test
+    monkeypatch.setattr(eval_intake, "load_cases", lambda path: CASES)
+    assert eval_intake.main([]) == 0
+    assert model.prompts == []
+    assert f"{len(CASES)} of {len(CASES)} cases match" in capsys.readouterr().out
+
+
+def test_live_stops_before_a_case_the_call_cap_cannot_cover(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    install_models: InstallModels,
+) -> None:
+    from scout import eval_intake
+
+    case = next(c for c in CASES if c.request == "devops")
+    model, _ = install_models(replies(case) * 2)
+    monkeypatch.setattr(eval_intake, "load_cases", lambda path: [case, case, case])
+    assert eval_intake.main(["--live", "--max-calls", "2"]) == 1
+    assert len(model.prompts) == 2, "the cap is never exceeded"
+    out = capsys.readouterr().out
+    assert "Stopped after 2 cases: --max-calls 2 reached." in out
+    assert "Model calls: 2 of 2." in out

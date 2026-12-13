@@ -17,7 +17,7 @@ import pytest
 
 from scout.graph import build_graph, memory_checkpointer
 from scout.nodes.render import evidence
-from scout.schemas import Comparison, Counted, MarketMetrics, Posting, SearchPlan
+from scout.schemas import Comparison, Counted, FetchedAd, MarketMetrics, Posting, SearchPlan
 from scout.sources.budget import describe_query, source_budgets
 from scout.ui import modes, runner, view
 from scout.ui.saved import SavedRunError, from_state, list_runs, load_run
@@ -200,7 +200,8 @@ def test_graph_dot_draws_every_node_and_dashes_routing_edges(valid_env: dict[str
     for node in ("intake", "clarify", "approve_plan", "analyse_batch", "render"):
         assert f'"{node}" [id="{node}"];' in dot
     assert '"fetch" -> "broaden" [style=dashed];' in dot
-    assert '"merge" -> "compute_metrics";' in dot
+    assert '"merge" -> "compute_metrics" [style=dashed];' in dot
+    assert '"merge" -> "analysis_failed" [style=dashed];' in dot
 
 
 # ---------------------------------------------------------------------------
@@ -447,3 +448,11 @@ def test_changes_are_the_briefs_dated_trend_facts(metrics: MarketMetrics) -> Non
 )  # fmt: skip
 def test_counts_read_naturally(count: int, noun: str, shown: str) -> None:
     assert view.plural(count, noun) == shown
+
+
+def test_an_ad_links_its_title_and_escapes_brackets() -> None:
+    ad = FetchedAd(id="a", title="Analyst [Remote]", company="Acme", url="https://e.com/a")
+    assert view.ad_markdown(ad) == "[Analyst \\[Remote\\]](https://e.com/a) · Acme"
+    assert view.ad_markdown(FetchedAd(id="b", title="Analyst", location="Pune")) == (
+        "Analyst · Pune"
+    )

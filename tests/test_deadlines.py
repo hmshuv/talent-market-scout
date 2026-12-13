@@ -17,7 +17,7 @@ from scout import config, llm
 from scout.llm import StructuredCallError, bounded, node_deadline, structured_call
 from scout.schemas import ClarityAssessment
 from tests.fakes import HANG, RELEASE, InstallModels, InstallSearch, analyse_or_write
-from tests.test_graph import CLEAR, PLAN, new_graph, resume, search, start
+from tests.test_graph import CLEAR, PLAN, new_graph, pause_kind, resume, search, start
 
 PROMPT = [SystemMessage(content="Assess the request."), HumanMessage(content="Data Analyst")]
 VALID = {"is_clear": True, "parsed": {"raw_text": "Data Analyst, Bangalore"}}
@@ -78,7 +78,7 @@ def test_the_run_deadline_counts_from_approval() -> None:
     assert node_deadline({"approved_at": now - 10}, now) < now, "spent: models are skipped"
 
 
-def test_every_model_stalling_after_approval_ends_in_a_template_brief(
+def test_every_model_stalling_after_approval_pauses_within_the_run_deadline(
     install_models: InstallModels, fake_search: InstallSearch
 ) -> None:
     hangs: list[Any] = [HANG] * 12
@@ -89,11 +89,12 @@ def test_every_model_stalling_after_approval_ends_in_a_template_brief(
     began = time.monotonic()
     result = resume(graph, paused, "approve")
     elapsed = time.monotonic() - began
-    notes = result["brief"].run_notes.technical.notes
-    assert elapsed < RUN + 0.5, f"approval to brief took {elapsed:.2f}s"
+    assert elapsed < RUN + 0.5, f"approval to the pause took {elapsed:.2f}s"
+    assert pause_kind(result) == "analysis_failed", "no brief from ads nobody analysed"
+    assert result["__interrupt__"][0].value["message"].endswith("(the AI models are at capacity).")
+    notes = result["tech_notes"]
     assert notes[0].startswith("Search model failed, so the plan was run directly")
     assert "StalledError" in notes[1], "the analysis stall is reported"
-    assert notes[-1].startswith("Brief built from templates")
 
 
 def test_a_stalled_brief_writer_ends_in_a_template_brief_with_its_reasons(

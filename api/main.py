@@ -53,7 +53,7 @@ class Reply(BaseModel):
     model_config = ConfigDict(extra="forbid")
     pause_id: str
     remember: bool = False
-    value: list[str] | dict[str, Any] | Literal["approve", "cancel"]
+    value: list[str] | dict[str, Any] | Literal["approve", "cancel", "retry", "stop"]
 
 
 def visitor(request: Request) -> str:

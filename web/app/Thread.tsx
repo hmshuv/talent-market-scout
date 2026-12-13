@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  type Ad,
   api,
   planFields,
   planSummary,
@@ -83,6 +84,48 @@ export function Trace({
 }
 
 type Approval = Extract<Pause, { kind: 'approve_plan' }>
+/** The ads a search found, linked to the original postings. */
+export function AdList({ ads }: { ads: Ad[] }) {
+  return (
+    <ul className="ads">
+      {ads.map((ad) => (
+        <li key={ad.id}>
+          {ad.url ? (
+            <a href={ad.url} target="_blank" rel="noopener noreferrer">
+              {ad.title}
+            </a>
+          ) : (
+            ad.title
+          )}
+          {[ad.company, ad.location].filter(Boolean).map((part) => ' · ' + part)}
+        </li>
+      ))}
+    </ul>
+  )
+}
+/** Ads found, analysis failed: say so plainly, list them, and offer Retry analysis. */
+export function AnalysisFailed({
+  pause,
+  busy,
+  reply,
+}: CardProps & { pause: Extract<Pause, { kind: 'analysis_failed' }> }) {
+  return (
+    <div role="alert" className="caution">
+      <strong>{pause.payload.message}</strong>
+      <p>{pause.payload.retry_note}</p>
+      <button disabled={busy} type="button" onClick={() => reply('retry', 'Retry analysis')}>
+        Retry analysis
+      </button>{' '}
+      <button disabled={busy} type="button" onClick={() => reply('stop', 'Stop')}>
+        Stop
+      </button>
+      <details className="mt-4">
+        <summary>Ads found ({pause.payload.ads.length})</summary>
+        <AdList ads={pause.payload.ads} />
+      </details>
+    </div>
+  )
+}
 type CardProps = {
   busy: boolean
   cancel: () => void

@@ -6,7 +6,8 @@ so each is unit-tested without running a graph.
 
 Flow: intake -> clarify loop (or stop) -> plan -> approve_plan -> fetch -> broaden loop ->
 fan-out (one Send per batch) -> analyse_batch -> merge -> compute_metrics -> write_brief ->
-render.
+render. When all or most ads went unanalysed, merge -> analysis_failed (pause): Retry analysis
+fans out the unanalysed ads again on the same thread; Stop ends with a stop notice.
 """
 
 from __future__ import annotations
@@ -26,13 +27,14 @@ from scout import schemas
 from scout.config import get_settings
 from scout.llm import bounded
 from scout.nodes.analyse_batch import BatchTask, analyse_batch
+from scout.nodes.analysis_failed import analysis_failed
 from scout.nodes.approve_plan import approve_plan
 from scout.nodes.broaden import broaden, should_broaden
 from scout.nodes.clarify import clarify
 from scout.nodes.compute_metrics import compute_metrics
 from scout.nodes.fetch import MAX_STEPS, fetch
 from scout.nodes.intake import intake, is_searchable
-from scout.nodes.merge import merge
+from scout.nodes.merge import analysis_stalled, merge
 from scout.nodes.plan import plan
 from scout.nodes.render import render
 from scout.nodes.stop import stop
@@ -52,9 +54,15 @@ def route_after_intake(state: ScoutState) -> AfterIntake:
     return "plan" if request is not None and is_searchable(request) else "stop"
 
 
-def fan_out(state: ScoutState, batch_size: int) -> list[Send]:
-    """One analyse_batch branch per batch of up to batch_size postings, in fetch order."""
-    postings = list(state.get("postings", {}).values())
+def fan_out(state: ScoutState, batch_size: int, only: list[str] | None = None) -> list[Send]:
+    """One analyse_batch branch per batch of up to batch_size postings, in fetch order
+    (``only``: just these posting ids, for a retry)."""
+    wanted = None if only is None else set(only)
+    postings = [
+        posting
+        for posting in state.get("postings", {}).values()
+        if wanted is None or posting.id in wanted
+    ]
     if not postings:
         return []
     batches = [postings[i : i + batch_size] for i in range(0, len(postings), batch_size)]
@@ -76,6 +84,7 @@ def fan_out(state: ScoutState, batch_size: int) -> list[Send]:
                     else state.get("approved_scope", state["plan"])
                 ).place,
                 approved_at=state.get("approved_at"),
+                attempt=state.get("analysis_attempt", 0),
             ),
         )
         for number, batch in enumerate(batches, start=1)
@@ -99,6 +108,23 @@ def route_after_fetch(
     if broaden:
         return "broaden"
     return fan_out(state, batch_size) or "merge"
+
+
+def route_after_merge(state: ScoutState) -> Literal["analysis_failed", "compute_metrics"]:
+    """Pause when all or most fetched ads went unanalysed; a brief from the rest would misstate
+    the sample. With a minority missing, continue: merge has written the caveat."""
+    unanalysed = len(state.get("unanalysed_ids", []))
+    stalled = analysis_stalled(unanalysed, len(state.get("postings", {})))
+    return "analysis_failed" if stalled else "compute_metrics"
+
+
+def route_after_analysis_failed(
+    state: ScoutState, batch_size: int
+) -> Literal["merge", "stop"] | list[Send]:
+    """Retry: only the unanalysed ads go back to analysis (no job API call). Stop: notice."""
+    if not state.get("retry_analysis"):
+        return "stop"
+    return fan_out(state, batch_size, only=state.get("unanalysed_ids", [])) or "merge"
 
 
 def checkpoint_serializer() -> JsonPlusSerializer:
@@ -148,6 +174,7 @@ def build_graph(
     graph.add_node("broaden", traced(bounded(broaden)))
     graph.add_node("analyse_batch", traced(bounded(analyse_batch)), input_schema=BatchTask)
     graph.add_node("merge", traced(bounded(merge)))
+    graph.add_node("analysis_failed", traced(bounded(analysis_failed)))
     graph.add_node("compute_metrics", traced(bounded(compute_metrics)))
     graph.add_node("write_brief", traced(bounded(write_brief)))
     graph.add_node("render", traced(bounded(render)))
@@ -165,7 +192,12 @@ def build_graph(
     )
     graph.add_edge("broaden", "fetch")
     graph.add_edge("analyse_batch", "merge")
-    graph.add_edge("merge", "compute_metrics")
+    graph.add_conditional_edges("merge", route_after_merge)
+    graph.add_conditional_edges(
+        "analysis_failed",
+        partial(route_after_analysis_failed, batch_size=size),
+        ["analyse_batch", "merge", "stop"],
+    )
     graph.add_edge("compute_metrics", "write_brief")
     graph.add_edge("write_brief", "render")
     graph.add_edge("render", END)

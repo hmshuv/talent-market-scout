@@ -191,7 +191,39 @@ class ClarityAssessment(BaseModel):
         return self
 
 
-StopReason = Literal["still_unclear", "not_understood", "no_postings", "not_recorded"]
+StopReason = Literal[
+    "still_unclear", "not_understood", "no_postings", "not_recorded", "analysis_failed"
+]
+
+
+class FetchedAd(BaseModel):
+    """A fetched posting as a user can check it: what, who, where, and the link to the ad.
+
+    Why: when analysis fails, the ads were still found; listing them with their links is
+    honest about what the search did and still useful, without any computed figure.
+    """
+
+    id: str
+    title: str
+    company: str | None = None
+    location: str | None = None
+    url: str | None = None
+    publisher: str | None = None
+
+    @classmethod
+    def of(cls, posting: Posting) -> FetchedAd:
+        return cls.model_validate(posting.model_dump(include=set(cls.model_fields)))
+
+
+class AnalysisFailure(BaseModel):
+    """One analysis batch that left postings unanalysed, and whether capacity was the cause.
+
+    Why the attempt number: retries append to the same list, and the pause explains only the
+    latest attempt.
+    """
+
+    attempt: int = Field(ge=0)
+    capacity: bool = Field(description="A quota, rate limit, overload or stall, not bad output.")
 
 
 class StopNotice(BaseModel):
@@ -204,7 +236,8 @@ class StopNotice(BaseModel):
     reason: StopReason = Field(
         description="still_unclear: questions ran out; not_understood: intake failed; "
         "no_postings: the search ran but no source returned a posting; not_recorded: replay "
-        "mode had no recording of the search, so no API call was made."
+        "mode had no recording of the search, so no API call was made; analysis_failed: ads "
+        "were found but the models could not analyse most of them, and the user stopped."
     )
     message: str = Field(description="One-sentence summary of why no search was run.")
     understood: list[str] = Field(default_factory=list, description="e.g. 'Role: Data Analyst'.")
@@ -217,6 +250,9 @@ class StopNotice(BaseModel):
         max_length=2,
         description="Requests that would work as typed: two, or in replay mode the recorded "
         "searches only (empty if no recordings exist).",
+    )
+    ads: list[FetchedAd] = Field(
+        default_factory=list, description="analysis_failed only: the ads found, with links."
     )
 
 

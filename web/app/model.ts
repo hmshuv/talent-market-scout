@@ -22,6 +22,13 @@ export type Recordings = {
   nothing_recorded: boolean
   alternatives: { text: string; edits: Partial<Plan> }[]
 }
+export type Ad = {
+  id: string
+  title: string
+  company: string | null
+  location: string | null
+  url: string | null
+}
 export type Pause = { id: string; title: string; topics: string[] } & (
   | { kind: 'clarify'; payload: { questions: string[]; options: string[][]; round: number } }
   | {
@@ -33,6 +40,10 @@ export type Pause = { id: string; title: string; topics: string[] } & (
         countries: { code: string; name: string }[]
         sources_note: string
       }
+    }
+  | {
+      kind: 'analysis_failed'
+      payload: { message: string; retry_note: string; ads: Ad[]; attempt: number }
     }
 )
 export type Line = {
@@ -211,7 +222,13 @@ export type Result = Report & {
   cursor: number
   partial?: Report
   history: HistoryItem[]
-  stop?: { message: string; example_requests: string[]; understood: string[]; missing: string[] }
+  stop?: {
+    message: string
+    example_requests: string[]
+    understood: string[]
+    missing: string[]
+    ads?: Ad[]
+  }
   status: string
   trace: Line[]
   pause?: Pause
@@ -235,9 +252,9 @@ export class MissingRecording extends Error {
 }
 /** What the agent asked at a pause, as the thread shows it: one clarify question per line. */
 export function pauseLine(pause: Pause) {
-  return pause.kind === 'clarify'
-    ? pause.payload.questions.join('\n')
-    : 'Search plan · ' + pause.payload.plan.title_variants.join(', ')
+  if (pause.kind === 'clarify') return pause.payload.questions.join('\n')
+  if (pause.kind === 'analysis_failed') return pause.payload.message
+  return 'Search plan · ' + pause.payload.plan.title_variants.join(', ')
 }
 export function thread(items: HistoryItem[]) {
   const turns: { agent?: string; user?: string }[] = []
@@ -293,7 +310,7 @@ export function stages(trace: Line[], pause?: Pause, ended = false) {
     Intake: ['intake', 'clarify'],
     Plan: ['plan', 'approve_plan'],
     Search: ['fetch', 'broaden'],
-    Analysis: ['analyse_batch', 'merge', 'compute_metrics'],
+    Analysis: ['analyse_batch', 'merge', 'analysis_failed', 'compute_metrics'],
     Brief: ['write_brief', 'render'],
   }
   const end = trace.at(-1)
@@ -369,6 +386,7 @@ const STEP_NAMES: Record<string, string> = {
   broaden: 'Widened the search',
   analyse_batch: 'Read the postings',
   merge: 'Combined the readings',
+  analysis_failed: 'Could not read the ads',
   compute_metrics: 'Computed the figures',
   write_brief: 'Wrote the brief',
   render: 'Saved the brief',

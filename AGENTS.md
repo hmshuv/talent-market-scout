@@ -73,6 +73,7 @@ pytest on every push. The green CI badge goes in the README.
 src/scout/
   config.py          # env loading, model chains per purpose, model factory, constants
   model_quota.py     # sqlite ledger of quota-exhausted models and when each resets
+  quota_cli.py       # scout-quota: each chain model ready, skipped until a reset, or keyless
   state.py           # ScoutState TypedDict + reducers  (DONE — do not change field names casually)
   schemas.py         # all Pydantic models               (DONE)
   sources/           # job sources behind one JobSource protocol
@@ -85,7 +86,8 @@ src/scout/
     search.py        #   @tool search_jobs: every enabled source, merged
     budget.py        #   each source's live-call budget, for the CLI and the UI
   nodes/             # one file per node: intake, clarify, plan, approve_plan, fetch, broaden,
-                     #   analyse_batch, merge, compute_metrics, write_brief, render
+                     #   analyse_batch, merge, analysis_failed, compute_metrics,
+                     #   write_brief, render
   analysis/
     salary.py        # normalisation to annual + one currency, median, p25/p75, disclosure rate
     skills.py        # alias map + rapidfuzz canonicalisation, count once per posting
@@ -115,7 +117,10 @@ plan -> approve_plan (interrupt: approve / edit) -> fetch
 fetch -> [route_after_fetch] -> broaden -> fetch   (max 2: last 90 days, then whole country)
                              -> stop (no source returned a posting, nothing left to broaden)
                              -> fan_out (Send per batch of <=50 postings) -> analyse_batch
-analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
+analyse_batch -> merge -> [route_after_merge] -> compute_metrics -> write_brief -> render -> END
+                       -> analysis_failed (interrupt: retry / stop)   (> half the ads unanalysed)
+analysis_failed -> retry: Send the unanalysed ads only -> analyse_batch (no job-API call)
+                -> stop: StopNotice analysis_failed (the ads with links, no figures) -> END
 ```
 
 ## Adzuna facts we rely on
@@ -186,6 +191,11 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 - Enough postings: >= 30 relevant, deduped postings. Else broaden (max 2 times), then continue + warn.
 - Confidence: High = n >= 30 AND (for pay) IQR/median <= 0.5; Medium = 10..29 or wide spread; Low = < 10.
 - Batch size for analysis: 50 postings per LLM call; fan out with Send when > 50.
+- Failed analysis (nodes/merge.analysis_stalled, nodes/analysis_failed.py): more than half the
+  fetched ads unanalysed pauses the run ("Found 21 ads but couldn't analyse them right now (the
+  AI models are at capacity).", the ads with links). Retry analysis re-sends only those ads on
+  the same thread with a fresh model-time budget: no job-API call, cached extractions reused.
+  A minority unanalysed continues with the caveat. Never "0 postings were found".
 - Skills: shares and confidence are over postings that list any skill ("in 4 of 12 postings that
   list skills"); the level is capped by the top skill's own count (4 → Low).
 - Coverage, show but demote (analysis/coverage.py): a metric is reported once it clears a floor:
@@ -286,8 +296,23 @@ Every figure below is computed in Python with evidence ids and passes number gro
 ## Model routing (which purpose each node uses, and why)
 Every LLM call names a `purpose`; each purpose has an ordered chain of `provider:model` specs in
 .env, tried in turn on an API error or invalid output (each model gets one repair retry):
-`FAST_MODELS=google:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b` and
-`QUALITY_MODELS=google:gemini-3.5-flash-lite,google:gemini-3.8-flash,groq:openai/gpt-oss-120b`.
+`FAST_MODELS=google:gemini-3.5-flash-lite,openrouter:deepseek/deepseek-v4.1-flash,groq:openai/gpt-oss-120b`
+and `QUALITY_MODELS=google:gemini-3.5-flash-lite,google:gemini-3.8-flash,groq:openai/gpt-oss-120b`.
+A model whose provider has no key is skipped (`Settings.keyless`); a chain with no keyed model
+is a config error. `scout-quota` lists every model as ready, skipped until a reset, or keyless.
+
+OpenRouter (optional, paid; ChatOpenAI with OpenRouter's base URL, no extra dependency) serves
+`deepseek/deepseek-v4.1-flash` with `provider.require_parameters` (only hosts that honour the
+JSON schema), `max_tokens` 16K (OpenRouter reserves a request's maximum cost against the
+balance: at the 393K default, parallel calls were refused with 402) and reasoning off for
+`fast`, low for `quality`. A/B on 13 Dec 2026 (saved postings, 3 runs each, $0.13 in all):
+- Extraction, reasoning off: Bangalore 50 of 50 in 11-22s (5 runs), Sweden 10 of 10 in ~8s;
+  at effort low it took 19s, 29s, then stalled past 30s. Against Flash-Lite on 44 shared
+  Bangalore postings (earlier prompt versions): relevance 0.98, seniority 0.91, work mode and
+  stated salary 1.00, skills Jaccard 0.41 (it names different skills; Python still drops any
+  the text lacks). Passes as the fast fallback.
+- write_brief, reasoning low: Bangalore first try 5 of 5 (8-22s); thin Sweden (6 ads) 0 of 3,
+  25-45s (the sample-size rule). Reasoning off: 0 of 3. Fails, so not in QUALITY_MODELS.
 
 | Node | Purpose | First model in the chain |
 |---|---|---|

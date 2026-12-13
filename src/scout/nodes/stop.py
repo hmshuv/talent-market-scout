@@ -12,9 +12,10 @@ from typing import Any
 
 from scout import countries
 from scout.brief.ad_tips import titled
+from scout.nodes.analysis_failed import failure_message, fetched_ads
 from scout.nodes.intake import MAX_CLARIFY_ROUNDS
 from scout.progress import report
-from scout.schemas import COUNTRY_SEARCH_NAMES, HiringRequest, StopNotice, StopReason
+from scout.schemas import COUNTRY_SEARCH_NAMES, FetchedAd, HiringRequest, StopNotice, StopReason
 from scout.sources.countries import nearest_searchable, searchable, why_not
 from scout.sources.library import closest, library, replay_only
 from scout.state import ScoutState
@@ -108,6 +109,8 @@ def _reason(state: ScoutState) -> StopReason:
     recording (no call was made, so 'the search ran' would be false). Before a search, an
     unclear assessment always carries questions, so an unsearchable request with rounds left
     can only mean intake itself failed (its error is in the run's warnings)."""
+    if state.get("retry_analysis") is False:
+        return "analysis_failed"
     if "plan" in state and "sources_answered" in state:
         return "not_recorded" if state.get("nothing_recorded") else "no_postings"
     return (
@@ -141,9 +144,31 @@ def _not_recorded_message(suggestions: list[str]) -> str:
     )
 
 
+ANALYSIS_LATER = (
+    "An analysis of these ads: ask again later, when the AI models have room. Nothing was "
+    "computed from them, so this run has no figures."
+)
+
+
+def _analysis_failed_notice(state: ScoutState) -> StopNotice:
+    """Ads were found but not analysed: list them with links, never a figure."""
+    request = state["request"]
+    return StopNotice(
+        reason="analysis_failed",
+        message=failure_message(state),
+        understood=_understood(request),
+        answers=state.get("clarifications", []),
+        missing=[ANALYSIS_LATER],
+        example_requests=[request.raw_text],
+        ads=fetched_ads(state),
+    )
+
+
 def build_stop_notice(state: ScoutState) -> StopNotice:
     request = state["request"]
     reason = _reason(state)
+    if reason == "analysis_failed":
+        return _analysis_failed_notice(state)
     suggestions = _suggestions(request)
     messages: dict[StopReason, str] = {
         "still_unclear": f"No search was run: after {MAX_CLARIFY_ROUNDS} rounds of questions "
@@ -167,10 +192,19 @@ def build_stop_notice(state: ScoutState) -> StopNotice:
 def stop(state: ScoutState) -> dict[str, Any]:
     """Final node for unsearchable requests: write the stop notice."""
     notice = build_stop_notice(state)
-    whys = {"no_postings": "no postings to analyse", "not_recorded": "this search isn't recorded"}
+    whys = {
+        "no_postings": "no postings to analyse",
+        "not_recorded": "this search isn't recorded",
+        "analysis_failed": "the ads could not be analysed",
+    }
     why = whys.get(notice.reason, "cannot search yet")
     report("stop", f"Stopping: {why}")
     return {"stop_notice": notice}
+
+
+def ad_line(ad: FetchedAd) -> str:
+    """'Developer Advocate · Ericsson · Stockholm · https://...' (missing parts left out)."""
+    return " · ".join(part for part in (ad.title, ad.company, ad.location, ad.url) if part)
 
 
 def format_stop_notice(notice: StopNotice) -> str:
@@ -181,6 +215,12 @@ def format_stop_notice(notice: StopNotice) -> str:
     if notice.answers:
         lines += ["", "Questions and your answers:"]
         lines += [f"  - {qa.question} -> {qa.answer}" for qa in notice.answers]
+    if notice.ads:
+        lines += [
+            "",
+            f"Ads found ({len(notice.ads)}):",
+            *(f"  - {ad_line(ad)}" for ad in notice.ads),
+        ]
     lines += ["", "What is still missing:", *(f"  - {line}" for line in notice.missing)]
     if not notice.example_requests:
         return "\n".join([*lines, "", NO_SIMILAR])

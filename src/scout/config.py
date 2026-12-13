@@ -30,7 +30,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
 
-Provider = Literal["anthropic", "openai", "google", "groq"]
+Provider = Literal["anthropic", "openai", "google", "groq", "openrouter"]
 PROVIDERS: tuple[Provider, ...] = get_args(Provider)
 Purpose = Literal["fast", "quality"]
 SourceMode = Literal["live", "replay"]
@@ -58,12 +58,14 @@ EXTRACT_BATCH_SIZE_DEFAULT = 50
 """Measured on Flash-Lite (thinking low): 10s per 50 postings, 6x under a 60s budget, with no
 quality loss against batches of 10 or 25. One batch per Adzuna page keeps calls few under pacing."""
 
-_KEY_FIELD_PROVIDER: dict[str, Provider] = {
-    "anthropic_api_key": "anthropic",
-    "openai_api_key": "openai",
-    "google_api_key": "google",
-    "groq_api_key": "groq",
-}
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+"""OpenRouter speaks the OpenAI chat API, so ChatOpenAI serves it (no extra dependency)."""
+
+OPENROUTER_MAX_OUTPUT_TOKENS = 16_000
+"""Cap on each reply. Why: OpenRouter reserves a request's maximum cost against the balance
+while it runs, and DeepSeek V4.1 Flash's default maximum is 393K output tokens, so a few
+parallel calls on a small balance were refused with 402. A 50-posting extraction is a few
+thousand tokens of JSON; 16K leaves wide headroom."""
 
 
 class ConfigError(Exception):
@@ -114,7 +116,7 @@ def parse_chain(value: object, variable: str) -> object:
         if provider not in PROVIDERS:
             raise ValueError(
                 f"{variable}: unknown provider '{provider}' in '{entry}' "
-                "(use anthropic, openai, google or groq)"
+                "(use anthropic, openai, google, groq or openrouter)"
             )
         specs.append(ModelSpec(provider, model))
     if len(set(specs)) != len(specs):
@@ -139,11 +141,19 @@ _ENV_CONFIG = SettingsConfigDict(
 class Settings(BaseSettings):
     """LLM settings, read from the environment or a ``.env`` file in the working directory.
 
-    Field order matters: model chains are declared before API keys so the key validator can
-    see which providers are in use and report every missing key in the same error message.
+    Field order matters: API keys are declared before the model chains so each chain's
+    validator can see which of its providers have a key. A provider without a key is skipped
+    in its chain (an optional fallback such as OpenRouter costs nothing to list); a chain
+    with no keyed model at all is a config error naming the keys to set.
     """
 
     model_config = _ENV_CONFIG
+
+    anthropic_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
+    google_api_key: SecretStr | None = None
+    groq_api_key: SecretStr | None = None
+    openrouter_api_key: SecretStr | None = None
 
     fast_models: ModelChain = Field(
         min_length=1,
@@ -156,11 +166,6 @@ class Settings(BaseSettings):
         description="write_brief only, tried in order: one client-facing call per run, where "
         "prose quality is worth the latency.",
     )
-
-    anthropic_api_key: SecretStr | None = Field(None, validate_default=True)
-    openai_api_key: SecretStr | None = Field(None, validate_default=True)
-    google_api_key: SecretStr | None = Field(None, validate_default=True)
-    groq_api_key: SecretStr | None = Field(None, validate_default=True)
 
     llm_requests_per_minute: int = Field(
         10,
@@ -194,21 +199,19 @@ class Settings(BaseSettings):
     def _parse_chain(cls, value: object, info: ValidationInfo) -> object:
         return parse_chain(value, str(info.field_name).upper())
 
-    @field_validator(*_KEY_FIELD_PROVIDER)
+    @field_validator("fast_models", "quality_models")
     @classmethod
-    def _key_present_for_used_provider(
-        cls, value: SecretStr | None, info: ValidationInfo
-    ) -> SecretStr | None:
-        """A provider's key is required only if a model chain uses that provider."""
-        provider = _KEY_FIELD_PROVIDER[str(info.field_name)]
-        for setting in ("fast_models", "quality_models"):
-            chain: tuple[ModelSpec, ...] = info.data.get(setting) or ()
-            if value is None and any(spec.provider == provider for spec in chain):
-                variable = str(info.field_name).upper()
-                raise ValueError(
-                    f"{variable} is missing (required because {setting.upper()} uses {provider})"
-                )
-        return value
+    def _some_model_has_a_key(
+        cls, chain: tuple[ModelSpec, ...], info: ValidationInfo
+    ) -> tuple[ModelSpec, ...]:
+        """At least one model of the chain must be callable; keyless ones are skipped."""
+        if any(info.data.get(f"{spec.provider}_api_key") for spec in chain):
+            return chain
+        keys = sorted({f"{spec.provider.upper()}_API_KEY" for spec in chain})
+        raise ValueError(
+            f"{str(info.field_name).upper()} has no model with an API key: "
+            + ", ".join(f"{key} is missing" for key in keys)
+        )
 
     @field_validator("langsmith_api_key")
     @classmethod
@@ -223,8 +226,17 @@ class Settings(BaseSettings):
         return value
 
     def chain(self, purpose: Purpose) -> tuple[ModelSpec, ...]:
-        """The models a call for this purpose tries, in order."""
-        return self.fast_models if purpose == "fast" else self.quality_models
+        """The models a call for this purpose tries, in order: those with an API key."""
+        listed = self.fast_models if purpose == "fast" else self.quality_models
+        return tuple(spec for spec in listed if self.has_key(spec.provider))
+
+    def has_key(self, provider: Provider) -> bool:
+        return getattr(self, f"{provider}_api_key") is not None
+
+    def keyless(self) -> list[str]:
+        """Models listed in a chain but skipped because their provider has no key."""
+        listed = dict.fromkeys([*self.fast_models, *self.quality_models])
+        return [spec.label for spec in listed if not self.has_key(spec.provider)]
 
     def api_key_for(self, provider: Provider) -> SecretStr:
         """The key for a provider in use. Validators guarantee it is present."""
@@ -504,7 +516,7 @@ def _chat_model_class(provider: Provider) -> type[BaseChatModel]:
         from langchain_anthropic import ChatAnthropic
 
         return ChatAnthropic
-    if provider == "openai":
+    if provider in ("openai", "openrouter"):
         from langchain_openai import ChatOpenAI
 
         return ChatOpenAI
@@ -532,11 +544,37 @@ def _low_reasoning_kwargs(spec: ModelSpec) -> dict[str, Any]:
     return {}
 
 
+OPENROUTER_REASONING: dict[Purpose, dict[str, Any]] = {
+    "fast": {"enabled": False},
+    "quality": {"effort": "low"},
+}
+"""DeepSeek V4.1 Flash on OpenRouter, measured 13 Dec 2026: extraction of 50 Bangalore
+postings at effort "low" took 19s, 29s, then stalled past 30s; with reasoning off, 14s and
+15s, all 50 back. The brief needs the reasoning: off, it failed the grounding checks 3 of 3
+times; at "low" it passed first try 3 of 3."""
+
+
+def _openrouter_kwargs(purpose: Purpose) -> dict[str, Any]:
+    """Route only to hosts that honour every parameter sent; reasoning per purpose.
+
+    Why the routing: OpenRouter serves one model from many hosts and may pick one that
+    ignores response_format, which would turn into invalid output.
+    """
+    return {
+        "base_url": OPENROUTER_BASE_URL,
+        "max_tokens": OPENROUTER_MAX_OUTPUT_TOKENS,
+        "extra_body": {
+            "provider": {"require_parameters": True},
+            "reasoning": OPENROUTER_REASONING[purpose],
+        },
+    }
+
+
 def supports_temperature(spec: ModelSpec) -> bool:
     """Opt in only for configurable families. Flash-Lite 3.5 and Flash 3.8 are fixed."""
     name = spec.model.lower().split("/")[-1]
     return (
-        spec.provider == "groq"
+        spec.provider in ("groq", "openrouter")
         or (spec.provider == "openai" and name.startswith(("gpt-4", "gpt-3.5")))
         or (spec.provider == "anthropic" and name.startswith(("claude-3", "claude-sonnet-4-5")))
         or (
@@ -547,7 +585,9 @@ def supports_temperature(spec: ModelSpec) -> bool:
 
 
 @lru_cache(maxsize=8)
-def get_llm(spec: ModelSpec, timeout: float = ATTEMPT_TIMEOUT_S["fast"]) -> BaseChatModel:
+def get_llm(
+    spec: ModelSpec, timeout: float = ATTEMPT_TIMEOUT_S["fast"], purpose: Purpose = "fast"
+) -> BaseChatModel:
     """Return the chat model for a spec, built from settings and cached per process.
 
     ``timeout`` is the purpose's attempt limit, sent to the provider so a stalled request is
@@ -566,6 +606,8 @@ def get_llm(spec: ModelSpec, timeout: float = ATTEMPT_TIMEOUT_S["fast"]) -> Base
     if supports_temperature(spec):
         kwargs["temperature"] = 0
     kwargs |= _low_reasoning_kwargs(spec)
+    if spec.provider == "openrouter":
+        kwargs |= _openrouter_kwargs(purpose)
     return _chat_model_class(spec.provider)(**kwargs)
 
 
@@ -620,6 +662,8 @@ def main() -> int:
         f"Configuration OK. Fast: {fast} (extraction batches of {settings.extract_batch_size}). "
         f"Quality: {quality}. Sources: {sources}."
     )
+    if skipped := settings.keyless():
+        print(f"Skipped, no API key: {', '.join(skipped)}.")
     return 0
 
 

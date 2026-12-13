@@ -1,8 +1,9 @@
 """Terminal runner: drives the graph, prints progress and answers its pauses from stdin.
 
 Why: the fastest way for a reviewer to run the agent end to end. Progress events arrive on
-LangGraph's custom stream; pauses (clarify, approve_plan) arrive as interrupts and are
-answered with Command(resume=...). This is a command-line entry point, so it prints.
+LangGraph's custom stream; pauses (clarify, approve_plan, analysis_failed) arrive as
+interrupts and are answered with Command(resume=...). This is a command-line entry point, so
+it prints.
 
 Usage: scout "Data Analyst, Bangalore"   (or: uv run python cli.py "...")
 """
@@ -22,9 +23,10 @@ from scout.analysis.scoring import describe_label
 from scout.config import ConfigError, config_problems
 from scout.durable import durable_graph, restore
 from scout.memory import open_store, profile
+from scout.nodes.analysis_failed import RETRY, STOP
 from scout.nodes.plan import describe_plan
-from scout.nodes.stop import format_stop_notice
-from scout.schemas import SearchPlan
+from scout.nodes.stop import ad_line, format_stop_notice
+from scout.schemas import FetchedAd, SearchPlan
 from scout.ui import runner
 
 Ask = Callable[[str], str]
@@ -99,12 +101,24 @@ def _answer_plan(payload: Mapping[str, Any], ask: Ask, say: Say) -> dict[str, An
             say(f"  Could not read that ({exc}). Try again, or press Enter to approve.")
 
 
+def _answer_analysis(payload: Mapping[str, Any], ask: Ask, say: Say) -> str:
+    """Ads found, analysis failed: list them, then retry (Enter) or stop."""
+    say(f"\n{payload['message']}")
+    say(f"Ads found ({len(payload['ads'])}):")
+    for ad in payload["ads"]:
+        say(f"  - {ad_line(FetchedAd.model_validate(ad))}")
+    say(f"{payload['retry_note']} Press Enter to retry the analysis, or type 'stop'.")
+    return STOP if ask("  > ").strip().lower() in {STOP, "s", "n", "no"} else RETRY
+
+
 def answer(payload: Mapping[str, Any], ask: Ask, say: Say) -> Any:
     """Turn one interrupt into the value the paused node expects on resume."""
     if payload.get("kind") == "clarify":
         return _answer_clarify(payload, ask, say)
     if payload.get("kind") == "approve_plan":
         return _answer_plan(payload, ask, say)
+    if payload.get("kind") == "analysis_failed":
+        return _answer_analysis(payload, ask, say)
     raise ValueError(f"Unknown pause kind: {payload.get('kind')!r}")
 
 

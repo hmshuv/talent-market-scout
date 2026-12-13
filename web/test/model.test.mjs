@@ -16,6 +16,7 @@ import {
   emailBody,
   dataLabel,
   planSummary,
+  pauseLine,
 } from '../app/model.ts'
 
 test('stopped runs distinguish reached steps from skipped work', () => {
@@ -177,4 +178,20 @@ test('the plan reads as one sentence before any field is shown', () => {
     }),
     'Remote software engineer ads across Texas, posted in the last day',
   )
+})
+
+test('a failed analysis pause reads as its message and sits in the Analysis stage', () => {
+  const message = "Found 21 ads but couldn't analyse them right now (the AI models are at capacity)."
+  const pause = {
+    id: 'p',
+    title: '',
+    topics: [],
+    kind: 'analysis_failed',
+    payload: { message, retry_note: '', ads: [], attempt: 0 },
+  }
+  assert.equal(pauseLine(pause), message)
+  const trace = [{ node: 'merge', event: 'finish', message: '', at: '', invocation: '' }]
+  const analysis = stages(trace, pause).find((s) => s.name === 'Analysis')
+  assert.equal(analysis.state, 'active')
+  assert.equal(stepName('analysis_failed'), 'Could not read the ads')
 })

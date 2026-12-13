@@ -89,6 +89,9 @@ def resume(
             check = check_edits(graph, key, user, pause_id, value, mode)
             if check and check["nothing_recorded"]:
                 raise HTTPException(422, detail=check)
+    elif pause.kind == "analysis_failed":
+        if value not in ("retry", "stop"):
+            raise HTTPException(422, "Choose retry or stop.")
     elif (
         not isinstance(value, list)
         or len(value) != len(pause.payload["questions"])

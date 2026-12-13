@@ -21,7 +21,13 @@ from scout.config import get_settings
 from scout.llm import BatchOutcome, batched_structured_call
 from scout.progress import report
 from scout.prompts.analyse_batch import build_extraction_messages
-from scout.schemas import BatchExtraction, Posting, PostingExtraction, verify_extraction
+from scout.schemas import (
+    AnalysisFailure,
+    BatchExtraction,
+    Posting,
+    PostingExtraction,
+    verify_extraction,
+)
 from scout.tools.extraction_cache import get_extraction_cache, prompt_version
 from scout.trace import emit
 
@@ -38,6 +44,8 @@ class BatchTask(TypedDict):
     location: str
     approved_at: float | None
     """When the plan was approved: the batch's model calls share the run's deadline."""
+    attempt: int
+    """0 for the first analysis, then +1 per Retry analysis (tags analysis_failures)."""
 
 
 def _first_per_posting(
@@ -115,12 +123,17 @@ def analyse_batch(state: BatchTask) -> dict[str, Any]:
     returned = {item.posting_id for item in items}
     missing = [posting.id for posting in postings if posting.id not in returned]
     warnings += verified.warnings
+    failures = []
     if missing:
         failed = outcome.failed_items and outcome.failures
         cause = "; ".join(outcome.failures) if failed else "the model returned no result for them"
         warnings.append(f"{label.capitalize()}: {len(missing)} posting(s) not analysed ({cause}).")
+        failures.append(
+            AnalysisFailure(attempt=state.get("attempt", 0), capacity=outcome.at_capacity)
+        )
     report("analyse_batch", f"Finished {label}: {len(returned)} analysed")
     return {
+        "analysis_failures": failures,
         "batch_results": [verified.batch],
         "dropped_skills": verified.dropped_skills,
         "models_used": outcome.models_used,

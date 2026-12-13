@@ -89,6 +89,7 @@ def test_merge_with_nothing_fetched_is_empty_not_an_error() -> None:
     assert merge({}) == {
         "extractions": {},
         "irrelevant_ids": [],
+        "unanalysed_ids": [],
         "warnings": [],
         "tech_notes": [],
     }

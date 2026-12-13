@@ -18,7 +18,7 @@ from scout.brief.facts import MIN_SKILL_MENTIONS, build_facts, ranked_skills
 from scout.brief.money import pay_noun, percent, short_money
 from scout.brief.recruiter import COMMON_FROM, MUST_HAVE_FROM, channel_finding
 from scout.knowledge import entries
-from scout.schemas import Confidence, Counted, MarketMetrics, RunNotes, SearchPlan
+from scout.schemas import Confidence, Counted, FetchedAd, MarketMetrics, RunNotes, SearchPlan
 from scout.ui.runner import Pause
 
 STEPS = ("Request", "Questions", "Plan", "Search", "Analysis", "Brief")
@@ -31,13 +31,14 @@ NODE_STEP = {
     "broaden": 3,
     "analyse_batch": 4,
     "merge": 4,
+    "analysis_failed": 4,
     "compute_metrics": 4,
     "write_brief": 5,
     "render": 5,
     "stop": 0,
 }
 """Which step of the stepper each node belongs to."""
-PAUSE_STEP = {"clarify": 1, "approve_plan": 2}
+PAUSE_STEP = {"clarify": 1, "approve_plan": 2, "analysis_failed": 4}
 StepState = Literal["done", "current", "todo", "skipped"]
 BadgeColour = Literal["green", "orange", "red", "gray", "blue"]
 OUTLOOK_COLOURS: dict[str, BadgeColour] = {
@@ -457,6 +458,17 @@ def evidence_links(ids: Sequence[str], evidence: Mapping[str, Mapping[str, Any]]
         text = f"{item['title']}{company}".replace("[", "(").replace("]", ")")
         links.append(f"[{text}]({item['url']})" if item.get("url") else text)
     return links
+
+
+def ad_markdown(ad: FetchedAd) -> str:
+    """'[Developer Advocate](https://...) · Ericsson · Stockholm': linked when a URL exists.
+
+    Square brackets are escaped: a title like 'Analyst [Remote]' would otherwise break the
+    link syntax.
+    """
+    title = ad.title.replace("[", "\\[").replace("]", "\\]")
+    head = f"[{title}]({ad.url})" if ad.url else title
+    return " · ".join(part for part in (head, ad.company, ad.location) if part)
 
 
 def graph_dot(graph: Any) -> str:

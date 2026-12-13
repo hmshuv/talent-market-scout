@@ -26,6 +26,7 @@ dependencies = [
 scout = "scout.cli:main"
 scout-budget = "scout.budget_cli:main"
 scout-eval-intake = "scout.eval_intake:main"
+scout-quota = "scout.quota_cli:main"
 
 [project.optional-dependencies]
 # Streamlit pulls in pandas/pyarrow; kept optional so the CLI and CI stay lean.

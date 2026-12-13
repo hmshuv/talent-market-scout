@@ -14,6 +14,11 @@ from scout.progress import report
 from scout.schemas import DroppedSkill, PostingExtraction
 from scout.state import ScoutState
 
+STALLED_SHARE = 0.5
+"""Analysis has stalled when more than this share of the fetched ads went unanalysed. Why:
+a brief from fewer than half the ads describes whichever ads the models got through, not the
+search's sample, and a retry is cheap (the ads are saved; only model calls are repeated)."""
+
 DROPPED_SKILL_EXAMPLES = 5
 """Enough examples for a reviewer to judge whether drops were hallucinations or matcher misses."""
 
@@ -51,8 +56,17 @@ def _unanalysed_warning(unanalysed: Sequence[str], total: int) -> list[str]:
     ]
 
 
+def analysis_stalled(unanalysed: int, fetched: int) -> bool:
+    """All or most fetched ads unanalysed: pause with Retry analysis instead of a brief."""
+    return fetched > 0 and unanalysed > fetched * STALLED_SHARE
+
+
 def merge(state: ScoutState) -> dict[str, Any]:
-    """One verified extraction per posting; keep the ones the LLM judged relevant."""
+    """One verified extraction per posting; keep the ones the LLM judged relevant.
+
+    When analysis stalled, no caveat is written: the run pauses and says so itself, and a
+    retry's merge writes the caveats for whatever is still unanalysed then.
+    """
     postings = state.get("postings", {})
     analysed: dict[str, PostingExtraction] = {}
     for batch in state.get("batch_results", []):
@@ -62,6 +76,9 @@ def merge(state: ScoutState) -> dict[str, Any]:
     relevant = {pid: item for pid, item in analysed.items() if item.is_relevant}
     irrelevant = [pid for pid, item in analysed.items() if not item.is_relevant]
     unanalysed = [pid for pid in postings if pid not in analysed]
+    if analysis_stalled(len(unanalysed), len(postings)):
+        report("merge", f"Only {len(analysed)} of {len(postings)} postings analysed")
+        return {"extractions": relevant, "irrelevant_ids": irrelevant, "unanalysed_ids": unanalysed}
     warnings = _unanalysed_warning(unanalysed, len(postings))
     if irrelevant:
         warnings.append(
@@ -73,6 +90,7 @@ def merge(state: ScoutState) -> dict[str, Any]:
     return {
         "extractions": relevant,
         "irrelevant_ids": irrelevant,
+        "unanalysed_ids": unanalysed,
         "warnings": warnings,
         "tech_notes": [dropped] if dropped is not None else [],
     }

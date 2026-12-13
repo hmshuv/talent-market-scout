@@ -147,6 +147,27 @@ def test_unrecorded_edit_stays_at_pause(client, install_models, fake_search):
     assert not jobs.searches
 
 
+def test_failed_analysis_pauses_with_the_ads_and_retries_without_a_search(
+    client, install_models, fake_search
+):
+    jobs = fake_search(30)
+    busy = Exception("Error code: 429 - rate limit reached")
+    install_models([CLEAR, PLAN, search(), busy, *EXTRACTION], [busy])
+    key = client.post("/runs", json={"request": "Data Analyst, Bangalore"}).json()["id"]
+    url = "/runs/" + key
+    plan = client.get(url).json()["pause"]
+    client.post(url + "/resume", json={"pause_id": plan["id"], "value": "approve"})
+    pause = client.get(url).json()["pause"]
+    assert pause["kind"] == "analysis_failed"
+    assert len(pause["payload"]["ads"]) == 30
+    wrong = client.post(url + "/resume", json={"pause_id": pause["id"], "value": "approve"})
+    assert wrong.status_code == 422
+    retry = client.post(url + "/resume", json={"pause_id": pause["id"], "value": "retry"})
+    assert retry.status_code == 202
+    assert client.get(url).json()["status"] == "complete"
+    assert len(jobs.searches) == 1, "the retry reused the saved ads"
+
+
 def test_resume_clears_the_pause_before_the_first_worker_event(tmp_path):
     journal = Journal(tmp_path / "api.sqlite")
     journal.create("a", "owner", "replay", "Analyst")

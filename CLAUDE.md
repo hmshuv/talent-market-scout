@@ -70,7 +70,8 @@ stop, broaden or fan out. Keep graph routes pure and test them without providers
   aliases and categories, and the glossary for local hiring terms.
 - Intake resolves known fields before the LLM. The cache key covers user, normalised text,
   Q&A, prompt, response schema and knowledge files. Apply mutable memory after cache lookup.
-  Run `scout-eval-intake --repeat 3` with a one-model fast chain for uncached trials.
+  `scout-eval-intake` is scripted (offline) by default; `--live` calls the fast chain with a
+  hard `--max-calls` cap (default 50, every attempt counted by llm.call_budget).
   Flash-Lite 3.5 and Flash 3.8 use fixed sampling. Pin zero only on supported models.
   ChatGroq 1.2.1 maps zero to 1e-8 during validation. Cache hits give stable repeats.
 - Fetch binds search_jobs, lookup_location, title_variants and recall_past_run. The three
@@ -116,6 +117,7 @@ src/scout/
   trace.py           # custom events and thread journals
   knowledge/         # versioned location, skill, title and glossary data
   model_quota.py     # sqlite ledger of quota-exhausted models and when each resets
+  quota_cli.py       # scout-quota: each chain model ready, skipped until a reset, or keyless
   state.py           # ScoutState TypedDict + reducers  (DONE — do not change field names casually)
   schemas.py         # all Pydantic models               (DONE)
   sources/           # job sources behind one JobSource protocol
@@ -130,7 +132,8 @@ src/scout/
     public.py        #   visitor caps on live mode: sqlite permits, pages per run, reserve
     library.py       #   recorded searches, the plan's recording check, closest recordings
   nodes/             # one file per node: intake, clarify, plan, approve_plan, fetch, broaden,
-                     #   analyse_batch, merge, compute_metrics, write_brief, render
+                     #   analyse_batch, merge, analysis_failed, compute_metrics,
+                     #   write_brief, render
   analysis/
     salary.py        # normalisation to annual + one currency, median, p25/p75, disclosure rate
     skills.py        # alias map + rapidfuzz canonicalisation, count once per posting
@@ -145,7 +148,7 @@ src/scout/
     saved.py         #   RunRecord from a run folder or from state
     modes.py         #   replay/live switch, refused unless ALLOW_LIVE_MODE=true
   cli.py             # terminal runner that handles interrupts
-  eval_intake.py     # scout-eval-intake: intake only, live, on tests/robustness/requests.yaml
+  eval_intake.py     # scout-eval-intake: intake on tests/robustness/requests.yaml, --live opt-in
 app/streamlit_app.py # web UI: layout only; every figure comes from scout.ui.view or brief/markdown
 tests/               # pytest; every source is ALWAYS mocked or replayed in tests
   fixtures/          # small SYNTHETIC fixtures (committed): tests and default replay
@@ -163,7 +166,10 @@ plan -> approve_plan (interrupt: approve / edit) -> fetch
 fetch -> [route_after_fetch] -> broaden -> fetch   (max 2: last 90 days, then whole country)
                              -> stop (no source returned a posting, nothing left to broaden)
                              -> fan_out (Send per batch of <=50 postings) -> analyse_batch
-analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
+analyse_batch -> merge -> [route_after_merge] -> compute_metrics -> write_brief -> render -> END
+                       -> analysis_failed (interrupt: retry / stop)   (> half the ads unanalysed)
+analysis_failed -> retry: Send the unanalysed ads only -> analyse_batch (no job-API call)
+                -> stop: StopNotice analysis_failed (the ads with links, no figures) -> END
 ```
 
 ## Adzuna facts we rely on
@@ -234,6 +240,11 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 - Enough postings: >= 30 relevant, deduped postings. Else broaden (max 2 times), then continue + warn.
 - Confidence: High = n >= 30 AND (for pay) IQR/median <= 0.5; Medium = 10..29 or wide spread; Low = < 10.
 - Batch size for analysis: 50 postings per LLM call; fan out with Send when > 50.
+- Failed analysis (nodes/merge.analysis_stalled, nodes/analysis_failed.py): more than half the
+  fetched ads unanalysed pauses the run ("Found 21 ads but couldn't analyse them right now (the
+  AI models are at capacity).", the ads with links). Retry analysis re-sends only those ads on
+  the same thread with a fresh model-time budget: no job-API call, cached extractions reused.
+  A minority unanalysed continues with the caveat. Never "0 postings were found".
 - Skills: shares and confidence are over postings that list any skill ("in 4 of 12 postings that
   list skills"); the level is capped by the top skill's own count (4 → Low).
 - Coverage, show but demote (analysis/coverage.py): a metric is reported once it clears a floor:
@@ -306,8 +317,8 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
   when >= 20 postings have it), a required fact with evidence ids.
 - An Adzuna total below the relevant postings found is not used as the market size: it
   measures Adzuna's keyword match (0 for "ai engineer intern remote" with 30 postings found).
-- Robustness: tests/robustness/requests.yaml (24 messy requests with expected parse, questions
-  and route) is replayed mocked in tests/test_robustness.py and live by `scout-eval-intake`.
+- Robustness: tests/robustness/requests.yaml (31 messy requests with expected parse, questions
+  and route) is replayed mocked in tests/test_robustness.py and by `scout-eval-intake`, live with --live.
 
 ## Hiring outlook (analysis/scoring.py; calibrated on tests/test_outlook_scenarios.py)
 Difficulty score in [0, 1], weighted mean over signals with enough data (weights renormalised):
@@ -357,8 +368,23 @@ Every figure below is computed in Python with evidence ids and passes number gro
 ## Model routing (which purpose each node uses, and why)
 Every LLM call names a `purpose`; each purpose has an ordered chain of `provider:model` specs in
 .env, tried in turn on an API error or invalid output (each model gets one repair retry):
-`FAST_MODELS=google:gemini-3.5-flash-lite,groq:openai/gpt-oss-120b` and
-`QUALITY_MODELS=google:gemini-3.5-flash-lite,google:gemini-3.8-flash,groq:openai/gpt-oss-120b`.
+`FAST_MODELS=google:gemini-3.5-flash-lite,openrouter:deepseek/deepseek-v4.1-flash,groq:openai/gpt-oss-120b`
+and `QUALITY_MODELS=google:gemini-3.5-flash-lite,google:gemini-3.8-flash,groq:openai/gpt-oss-120b`.
+A model whose provider has no key is skipped (`Settings.keyless`); a chain with no keyed model
+is a config error. `scout-quota` lists every model as ready, skipped until a reset, or keyless.
+
+OpenRouter (optional, paid; ChatOpenAI with OpenRouter's base URL, no extra dependency) serves
+`deepseek/deepseek-v4.1-flash` with `provider.require_parameters` (only hosts that honour the
+JSON schema), `max_tokens` 16K (OpenRouter reserves a request's maximum cost against the
+balance: at the 393K default, parallel calls were refused with 402) and reasoning off for
+`fast`, low for `quality`. A/B on 13 Dec 2026 (saved postings, 3 runs each, $0.13 in all):
+- Extraction, reasoning off: Bangalore 50 of 50 in 11-22s (5 runs), Sweden 10 of 10 in ~8s;
+  at effort low it took 19s, 29s, then stalled past 30s. Against Flash-Lite on 44 shared
+  Bangalore postings (earlier prompt versions): relevance 0.98, seniority 0.91, work mode and
+  stated salary 1.00, skills Jaccard 0.41 (it names different skills; Python still drops any
+  the text lacks). Passes as the fast fallback.
+- write_brief, reasoning low: Bangalore first try 5 of 5 (8-22s); thin Sweden (6 ads) 0 of 3,
+  25-45s (the sample-size rule). Reasoning off: 0 of 3. Fails, so not in QUALITY_MODELS.
 
 | Node | Purpose | First model in the chain |
 |---|---|---|
