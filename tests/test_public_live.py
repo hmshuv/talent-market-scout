@@ -284,3 +284,24 @@ def test_the_cli_live_mode_still_records_rather_than_replays(router: Any, tmp_pa
     client.fixtures.save(RECORDED.key, RECORDED.as_record(), BODY, NOON)
     assert client.fetch_page(RECORDED, "run-1").served == "live"
     assert route.call_count == 1
+
+
+def test_a_recorded_search_never_pages_on_live(router: Any, tmp_path: Path, web_live: None) -> None:
+    """Pune, 13 Dec 2026: the recorded pages were served, then 5 live pages followed them up
+    to the posting target. A recorded variant now stops where its recording ends."""
+    route = router.get(SEARCH_URL).mock(return_value=full_page(11, "c2"))
+    client = jsearch(tmp_path, None)
+    paged = {"status": "OK", "data": {"jobs": [job(n) for n in range(1, 11)], "cursor": "c1"}}
+    client.fixtures.save(RECORDED.key, RECORDED.as_record(), paged, NOON)
+    result = search_postings(client, query())
+    assert (route.call_count, result.live_calls, len(result.postings)) == (0, 0, 10)
+
+
+def test_a_new_title_in_a_recorded_search_still_goes_live(
+    router: Any, tmp_path: Path, web_live: None
+) -> None:
+    route = router.get(SEARCH_URL).mock(return_value=full_page(11, None))
+    client = jsearch(tmp_path, None)
+    client.fixtures.save(RECORDED.key, RECORDED.as_record(), BODY, NOON)
+    result = search_postings(client, query(("data analyst", "business analyst")))
+    assert (route.call_count, result.live_calls) == (1, 1), "only the unrecorded title"

@@ -456,7 +456,9 @@ def _fetch(
 def search_postings(client: GuardedClient[Any], query: SearchQuery) -> SourceResult:
     """Page 1 of every variant first; then each further page of a variant only while the run
     is under target, the provider indicates another page, and the page is cached or a live call
-    is allowed. Breadth first, so every title is represented before any is deepened."""
+    is allowed. Breadth first, so every title is represented before any is deepened. A variant
+    a web live run opened from a recording follows only recorded or cached pages: a search
+    someone already ran costs no credit, even when the provider has more pages."""
     collected = _Collector(client.guard.source)
     calls_before = client.cache.run_calls(query.run_id)
     last: dict[str, PageResult[Any]] = {}
@@ -476,6 +478,9 @@ def search_postings(client: GuardedClient[Any], query: SearchQuery) -> SourceRes
                 del last[variant]
                 continue
             offline = client.available_offline(following)
+            if previous.served == "fixture" and client.mode == "live" and not offline:
+                del last[variant]  # a recorded search stays recorded: no live call past it
+                continue
             blocker = None if offline else client.live_call_blocker(query.run_id)
             if blocker is not None:
                 collected.warnings.append(f"Skipped {following.describe()}: {blocker}")
