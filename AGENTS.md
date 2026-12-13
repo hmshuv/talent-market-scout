@@ -56,8 +56,8 @@ extras, so finish and polish each piece before starting the next.
 5. **Never crash the run.** Tool/API/LLM failures become notes in state and the run continues
    with what it has. Two kinds: `warnings` are caveats the client must read (posting left out,
    thin sample) and go in the run notes; `tech_notes` say how the run was served (replay
-   fixtures, model failovers, cache) and go in a folded "Technical details" block at the end of
-   brief.md and in transcript.json. `searches` lists each search in plain words for the client.
+   fixtures, model failovers, cache) and go in a folded "How this brief was made" block at the end of
+   brief.md (with the searches and assumptions) and in transcript.json. `searches` lists each search in plain words for the client.
 6. **Structured output only.** Use `llm.with_structured_output(Model)`. Never regex-parse free text.
 7. **No secrets in git.** Keys live in `.env` (gitignored). Keep `.env.example` current.
 8. Do NOT commit the assessment PDF.
@@ -179,8 +179,8 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
   pay >= 5 stated salaries; skills >= 5 skill-listing postings AND a top skill in >= 3; any other
   metric >= 5 postings with data. Below the floor it is a run-notes data gap ("work mode not
   stated in 96% of postings (48 of 50)"). Reported with under 30% coverage, it is capped at Low,
-  marked directional and carries its caveat ("directional: based on 7 of 50 postings"), in the
-  insights and the summary alike. Why: a thin band beats no band if it says how thin it is.
+  and carries its caveat in plain words ("based on only 7 salaries, so treat it as a rough
+  guide"), in the insights and the summary alike. Why: a thin band beats no band if it says how thin it is.
 - Skill basis (analysis/skill_stats.py): when >= 20 analysed postings have the full ad text
   (JSearch), skill shares are counted over those only and say so ("from 38 full-text
   postings"); otherwise over every posting, with the snippet caveat. Snippets name a fraction
@@ -196,7 +196,9 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
 - Ad tips (brief/ad_tips.py), fired by code, each citing its figure and postings: show salary if
   disclosure < 40%; state work mode if > 70% don't; put the level in the title if one level is
   >= 60% of postings stating a level; post soon and refresh weekly if > 50% are under 14 days
-  old. The model may reword tips, never add, merge or drop them.
+  old; split skills into must-haves and nice-to-haves when both tiers have one; post where
+  competitors do when >= 10 ads name their board and the top one holds >= 25%. The model may
+  reword tips, never add, merge or drop them.
 - Summary: 3 sentences (size and pace; the key pay or skills finding with its caveat; what to
   do). The outlook score is internal: brief.json keeps it, brief.md and the prompt never show
   it, and a summary or outlook reason that quotes it is rejected. The label is client-facing.
@@ -207,9 +209,9 @@ analyse_batch -> merge -> compute_metrics -> write_brief -> render -> END
   per-skill shares get none.
 - Required coverage (brief/required.py): a draft is rejected unless its insights (not the summary)
   state each fact the run supports: relevant postings, the 14-day share, the top employers with
-  counts, median pay, the middle 50%, the disclosure share, the top 3 skills. A fact below its
+  counts, median pay, the typical pay range (middle half of salaries), the disclosure share, the top 3 skills. A fact below its
   floor is a data gap, not a requirement. Required facts of one group share one insight (median +
-  middle 50% = pay_level), and come before optional groups.
+  typical range = pay_level), and come before optional groups.
 - Top employers: named only if they hold >= 2 postings (top 5 of those); with none, the gap note
   says "no employer posted more than one of the N postings".
   The UI then shows "N employers, none with more than one posting (fragmented hiring)"
@@ -239,11 +241,34 @@ at Low the label is Competitive with a lean ("Competitive, leaning hard to fill"
 leans hard), so two signals never carry an extreme label. Weights were picked (steps of 0.05) to keep all four reference
 scenarios furthest from a cut-off (margin ≥ 0.09): common/large/fresh 0.31 Favourable; common/tight
 pay/fresh 0.50 Competitive; niche <15 postings 0.70 Hard to fill; niche stale 0.49 Competitive.
-Every brief carries the caveat: "Outlook reflects employer demand and competition; candidate supply
-isn't observable from job postings." Each scored signal has a direction (harder >= 0.60, easier
+Every brief carries the caveat: "We can see how many companies are hiring, not how many people
+are looking." Each label (and lean) maps to one fixed, figure-free implication
+(brief/plain.IMPLICATIONS: "Hard to fill" -> "Expect a long search: show pay, ..."). Each scored signal has a direction (harder >= 0.60, easier
 < 0.40, else neutral: the label cut-offs on one signal) and code picks that direction's sentence
 from `EXPLANATIONS`, so the text can't contradict the value. The template reason cites the
 signal that most supports the label (the easiest one for Favourable).
+
+## Recruiter views (brief/recruiter.py, brief/plain.py, analysis/channels.py)
+Readers are CSMs and client talent teams: plain words, the bottom line first, detail folded.
+Every figure below is computed in Python with evidence ids and passes number grounding.
+- Plain language: client text never says IQR, quartile, percentile, p25/p75, directional,
+  "middle 50%", "relevant postings" or API (validate.JARGON rejects a draft that does). Pay
+  spread is "Typical pay range (middle half of salaries)"; confidence reasons are rewritten by
+  plain.plain_reason ("6 salaries, IQR/median 0.21" -> "6 salaries, fairly close together").
+- Bottom line (MarketBrief.bottom_line): three fixed-template lines: what to offer (or, with no
+  reportable pay, how to set it), how hard plus its implication, what to lead the ad with.
+- Skill tiers over the brief-nameable skills: must-have >= 50% of skill-listing postings,
+  common 20-50%, differentiators < 20% (top 3). Why: half the ads is the point where leaving a
+  skill out of the ad stands out; under a fifth it sets a candidate apart rather than qualifies.
+- Where competitors advertise: JSearch's job_publisher, shares over ads that name a board;
+  Adzuna is counted apart as a search engine that never names one (else every Adzuna-heavy run
+  reads "mostly on Adzuna"). "Mostly" only when the top two hold >= half the named ads,
+  otherwise "spread across many job boards". Always says it reflects the sources searched.
+- Sharing: "Copy for email" (recruiter.email_text, {link} filled by the browser), a print
+  stylesheet giving a 1-2 page PDF with attribution (charts dropped: their figures are in the
+  tiles and the job-ad section), "Copy job ad starter" (recruiter.ad_starter: placeholders in
+  brackets, never invented content). Markdown and JSON stay under "More formats".
+- The web plan card shows a one-line summary with Looks good / Edit; fields appear under Edit.
 
 ## Model routing (which purpose each node uses, and why)
 Every LLM call names a `purpose`; each purpose has an ordered chain of `provider:model` specs in

@@ -265,8 +265,8 @@ error boundary keeps a rendering fault in one panel from blanking the page.
 - **Adzuna descriptions are truncated snippets**, so skills are under-counted on Adzuna postings.
   JSearch's full text and qualification bullets reduce this. Shares are stated over the postings that
   list any skill.
-- **Few postings state pay** (in India especially). Pay figures carry their sample size and are marked
-  directional when coverage is thin. Adzuna's predicted salaries are excluded by design.
+- **Few postings state pay** (in India especially). Pay figures carry their sample size and say "treat it
+  as a rough guide" when coverage is thin. Adzuna's predicted salaries are excluded by design.
 - **Supply is not observable.** The hiring outlook reflects employer demand and competition between
   employers, not how many candidates exist. Every brief says so.
 - **Cross-source matching is fuzzy.** The local index resolves “Richmond Town, Bangalore” to Bangalore.
