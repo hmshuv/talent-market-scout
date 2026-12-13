@@ -53,6 +53,9 @@ class ScoutState(TypedDict, total=False):
     """A removed default requires intake again before approving any query."""
     parent_run: str
     """Explicitly selected earlier thread, scoped to this profile by the server."""
+    live_refused: str
+    """Why a visitor cap refused this web run a live search (sources/public.py), in the
+    visitor's words: the run uses saved data, and a stop notice says why instead of 'off'."""
     owner: str
     """Opaque profile id for checking access before resuming a paused run."""
     tool_steps: int

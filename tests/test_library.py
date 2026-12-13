@@ -155,6 +155,16 @@ def test_an_unrecorded_search_never_claims_the_search_ran() -> None:
 
 
 @pytest.mark.usefixtures("recorded")
+def test_a_capped_visitor_is_told_why_not_that_live_search_is_off() -> None:
+    refused = "Today's 5 live searches on this demo are used up (the count resets at midnight UTC)."
+    notice = build_stop_notice({**stopped(nothing_recorded=True), "live_refused": refused})
+    assert notice.reason == "not_recorded"
+    assert "live mode is off" not in notice.message
+    assert notice.message.endswith(refused)
+    assert notice.example_requests[0] == "AI/ML Engineer, Bangalore", "recorded searches to try"
+
+
+@pytest.mark.usefixtures("recorded")
 def test_empty_results_do_not_imply_a_live_call() -> None:
     notice = build_stop_notice(stopped(nothing_recorded=False))
     assert notice.reason == "no_postings"

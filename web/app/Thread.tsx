@@ -486,7 +486,10 @@ export function PlanCard({
         (recordings.nothing_recorded ? (
           <div role="alert" className="caution">
             <strong>We don’t have saved data for this search.</strong>
-            <p>Live search is off here. Edit the plan or open a saved search instead.</p>
+            <p>
+              Live search isn’t available for this search right now. Edit the plan or open a
+              saved search instead.
+            </p>
             {!recordings.alternatives.length && <p>No similar saved searches.</p>}
             {recordings.alternatives.map((a) => (
               <button

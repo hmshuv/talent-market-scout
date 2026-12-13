@@ -34,6 +34,9 @@ def test_visitors_get_capped_live_search_and_never_the_owners_limits() -> None:
     assert (env["ALLOW_LIVE_MODE"], env["OWNER_MODE"]) == ("true", "false")
     assert env["ADZUNA_MODE"] == env["JSEARCH_MODE"] == "replay", "the CLI default in the image"
     assert (env["PUBLIC_LIVE_MAX_RUNS_PER_DAY"], env["PUBLIC_LIVE_MAX_PAGES_PER_RUN"]) == ("5", "3")
+    assert env["PUBLIC_LIVE_PER_IP_PER_HOUR"] == env["PUBLIC_LIVE_MAX_RUNS_PER_DAY"], (
+        "behind Render's proxy every visitor shares one address"
+    )
 
 
 def test_secrets_are_entered_in_the_dashboard_not_committed() -> None:

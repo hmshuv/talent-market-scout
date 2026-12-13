@@ -33,6 +33,11 @@ services:
         value: "5"
       - key: PUBLIC_LIVE_MAX_PAGES_PER_RUN
         value: "3"
+      # Render's proxy gives every visitor the same address (the container ignores forwarded
+      # headers, which a client could forge), so a per-address cap would be one live search
+      # an hour for everyone; the daily cap above does the real budget protection.
+      - key: PUBLIC_LIVE_PER_IP_PER_HOUR
+        value: "5"
       # Model caps, effective only if model keys are added below.
       # OpenRouter (paid, about a cent a run) is the fast fallback; without its key it is skipped.
       - key: FAST_MODELS

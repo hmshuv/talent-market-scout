@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from scout import memory
 from scout.config import ConfigError, get_settings, get_ui_settings
 from scout.durable import durable_graph
+from scout.sources.public import admit_live_run
 from scout.ui import runner
 
 from .gallery import catalog, entry, load
@@ -195,6 +196,10 @@ def create_app(root: Path = Path(".cache"), static: Path = Path("web/out")) -> F
                 raise HTTPException(409, "Choose a finished brief to refine.")
             payload["parent_run"] = body.previous
         compiled, mode = graph(), run_mode()
+        # A live run needs a visitor-cap permit before any call (sources/public.py); over a
+        # cap it uses saved data instead of failing, and its stop notice says why.
+        if mode == "live" and (refusal := admit_live_run(key, ip)) is not None:
+            mode, payload["live_refused"] = "replay", refusal.message
         db.create(key, user, mode, body.request)
         tasks.add_task(execute, compiled, db, key, user, mode, payload)
         return {"id": key, "mode": mode}

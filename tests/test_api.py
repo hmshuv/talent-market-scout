@@ -346,3 +346,22 @@ def test_gallery_never_falls_back_to_literal_matching(client):
     shutil.copytree(fixture, "tests/fixtures/adzuna")
     key = client.get("/samples").json()["samples"][0]["id"]
     assert client.get("/samples/" + key).status_code == 422
+
+
+def test_a_visitors_live_run_gets_a_permit_and_one_over_the_cap_uses_saved_data(
+    client, install_models
+):
+    """13 Dec 2026, Render: the web API never asked for a permit, so every visitor's live
+    search was refused before any call and ended 'no job source returned a posting'."""
+    from scout.sources.public import get_public_live
+
+    install_models([CLEAR, PLAN, CLEAR, PLAN])
+    go_live()
+    first = client.post("/runs", json={"request": "Data Analyst, Bangalore"}).json()
+    assert first["mode"] == "live"
+    assert get_public_live().ledger.has_permit(first["id"])
+
+    second = client.post("/runs", json={"request": "Data Analyst, Pune"}).json()
+    assert second["mode"] == "replay", "1 live run per visitor per hour (the default cap)"
+    assert not get_public_live().ledger.has_permit(second["id"])
+    assert client.get("/runs/" + second["id"]).json()["mode"] == "replay"

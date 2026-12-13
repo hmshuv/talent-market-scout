@@ -136,12 +136,14 @@ def _suggestions(request: HiringRequest) -> list[str]:
     return _examples(request)
 
 
-def _not_recorded_message(suggestions: list[str]) -> str:
+def _not_recorded_message(suggestions: list[str], refused: str | None = None) -> str:
     replayable = (
         f" Recorded searches you can replay: {'; '.join(suggestions)}."
         if suggestions
         else f" {NO_SIMILAR}"
     )
+    if refused:
+        return f"This search hasn't been recorded, so there is no data to analyse. {refused}"
     return (
         "This search hasn't been recorded, and live mode is off, so there is no data to "
         f"analyse.{replayable}"
@@ -188,7 +190,7 @@ def build_stop_notice(state: ScoutState) -> StopNotice:
         "models_unavailable": "No search was run: the AI models that read requests are busy "
         "or out of quota right now, so your request wasn't read.",
         "no_postings": "No brief was written: no job source returned a posting to analyse.",
-        "not_recorded": _not_recorded_message(suggestions),
+        "not_recorded": _not_recorded_message(suggestions, state.get("live_refused")),
     }
     missing = {
         "no_postings": [NO_POSTINGS],

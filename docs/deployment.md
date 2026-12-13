@@ -69,8 +69,9 @@ also resets the visitor-cap ledger and the JSearch call count.
 | `LLM_MAX_CONCURRENT_CALLS` | `2` (preset) | Parallel analysis batches cannot burst the free tiers. |
 | `FAST_MODELS`, `QUALITY_MODELS` | preset | The model chains; a model whose key is missing is skipped. |
 
-The presets also keep `OWNER_MODE=false` and the visitor caps at 5 live runs a day, 1 per
-address per hour and 3 JSearch pages a run; the last 60 JSearch credits are never spent by
+The presets also keep `OWNER_MODE=false` and the visitor caps at 5 live runs a day and 3
+JSearch pages a run (the per-address cap is set to 5 too: behind Render's proxy every visitor
+shares one address); the last 60 JSearch credits are never spent by
 visitors. `ADZUNA_MODE` and `JSEARCH_MODE` stay `replay` for the command line; the web app
 picks each run's mode itself. Without model keys the gallery still works and new searches are refused.
 
@@ -80,8 +81,9 @@ Open `/health` (`{"status":"ok"}`, no model or database call) and the workspace.
 lists the baked samples (`samples/gallery`: briefs, metrics, traces and posting links; no ad
 text or raw responses), so it works after every restart. The header reads **Live data ·
 JSearch** when live search is on. Search for something not in the gallery: the run notes list
-the JSearch pages it fetched. Behind Render's proxy many visitors can share one address, so the
-per-address cap (1 live run an hour) can make a second visitor's run use saved data.
+the JSearch pages it fetched. After the day's 5 live searches, new searches use saved data
+and say why; raise `PUBLIC_LIVE_MAX_RUNS_PER_DAY` (and `PUBLIC_LIVE_PER_IP_PER_HOUR` with it)
+for a busy review day, at up to 3 credits a run.
 
 The JSearch call ledger lives on the container's disk, which a free instance loses at every
 restart: after a restart it starts from zero and cannot know about earlier calls this month.
