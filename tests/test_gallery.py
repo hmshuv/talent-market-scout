@@ -62,10 +62,21 @@ def test_a_saved_brief_gains_the_recruiter_views_and_a_current_markdown(sample: 
 
 
 def test_a_sample_the_schemas_reject_is_rebuilt_and_a_valid_one_kept(sample: Path) -> None:
-    assert _servable(sample)
+    item = library()[0]
+    assert _servable(sample, item)
     brief = json.loads((sample / "brief.json").read_text())
     brief["recommendations"]["lead_skills"] = ["SQL", "Python", "Excel", "Power BI", "R", "SAS"]
     (sample / "brief.json").write_text(json.dumps(brief))
-    assert not _servable(sample), "six lead skills break the current rule"
+    assert not _servable(sample, item), "six lead skills break the current rule"
     with pytest.raises(ValueError, match="lead_skills"):
+        load(library()[0])
+
+
+def test_a_sample_built_from_an_older_recording_is_rebuilt(sample: Path) -> None:
+    """A recording that gained pages must be rebuilt: load() would refuse the stale sample."""
+    meta = json.loads((sample / "metadata.json").read_text())
+    meta["recording"]["pages"] += 1
+    (sample / "metadata.json").write_text(json.dumps(meta))
+    assert not _servable(sample, library()[0])
+    with pytest.raises(ValueError, match="Recording changed"):
         load(library()[0])

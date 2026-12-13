@@ -71,12 +71,16 @@ def _postings(path: Path) -> int:
     return MarketMetrics.model_validate_json(path.read_text()).demand.relevant_count
 
 
-def _servable(dest: Path) -> bool:
-    """Keep a built sample only while the current schemas accept it and every posting was
-    analysed; anything else is rebuilt rather than served stale."""
+def _servable(dest: Path, item: RecordedSearch) -> bool:
+    """Keep a built sample only while it was built from this recording, the current schemas
+    accept it and every posting was analysed; anything else is rebuilt rather than served
+    stale (a recording that gained pages would otherwise be skipped here and refused by load)."""
     try:
+        meta = json.loads((dest / "metadata.json").read_text())
         _, brief = _saved(dest)
     except (OSError, ValueError):
+        return False
+    if meta.get("recording") != asdict(item):
         return False
     return not any("could not be analysed" in w for w in brief.run_notes.warnings)
 
@@ -87,7 +91,7 @@ def build(item: RecordedSearch, root: Path) -> None:
     from scout.ui.runner import answer, new_run_config, start, step
 
     dest = root / identifier(item)
-    if _servable(dest):
+    if _servable(dest, item):
         return
     from scout.sources.library import replay_only
 
