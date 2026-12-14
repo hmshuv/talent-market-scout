@@ -9,9 +9,20 @@ evidence-backed talent market brief: demand, pay, skills and hiring outlook, as 
 Every figure in the brief is computed in Python from job postings and cites the posting ids behind it.
 The LLM only extracts per-posting fields and writes prose around figures it is handed.
 
-[![Watch the product launch video](https://img.youtube.com/vi/VCLqZp0_CCI/maxresdefault.jpg)](https://www.youtube.com/watch?v=VCLqZp0_CCI)
-
-▶ [Watch the product launch video on YouTube](https://www.youtube.com/watch?v=VCLqZp0_CCI)
+<table>
+  <tr>
+    <td width="50%">
+      <a href="https://www.youtube.com/watch?v=VCLqZp0_CCI"><img src="https://img.youtube.com/vi/VCLqZp0_CCI/maxresdefault.jpg" alt="Product launch video"></a>
+    </td>
+    <td width="50%">
+      <a href="https://www.youtube.com/watch?v=cSr_EgtUlmk"><img src="https://img.youtube.com/vi/cSr_EgtUlmk/maxresdefault.jpg" alt="Walkthrough demo video"></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">▶ <a href="https://www.youtube.com/watch?v=VCLqZp0_CCI">Product launch video</a></td>
+    <td align="center">▶ <a href="https://www.youtube.com/watch?v=cSr_EgtUlmk">Walkthrough demo</a></td>
+  </tr>
+</table>
 
 ## Try the workspace without keys
 
