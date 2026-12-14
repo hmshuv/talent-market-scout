@@ -347,7 +347,8 @@ def _settled(previous: HiringRequest, clarifications: list[QA]) -> dict[str, Any
 
 def intake(state: ScoutState, *, use_cache: bool = True) -> dict[str, Any]:
     """Parse the request (plus any answers) and decide what the user must still be asked."""
-    request = state["request"]
+    # JSON input (LangGraph Studio) arrives as a dict; the app's HiringRequest passes as is.
+    request = HiringRequest.model_validate(state["request"])
     rounds = state.get("clarify_rounds", 0)
     clarifications = state.get("clarifications", [])
     known = {**_settled(request, clarifications), **_resolved(request.raw_text, clarifications)}
@@ -369,6 +370,7 @@ def intake(state: ScoutState, *, use_cache: bool = True) -> dict[str, Any]:
         logger.warning("Intake failed: %s", exc)
         unavailable = not exc.replied
         return {
+            "request": request,
             "pending_questions": [],
             "models_unavailable": unavailable,
             "warnings": [

@@ -155,13 +155,20 @@ def build_graph(
     store: BaseStore | None = None,
     batch_size: int | None = None,
 ) -> CompiledStateGraph[Any, Any, Any, Any]:
-    """Compile the agent. A checkpointer is required for the clarify and approval pauses.
+    """Compile the agent. A checkpointer is required for the clarify and approval pauses."""
+    return scout_builder(batch_size).compile(checkpointer=checkpointer, store=store)
+
+
+def scout_builder(
+    batch_size: int | None = None, input_schema: type[Any] | None = None
+) -> StateGraph[Any, Any, Any, Any]:
+    """The agent's nodes and edges, uncompiled, so LangGraph Studio compiles the same graph.
 
     batch_size defaults to EXTRACT_BATCH_SIZE; it is bound into the route here so the route
-    stays a pure function of state.
+    stays a pure function of state. input_schema is for Studio only (scout.studio).
     """
     size = batch_size or get_settings().extract_batch_size
-    graph = StateGraph(ScoutState)
+    graph = StateGraph(ScoutState, input_schema=input_schema)
     graph.add_node("intake", traced(intake_bounded(intake)))
     graph.add_node("clarify", traced(bounded(clarify)))
     graph.add_node("stop", traced(bounded(stop)))
@@ -198,4 +205,4 @@ def build_graph(
     graph.add_edge("compute_metrics", "write_brief")
     graph.add_edge("write_brief", "render")
     graph.add_edge("render", END)
-    return graph.compile(checkpointer=checkpointer, store=store)
+    return graph

@@ -1,0 +1,47 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	intake(intake)
+	clarify(clarify)
+	stop(stop)
+	plan(plan)
+	approve_plan(approve_plan)
+	fetch(fetch)
+	broaden(broaden)
+	analyse_batch(analyse_batch)
+	merge(merge)
+	analysis_failed(analysis_failed)
+	compute_metrics(compute_metrics)
+	write_brief(write_brief)
+	render(render)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> intake;
+	analyse_batch --> merge;
+	analysis_failed -.-> analyse_batch;
+	analysis_failed -.-> merge;
+	analysis_failed -.-> stop;
+	approve_plan -.-> fetch;
+	approve_plan -.-> intake;
+	broaden --> fetch;
+	clarify --> intake;
+	compute_metrics --> write_brief;
+	fetch -.-> analyse_batch;
+	fetch -.-> broaden;
+	fetch -.-> merge;
+	fetch -.-> stop;
+	intake -.-> clarify;
+	intake -.-> plan;
+	intake -.-> stop;
+	merge -.-> analysis_failed;
+	merge -.-> compute_metrics;
+	plan --> approve_plan;
+	write_brief --> render;
+	render --> __end__;
+	stop --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

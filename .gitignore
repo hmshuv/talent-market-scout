@@ -50,3 +50,6 @@ web/next-env.d.ts
 .agents/
 skills-lock.json
 Talent Market Scout — workspace design-project/
+
+# LangGraph Studio dev server state (threads, runs): local only
+.langgraph_api/

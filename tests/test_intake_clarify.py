@@ -138,6 +138,23 @@ def test_replies_no_model_could_read_are_reported_as_unreadable(
     assert update["warnings"] == ["The request could not be read automatically."]
 
 
+def test_a_request_sent_as_json_is_read_like_the_apps(install_models: InstallModels) -> None:
+    """LangGraph Studio posts the request as a dict; intake reads it as a HiringRequest."""
+    install_models([CLEAR])
+    update = intake({"request": {"raw_text": "Data Analyst, Bangalore"}})  # type: ignore[typeddict-item]
+    assert (update["request"].role, update["request"].raw_text) == (
+        "Data Analyst", "Data Analyst, Bangalore",
+    )  # fmt: skip
+
+
+def test_a_failed_read_still_leaves_a_request_for_the_stop_notice(
+    install_models: InstallModels,
+) -> None:
+    install_models([TimeoutError("slow")], [ConnectionError("down")])
+    update = intake({"request": {"raw_text": "Data Analyst"}})  # type: ignore[typeddict-item]
+    assert update["request"] == HiringRequest(raw_text="Data Analyst")
+
+
 def test_intake_sends_previous_answers_to_the_llm(install_models: InstallModels) -> None:
     primary, _ = install_models([CLEAR])
     intake(

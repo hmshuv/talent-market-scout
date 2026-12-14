@@ -94,6 +94,8 @@ src/scout/
     scoring.py       # confidence thresholds, hiring-outlook score
   prompts/           # prompt strings, one module per LLM call
   graph.py           # build_graph(checkpointer, store) -> compiled graph
+  studio.py          # LangGraph Studio entry (langgraph.json): same graph, replay only
+  diagram.py         # python -m scout.diagram: docs/graph.png + .mmd from the code
   ui/                # the UI's logic, typed and tested without Streamlit
     runner.py        #   step(): stream to the next pause; resume with {interrupt id: value} (CLI too)
     view.py          #   stepper, tiles, chart rows, plan edits, evidence links, graph DOT
